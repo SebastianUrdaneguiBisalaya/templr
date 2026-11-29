@@ -10,13 +10,19 @@
  * await authClient.emailOtp.sendVerificationOtp({ email, type: 'sign-in' });
  * await authClient.signIn.emailOtp({ email, otp });
  * await authClient.signIn.social({ provider: 'google' });
+ *
+ * // Workspaces are Better Auth organizations.
+ * await authClient.organization.create({ name: 'Acme', slug: 'acme' });
+ * await authClient.organization.inviteMember({ email, role: 'editor' });
+ * await authClient.organization.acceptInvitation({ invitationId });
  * ```
  *
  * @module
  */
 
-import { emailOTPClient } from 'better-auth/client/plugins';
+import { emailOTPClient, organizationClient } from 'better-auth/client/plugins';
 import { createAuthClient as createBetterAuthClient } from 'better-auth/react';
+import { accessControl, WORKSPACE_ROLES } from '../authorization/permissions';
 
 /** Options for {@link createAuthClient}. */
 export interface AuthClientOptions {
@@ -32,6 +38,6 @@ export interface AuthClientOptions {
 export function createAuthClient(options: AuthClientOptions = {}) {
 	return createBetterAuthClient({
 		baseURL: options.baseURL,
-		plugins: [emailOTPClient()],
+		plugins: [emailOTPClient(), organizationClient({ ac: accessControl, roles: WORKSPACE_ROLES })],
 	});
 }

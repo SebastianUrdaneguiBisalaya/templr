@@ -6,6 +6,7 @@
 
 import { Mailer, type MailingResult, type SentEmail } from '@templr/mailing';
 import { APIError } from 'better-auth/api';
+import { type InvitationDetails, invitationSubject, invitationText } from '../authorization/invitation';
 import { type SignInDetails, signInNotificationText } from './sign-in-notification';
 
 /** Why a one-time code is being sent. */
@@ -61,6 +62,21 @@ export async function sendWelcomeEmail(user: { readonly email: string; readonly 
 export async function sendSignInNotificationEmail(user: { readonly email: string; readonly name: string }, details: SignInDetails): Promise<void> {
 	const result = await send(user.email, 'New sign-in to your Templr account', signInNotificationText(user.name, details));
 	if (!result.ok) console.error('[auth] Failed to send sign-in notification email:', result.error.code, result.error.issues);
+}
+
+/**
+ * Sends a workspace invitation. Throws an `APIError` when delivery fails so the
+ * inviter learns the invitation did not go out.
+ *
+ * @param email - The invited address.
+ * @param details - Who invited them, to which workspace, with which role, and the link.
+ */
+export async function sendInvitationEmail(email: string, details: InvitationDetails): Promise<void> {
+	const result = await send(email, invitationSubject(details), invitationText(details));
+	if (!result.ok) {
+		console.error('[auth] Failed to send invitation email:', result.error.code, result.error.issues);
+		throw new APIError('INTERNAL_SERVER_ERROR', { message: 'We could not send the invitation. Please try again.' });
+	}
 }
 
 async function send(to: string, subject: string, text: string): Promise<MailingResult<SentEmail>> {
