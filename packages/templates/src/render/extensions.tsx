@@ -1,0 +1,113 @@
+/**
+ * The editor extensions that define which nodes a template document may
+ * contain and how each one renders to React Email. The same set is used to
+ * validate, edit and render documents, so they never drift apart.
+ *
+ * @module
+ */
+
+import { EmailNode } from '@react-email/editor/core';
+import { StarterKit } from '@react-email/editor/extensions';
+import type { Extensions } from '@tiptap/core';
+import { Img, Link } from 'react-email';
+import { z } from 'zod';
+
+/** Values for the template variables, by key. */
+export type TemplateValues = Readonly<Record<string, string>>;
+
+const imageAttributesSchema = z.object({
+	alt: z.string().default(''),
+	height: z.string().default('auto'),
+	href: z.string().nullable().default(null),
+	src: z.string().default(''),
+	width: z.string().default('auto'),
+});
+
+const variableAttributesSchema = z.object({
+	fallback: z.string().nullable().default(null),
+	key: z.string().min(1),
+});
+
+/**
+ * An image block. `@react-email/editor` only exposes its image node through a
+ * React hook (`useEditorImage`), which cannot run on the server, so this node
+ * mirrors its name, attributes and output.
+ */
+export const ImageNode = EmailNode.create({
+	addAttributes() {
+		return {
+			alignment: { default: 'center' },
+			alt: { default: '' },
+			height: { default: 'auto' },
+			href: { default: null },
+			src: { default: '' },
+			width: { default: 'auto' },
+		};
+	},
+	atom: true,
+	draggable: true,
+	group: 'block',
+	name: 'image',
+	parseHTML() {
+		return [{ tag: 'img[src]' }];
+	},
+	renderHTML({ HTMLAttributes }) {
+		return ['img', HTMLAttributes];
+	},
+	renderToReactEmail: ({ node, style }) => {
+		const attributes = imageAttributesSchema.parse(node.attrs ?? {});
+		const image = (
+			<Img
+				alt={attributes.alt}
+				height={attributes.height === 'auto' ? undefined : attributes.height}
+				src={attributes.src}
+				style={style}
+				width={attributes.width === 'auto' ? undefined : attributes.width}
+			/>
+		);
+		return attributes.href === null ? image : <Link href={attributes.href}>{image}</Link>;
+	},
+});
+
+/**
+ * Creates the inline variable node, rendered with the given values. A variable
+ * without a value renders its fallback, or nothing when it has none. Values are
+ * rendered as text, so any HTML in them is escaped.
+ *
+ * @param values - The values for the template variables, by key.
+ */
+export function createVariableNode(values: TemplateValues) {
+	return EmailNode.create({
+		addAttributes() {
+			return {
+				fallback: { default: null },
+				key: { default: '' },
+			};
+		},
+		atom: true,
+		group: 'inline',
+		inline: true,
+		name: 'variable',
+		parseHTML() {
+			return [{ tag: 'span[data-variable]' }];
+		},
+		renderHTML({ node }) {
+			const attributes = variableAttributesSchema.parse(node.attrs);
+			return ['span', { 'data-variable': attributes.key }, `{{${attributes.key}}}`];
+		},
+		renderToReactEmail: ({ node }) => {
+			const attributes = variableAttributesSchema.parse(node.attrs ?? {});
+			const value = Object.hasOwn(values, attributes.key) ? values[attributes.key] : undefined;
+			return value ?? attributes.fallback ?? '';
+		},
+	});
+}
+
+/**
+ * Creates every extension allowed in a template document.
+ *
+ * @param values - The values for the template variables, by key.
+ */
+export function createTemplateExtensions(values: TemplateValues = {}): Extensions {
+	return [StarterKit, ImageNode, createVariableNode(values)];
+}

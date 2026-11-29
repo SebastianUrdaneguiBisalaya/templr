@@ -1,0 +1,83 @@
+/**
+ * Server-side rendering of template documents to email HTML and plain text,
+ * without a browser: a headless TipTap editor holds the document and
+ * `composeReactEmail` renders it through React Email.
+ *
+ * @module
+ */
+
+import { composeReactEmail } from '@react-email/editor/core';
+import { Editor, getSchema } from '@tiptap/core';
+import { z } from 'zod';
+import { failure, fromZodError, success, TemplatesError } from '../errors';
+import type { TemplatesResult } from '../types';
+import { type TemplateDocument, templateDocumentSchema } from './document';
+import { createTemplateExtensions, type TemplateValues } from './extensions';
+
+/** Input of {@link renderTemplate}. */
+export interface RenderTemplateInput {
+	/** The template document, usually read from the database. Validated before rendering. */
+	readonly document: z.input<typeof templateDocumentSchema>;
+	/** Values for the template variables, by key. */
+	readonly values?: TemplateValues;
+}
+
+/** A template rendered for email clients. */
+export interface RenderedTemplate {
+	/** The email HTML, unformatted. */
+	readonly html: string;
+	/** The plain-text version of the email. */
+	readonly text: string;
+}
+
+/**
+ * Renders a template document to email HTML and plain text.
+ *
+ * @example
+ * ```ts
+ * const result = await renderTemplate({ document, values: { name: 'Jane' } });
+ * if (!result.ok) return console.error(result.error.code, result.error.issues);
+ * console.log(result.data.html);
+ * ```
+ *
+ * @param input - The document and the values for its variables.
+ */
+export async function renderTemplate(input: RenderTemplateInput): Promise<TemplatesResult<RenderedTemplate>> {
+	const parsed = templateDocumentSchema.safeParse(input.document);
+	if (!parsed.success) {
+		return failure(fromZodError('invalid_document', 'The template document is invalid.', parsed.error));
+	}
+
+	const extensions = createTemplateExtensions(input.values);
+	const checked = checkDocument(parsed.data, extensions);
+	if (!checked.ok) return checked;
+
+	let editor: Editor | null = null;
+	try {
+		editor = new Editor({ content: parsed.data, element: null, extensions });
+		const rendered = await composeReactEmail({ editor, pretty: false });
+		return success({ html: rendered.unformattedHtml, text: rendered.text });
+	} catch (error) {
+		if (error instanceof z.ZodError) {
+			return failure(fromZodError('invalid_document', 'The template document has invalid attributes.', error));
+		}
+		return failure(new TemplatesError('render_failed', 'The template could not be rendered.', { cause: error instanceof Error ? error : undefined }));
+	} finally {
+		editor?.destroy();
+	}
+}
+
+/**
+ * Checks the document against the editor schema: every node and mark type must
+ * exist and every node must have valid children. Without this check, TipTap
+ * falls back to parsing the content as HTML, which needs a DOM on the server.
+ */
+function checkDocument(document: TemplateDocument, extensions: Parameters<typeof getSchema>[0]): TemplatesResult<null> {
+	try {
+		getSchema(extensions).nodeFromJSON(document).check();
+		return success(null);
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return failure(new TemplatesError('invalid_document', 'The template document does not match the editor schema.', { cause: error instanceof Error ? error : undefined, issues: [message] }));
+	}
+}
