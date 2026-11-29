@@ -6,6 +6,7 @@
 
 import { Mailer, type MailingResult, type SentEmail } from '@templr/mailing';
 import { APIError } from 'better-auth/api';
+import { type SignInDetails, signInNotificationText } from './sign-in-notification';
 
 /** Why a one-time code is being sent. */
 export type OtpPurpose = 'sign-in' | 'email-verification' | 'forget-password' | 'change-email';
@@ -49,6 +50,17 @@ export async function sendOtpEmail(email: string, otp: string, purpose: OtpPurpo
 export async function sendWelcomeEmail(user: { readonly email: string; readonly name: string }): Promise<void> {
 	const result = await send(user.email, 'Welcome to Templr', `Hi ${user.name}, welcome to Templr!`);
 	if (!result.ok) console.error('[auth] Failed to send welcome email:', result.error.code, result.error.issues);
+}
+
+/**
+ * Tells the user their account was signed in. Failures are logged and never block the sign-in.
+ *
+ * @param user - The user who signed in.
+ * @param details - When and from where.
+ */
+export async function sendSignInNotificationEmail(user: { readonly email: string; readonly name: string }, details: SignInDetails): Promise<void> {
+	const result = await send(user.email, 'New sign-in to your Templr account', signInNotificationText(user.name, details));
+	if (!result.ok) console.error('[auth] Failed to send sign-in notification email:', result.error.code, result.error.issues);
 }
 
 async function send(to: string, subject: string, text: string): Promise<MailingResult<SentEmail>> {

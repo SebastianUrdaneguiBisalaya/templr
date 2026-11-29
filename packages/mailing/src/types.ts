@@ -12,17 +12,15 @@ import type {
 	addressSchema,
 	attachmentContentSchema,
 	attachmentSchema,
-	batchEmailSchema,
-	batchOptionsSchema,
-	contentAttachmentSchema,
 	emailSchema,
 	mailboxSchema,
 	mailerConfigSchema,
 	mailerDefaultsSchema,
+	mailgunConfigSchema,
 	prioritySchema,
-	remoteAttachmentSchema,
-	tagSchema,
-	templateSchema,
+	providerConfigSchema,
+	resendConfigSchema,
+	smtpConfigSchema,
 } from './schemas';
 
 /* -------------------------------------------------------------------------- */
@@ -39,75 +37,75 @@ import type {
  */
 export type Mailbox = z.input<typeof mailboxSchema>;
 
-/** A single address: `'jane@example.com'`, `'Jane Doe <jane@example.com>'` or a {@link Mailbox}. */
+/** A single address: a string (`'Jane <jane@example.com>'`) or a {@link Mailbox}. */
 export type Address = z.input<typeof addressSchema>;
 
 /** One address or a list of addresses. */
 export type AddressList = z.input<typeof addressListSchema>;
 
-/** Raw attachment data: a base64 string or binary data. */
+/** Attachment data: a base64 string or bytes. */
 export type AttachmentContent = z.input<typeof attachmentContentSchema>;
 
-/** An attachment whose data is provided directly. */
-export type ContentAttachment = z.input<typeof contentAttachmentSchema>;
-
-/** An attachment that Resend downloads from a public URL. */
-export type RemoteAttachment = z.input<typeof remoteAttachmentSchema>;
-
-/** A file attached to an email, provided either inline or by URL. */
+/** A file attached to an email. */
 export type Attachment = z.input<typeof attachmentSchema>;
-
-/** A key/value label attached to an email. */
-export type EmailTag = z.input<typeof tagSchema>;
 
 /** Importance hint for mail clients. */
 export type EmailPriority = z.input<typeof prioritySchema>;
 
-/** A Resend template and the variables used to render it. */
-export type EmailTemplate = z.input<typeof templateSchema>;
-
-/**
- * An email accepted by `Mailer.send`.
- *
- * @example
- * ```ts
- * const email: EmailMessage = {
- * 	to: { email: 'jane@example.com', name: 'Jane Doe' },
- * 	cc: 'team@example.com',
- * 	bcc: ['audit@example.com'],
- * 	subject: 'Your document is ready',
- * 	html: '<p>Hello Jane!</p>',
- * 	attachments: [{ filename: 'summary.pdf', content: pdfBytes }],
- * };
- * ```
- */
+/** An email accepted by `Mailer.send`. */
 export type EmailMessage = z.input<typeof emailSchema>;
 
-/** An email accepted by `Mailer.sendBatch`: no attachments, scheduling or idempotency key. */
-export type BatchEmailMessage = z.input<typeof batchEmailSchema>;
-
-/** Options for `Mailer.sendBatch`. */
-export type BatchSendOptions = z.input<typeof batchOptionsSchema>;
-
-/** How Resend validates a batch. */
-export type BatchValidationMode = z.output<typeof batchOptionsSchema>['validation'];
-
-/** Values applied to every email unless the email overrides them. */
+/** Values applied to every email. */
 export type MailerDefaults = z.input<typeof mailerDefaultsSchema>;
+
+/** SMTP server settings. */
+export type SmtpConfig = z.input<typeof smtpConfigSchema>;
+
+/** Resend API settings. */
+export type ResendConfig = z.input<typeof resendConfigSchema>;
+
+/** Mailgun API settings. */
+export type MailgunConfig = z.input<typeof mailgunConfigSchema>;
+
+/** The provider that delivers the emails and its settings. */
+export type ProviderConfig = z.input<typeof providerConfigSchema>;
+
+/** A supported provider. */
+export type ProviderName = ProviderConfig['provider'];
 
 /** Options for `Mailer.create`. */
 export type MailerConfig = z.input<typeof mailerConfigSchema>;
 
-/** Environment variables read by `Mailer.fromEnv`. */
-export interface MailingEnvironment {
-	/** Default sender, e.g. `Templr <no-reply@example.com>`. */
-	readonly MAILING_FROM?: string;
-	/** Default reply-to address. */
-	readonly MAILING_REPLY_TO?: string;
-	/** The Resend API key. */
-	readonly RESEND_API_KEY?: string;
-	/** Any other variable; ignored. Allows passing `process.env` directly. */
-	readonly [name: string]: string | undefined;
+/* -------------------------------------------------------------------------- */
+/*                                  Delivery                                  */
+/* -------------------------------------------------------------------------- */
+
+/** A validated attachment, with its data as bytes. */
+export type ParsedAttachment = z.output<typeof attachmentSchema>;
+
+/**
+ * A validated email with the mailer defaults applied, ready for a provider.
+ * Addresses are RFC 5322 strings.
+ */
+export interface OutgoingEmail {
+	readonly attachments: readonly ParsedAttachment[];
+	readonly bcc: readonly string[];
+	readonly cc: readonly string[];
+	readonly from: string;
+	readonly headers: Readonly<Record<string, string>>;
+	readonly html?: string;
+	readonly replyTo: readonly string[];
+	readonly subject: string;
+	readonly text?: string;
+	readonly to: readonly string[];
+}
+
+/** Delivers {@link OutgoingEmail}s through one provider. Implementations never throw. */
+export interface MailProvider {
+	/** The provider name, reported in errors. */
+	readonly name: ProviderName;
+	/** Sends one email. */
+	send(email: OutgoingEmail): Promise<MailingResult<SentEmail>>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -144,24 +142,14 @@ export interface MailingFailure {
  */
 export type MailingResult<T> = MailingSuccess<T> | MailingFailure;
 
-/** A reference to an email accepted by Resend. */
+/** A reference to an email accepted by the provider. */
 export interface SentEmail {
-	/** The Resend email id. */
+	/** The id the provider assigned to the email. */
 	readonly id: string;
 }
 
-/** An email rejected within a batch sent in `permissive` mode. */
-export interface BatchFailure {
-	/** Position of the rejected email in the submitted batch. */
-	readonly index: number;
-	/** Why Resend rejected it. */
-	readonly message: string;
-}
-
-/** The outcome of a batch send. */
-export interface BatchSendReport {
-	/** Emails rejected by Resend. Always empty in `strict` mode. */
-	readonly failed: readonly BatchFailure[];
-	/** Emails accepted by Resend. */
-	readonly sent: readonly SentEmail[];
+/** Environment variables read by `Mailer.fromEnv`. */
+export interface MailingEnvironment {
+	/** Any variable; unknown ones are ignored. Allows passing `process.env` directly. */
+	readonly [name: string]: string | undefined;
 }

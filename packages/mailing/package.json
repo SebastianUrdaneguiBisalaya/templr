@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "nodemailer": "catalog:",
     "resend": "catalog:",
     "zod": "catalog:"
   },

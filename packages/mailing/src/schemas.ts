@@ -10,11 +10,8 @@ import { z } from 'zod';
 /** Maximum number of `to` recipients per email. */
 const MAX_RECIPIENTS = 50;
 
-/** Maximum number of emails per batch request. */
-const MAX_BATCH_SIZE = 100;
-
-/** Maximum combined size of the attachments of one email, in bytes (40 MB). */
-const MAX_ATTACHMENTS_BYTES = 40 * 1024 * 1024;
+/** Maximum combined size of the attachments of one email, in bytes (25 MB, the lowest limit of the supported providers). */
+const MAX_ATTACHMENTS_BYTES = 25 * 1024 * 1024;
 
 /** Header values and display names must not contain line breaks (header injection). */
 const NO_LINE_BREAKS = /^[^\r\n]*$/;
@@ -58,46 +55,23 @@ const recipientsSchema = addressListSchema
 /** Custom headers, keyed by header name. */
 export const headersSchema = z.record(z.string().regex(/^[!-9;-~]+$/, { error: 'Invalid header name.' }), z.string().regex(NO_LINE_BREAKS, { error: 'Header values must not contain line breaks.' }));
 
-const tagPartSchema = z.string().regex(/^[A-Za-z0-9_-]{1,256}$/, {
-	error: 'Tags may only contain ASCII letters, digits, "_" and "-" (max 256 characters).',
-});
-
-/** A key/value label attached to an email, useful for analytics and webhooks. */
-export const tagSchema = z.object({
-	/** The tag name. */
-	name: tagPartSchema,
-	/** The tag value. */
-	value: tagPartSchema,
-});
-
-/** A list of tags. */
-export const tagsSchema = z.array(tagSchema).readonly();
-
 /**
  * Importance hint for mail clients, sent as the `X-Priority`, `X-MSMail-Priority`
  * and `Importance` headers.
  */
 export const prioritySchema = z.enum(['high', 'normal', 'low']);
 
-/** A provider-hosted template and the variables used to render it. */
-export const templateSchema = z.object({
-	/** The template identifier (or alias) registered in Resend. */
-	id: z.string().trim().min(1, { error: 'The template id must not be empty.' }),
-	/** Values interpolated into the template. */
-	variables: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
-});
-
 /* -------------------------------------------------------------------------- */
 /*                                 Attachments                                */
 /* -------------------------------------------------------------------------- */
 
-/**
- * Raw attachment data. A `string` must be **base64 encoded**; binary values
- * (`Uint8Array`, `Buffer`, `ArrayBuffer`) are encoded by the Resend SDK.
- */
-export const attachmentContentSchema = z.union([z.string().min(1), z.instanceof(Uint8Array), z.instanceof(ArrayBuffer)]);
+/** Raw attachment data: a **base64 encoded** string or bytes. Parsed into bytes. */
+export const attachmentContentSchema = z
+	.union([z.base64({ error: 'String attachment content must be base64 encoded.' }).min(1), z.instanceof(Uint8Array), z.instanceof(ArrayBuffer)])
+	.transform(toBytes);
 
-const attachmentMetadataShape = {
+/** A file attached to an email. */
+export const attachmentSchema = z.object({
 	/**
 	 * Content ID used to embed the attachment in the HTML body.
 	 * Reference it with the `cid:` prefix, e.g. `<img src="cid:logo">`.
@@ -105,36 +79,17 @@ const attachmentMetadataShape = {
 	contentId: z.string().trim().min(1).optional(),
 	/** MIME type, e.g. `application/pdf`. Derived from the filename when omitted. */
 	contentType: z.string().trim().min(1).optional(),
-};
-
-/** An attachment whose data is provided directly. */
-export const contentAttachmentSchema = z.object({
-	...attachmentMetadataShape,
 	/** The attachment data. */
 	content: attachmentContentSchema,
 	/** File name shown to the recipient, including its extension. */
-	filename: z.string().trim().min(1, { error: 'Attachments with "content" need a filename.' }),
-	path: z.never().optional(),
+	filename: z.string().trim().min(1, { error: 'Attachments need a filename.' }),
 });
 
-/** An attachment that Resend downloads from a public URL. */
-export const remoteAttachmentSchema = z.object({
-	...attachmentMetadataShape,
-	content: z.never().optional(),
-	/** File name shown to the recipient. Derived from the URL when omitted. */
-	filename: z.string().trim().min(1).optional(),
-	/** Public `http(s)` URL where the file is hosted. */
-	path: z.url({ error: 'Attachment "path" must be an http(s) URL.', protocol: /^https?$/ }),
-});
-
-/** A file attached to an email, provided either inline or by URL. */
-export const attachmentSchema = z.union([contentAttachmentSchema, remoteAttachmentSchema]);
-
-/** The attachments of one email, at most 40 MB in total. */
+/** The attachments of one email, at most 25 MB in total. */
 const attachmentsSchema = z
 	.array(attachmentSchema)
 	.readonly()
-	.refine(attachments => totalBytes(attachments) <= MAX_ATTACHMENTS_BYTES, { error: 'Attachments must not exceed 40 MB in total.' });
+	.refine(attachments => attachments.reduce((total, { content }) => total + content.byteLength, 0) <= MAX_ATTACHMENTS_BYTES, { error: 'Attachments must not exceed 25 MB in total.' });
 
 /* -------------------------------------------------------------------------- */
 /*                                   Emails                                   */
@@ -142,98 +97,33 @@ const attachmentsSchema = z
 
 const subjectSchema = z.string().trim().min(1, { error: 'The subject must not be empty.' }).regex(NO_LINE_BREAKS, { error: 'The subject must not contain line breaks.' });
 
-const idempotencyKeySchema = z.string().trim().min(1).max(256, { error: 'The idempotency key must not exceed 256 characters.' });
-
-/** Fields shared by every kind of email. */
-const envelopeShape = {
-	/** Blind carbon copy recipients, hidden from every other recipient. */
-	bcc: addressListSchema.optional(),
-	/** Carbon copy recipients, visible to every recipient. */
-	cc: addressListSchema.optional(),
-	/** The sender. Falls back to the mailer's default sender when omitted. */
-	from: addressSchema.optional(),
-	/** Custom headers. They override default and priority headers with the same name. */
-	headers: headersSchema.optional(),
-	/** Importance hint for mail clients. */
-	priority: prioritySchema.optional(),
-	/** Where replies are sent. Falls back to the mailer's default reply-to when omitted. */
-	replyTo: addressListSchema.optional(),
-	/** Tags merged with the default tags; a message tag wins over a default tag with the same name. */
-	tags: tagsSchema.optional(),
-	/** Primary recipients (between 1 and 50). */
-	to: recipientsSchema,
-	/** Subscription topic the email belongs to, used by Resend to honor unsubscribes. */
-	topicId: z.string().trim().min(1).optional(),
-};
-
-/** Fields of an email whose body is written inline. */
-const contentShape = {
-	...envelopeShape,
-	/** The HTML version of the message. */
-	html: z.string().min(1).optional(),
-	/** The subject line. */
-	subject: subjectSchema,
-	template: z.never().optional(),
-	/** The plain-text version of the message, shown by clients that do not render HTML. */
-	text: z.string().min(1).optional(),
-};
-
-/** Fields of an email rendered from a Resend template. */
-const templateShape = {
-	...envelopeShape,
-	html: z.never().optional(),
-	/** The subject line. Overrides the template's subject when provided. */
-	subject: subjectSchema.optional(),
-	/** The template to render. */
-	template: templateSchema,
-	text: z.never().optional(),
-};
-
-/** Fields only available when sending a single email. */
-const deliveryShape = {
-	/** Files attached to the email (max 40 MB in total). */
-	attachments: attachmentsSchema.optional(),
-	/** Unique key (max 256 characters) that prevents the email from being sent twice on retries. */
-	idempotencyKey: idempotencyKeySchema.optional(),
-	/**
-	 * Schedules the email for later delivery: a `Date`, an ISO 8601 string or a
-	 * natural-language expression supported by Resend (e.g. `'in 1 hour'`).
-	 */
-	scheduledAt: z
-		.union([z.date({ error: 'Invalid date.' }), z.string().trim().min(1)])
-		.transform(value => (typeof value === 'string' ? value : value.toISOString()))
-		.optional(),
-};
-
-const bodyRequired = { error: 'The email needs an "html" or "text" body.', path: ['html'] };
-
-/** An email accepted by `Mailer.send`. */
-export const emailSchema = z.union([z.object({ ...contentShape, ...deliveryShape }).refine(hasBody, bodyRequired), z.object({ ...templateShape, ...deliveryShape })]);
-
-/** An email accepted by `Mailer.sendBatch`: no attachments, scheduling or idempotency key. */
-export const batchEmailSchema = z.union([z.object(contentShape).refine(hasBody, bodyRequired), z.object(templateShape)]);
-
-/** The emails of a batch: between 1 and 100. */
-export const batchSchema = z
-	.array(batchEmailSchema)
-	.min(1, { error: 'The batch must contain at least one email.' })
-	.max(MAX_BATCH_SIZE, { error: `The batch accepts at most ${MAX_BATCH_SIZE} emails.` })
-	.readonly();
-
-/** Options for `Mailer.sendBatch`. */
-export const batchOptionsSchema = z.object({
-	/** Unique key (max 256 characters) that prevents the batch from being sent twice. */
-	idempotencyKey: idempotencyKeySchema.optional(),
-	/**
-	 * How Resend validates the batch:
-	 * - `strict` (default): the whole batch fails if any email is invalid.
-	 * - `permissive`: valid emails are sent and invalid ones are reported.
-	 */
-	validation: z.enum(['strict', 'permissive']).default('strict'),
-});
-
-/** The id of an email returned by Resend. */
-export const emailIdSchema = z.string().trim().min(1, { error: 'The email id must not be empty.' });
+/** An email accepted by `Mailer.send`. It needs an `html` or a `text` body, or both. */
+export const emailSchema = z
+	.object({
+		/** Files attached to the email (max 25 MB in total). */
+		attachments: attachmentsSchema.optional(),
+		/** Blind carbon copy recipients, hidden from every other recipient. */
+		bcc: addressListSchema.optional(),
+		/** Carbon copy recipients, visible to every recipient. */
+		cc: addressListSchema.optional(),
+		/** The sender. Falls back to the mailer's default sender when omitted. */
+		from: addressSchema.optional(),
+		/** Custom headers. They override default and priority headers with the same name. */
+		headers: headersSchema.optional(),
+		/** The HTML version of the message. */
+		html: z.string().min(1).optional(),
+		/** Importance hint for mail clients. */
+		priority: prioritySchema.optional(),
+		/** Where replies are sent. Falls back to the mailer's default reply-to when omitted. */
+		replyTo: addressListSchema.optional(),
+		/** The subject line. */
+		subject: subjectSchema,
+		/** The plain-text version of the message, shown by clients that do not render HTML. */
+		text: z.string().min(1).optional(),
+		/** Primary recipients (between 1 and 50). */
+		to: recipientsSchema,
+	})
+	.refine(email => email.html !== undefined || email.text !== undefined, { error: 'The email needs an "html" or "text" body.', path: ['html'] });
 
 /* -------------------------------------------------------------------------- */
 /*                                Configuration                               */
@@ -247,16 +137,56 @@ export const mailerDefaultsSchema = z.object({
 	headers: headersSchema.optional(),
 	/** Default reply-to addresses. */
 	replyTo: addressListSchema.optional(),
-	/** Tags added to every email. */
-	tags: tagsSchema.optional(),
 });
+
+const requiredString = (name: string) =>
+	z
+		.string({ error: `${name} is required.` })
+		.trim()
+		.min(1, { error: `${name} is required.` });
+
+/** SMTP server settings. Works with any provider that offers SMTP. */
+export const smtpConfigSchema = z.object({
+	/** Password or API key used to authenticate. */
+	password: z.string().min(1).optional(),
+	/** Server host, e.g. `smtp.example.com`. */
+	host: requiredString('The SMTP host'),
+	/** Server port: usually 587 (STARTTLS) or 465 (TLS). */
+	port: z.number().int().min(1).max(65_535).default(587),
+	provider: z.literal('smtp'),
+	/** Uses TLS from the start (port 465). With `false`, STARTTLS is used when the server supports it. */
+	secure: z.boolean().default(false),
+	/** User name used to authenticate. */
+	user: z.string().trim().min(1).optional(),
+});
+
+/** Resend API settings. */
+export const resendConfigSchema = z.object({
+	/** The Resend API key (`re_...`). */
+	apiKey: requiredString('The Resend API key'),
+	provider: z.literal('resend'),
+});
+
+/** Mailgun API settings. */
+export const mailgunConfigSchema = z.object({
+	/** The Mailgun private API key. */
+	apiKey: requiredString('The Mailgun API key'),
+	/** The sending domain, e.g. `mg.example.com`. */
+	domain: requiredString('The Mailgun domain'),
+	provider: z.literal('mailgun'),
+	/** The region of the Mailgun account. */
+	region: z.enum(['us', 'eu']).default('us'),
+});
+
+/** The provider that delivers the emails and its settings. */
+export const providerConfigSchema = z.discriminatedUnion('provider', [smtpConfigSchema, resendConfigSchema, mailgunConfigSchema]);
 
 /** Options for `Mailer.create`. */
 export const mailerConfigSchema = z.object({
-	/** The Resend API key (`re_...`). */
-	apiKey: z.string({ error: 'A Resend API key is required.' }).trim().min(1, { error: 'A Resend API key is required.' }),
 	/** Values applied to every email. */
 	defaults: mailerDefaultsSchema.optional(),
+	/** The provider and its settings. */
+	transport: providerConfigSchema,
 });
 
 /* -------------------------------------------------------------------------- */
@@ -286,17 +216,7 @@ function toList(value: string | readonly string[]): readonly string[] {
 	return typeof value === 'string' ? [value] : value;
 }
 
-function hasBody(email: { readonly html?: string; readonly text?: string }): boolean {
-	return email.html !== undefined || email.text !== undefined;
-}
-
-/** Sums the decoded size of inline attachments; base64 strings are measured after decoding. */
-function totalBytes(attachments: readonly z.output<typeof attachmentSchema>[]): number {
-	return attachments.reduce((total, { content }) => {
-		if (content === undefined) return total;
-		if (typeof content !== 'string') return total + content.byteLength;
-
-		const padding = content.endsWith('==') ? 2 : content.endsWith('=') ? 1 : 0;
-		return total + Math.floor((content.length * 3) / 4) - padding;
-	}, 0);
+function toBytes(content: string | Uint8Array | ArrayBuffer): Uint8Array {
+	if (typeof content === 'string') return Uint8Array.from(Buffer.from(content, 'base64'));
+	return content instanceof Uint8Array ? content : new Uint8Array(content);
 }
