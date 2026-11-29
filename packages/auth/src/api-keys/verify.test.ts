@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from 'bun:test';
 
 interface VerifyResult {
+	readonly error?: object | null;
 	readonly key: { readonly id: string; readonly permissions: Record<string, string[]> | null; readonly referenceId: string } | null;
 	readonly valid: boolean;
 }
@@ -33,6 +34,12 @@ describe('requireApiKey', () => {
 		verifyResult = { key: null, valid: false };
 		expect((await requireApiKey(withKey, { template: ['read'] })).error?.code).toBe('unauthorized');
 		expect(verifiedKeys.at(-1)).toBe('templr_secret');
+	});
+
+	test('reports rate limited keys with the retry delay', async () => {
+		verifyResult = { error: { code: 'RATE_LIMITED', details: { tryAgainIn: 4200 }, message: 'Rate limit exceeded.' }, key: null, valid: false };
+		const result = await requireApiKey(withKey, { template: ['read'] });
+		expect(result.error).toMatchObject({ code: 'rate_limited', retryAfterSeconds: 5 });
 	});
 
 	test('forbids actions outside the scope', async () => {

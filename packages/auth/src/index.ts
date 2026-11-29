@@ -26,9 +26,11 @@
  */
 
 export { type ApiKeyExpiration, apiKeyExpirationSchema, EXPIRATION_PRESET_DAYS, expiresInSeconds, MAX_EXPIRATION_DAYS, MIN_EXPIRATION_DAYS } from './api-keys/expiration';
-export { type CreateApiKeyInput, type CreatedApiKey, createApiKeyInputSchema, createWorkspaceApiKey } from './api-keys/manage';
+export { type CreateApiKeyInput, type CreatedApiKey, createApiKeyInputSchema, createWorkspaceApiKey, setApiKeyRateLimit } from './api-keys/manage';
+export { fromKeyFields, MAX_RATE_LIMIT_REQUESTS, MAX_RATE_LIMIT_WINDOW_SECONDS, NO_RATE_LIMIT, type RateLimit, rateLimitSchema } from './api-keys/rate-limit';
 export { API_KEY_HEADER, API_KEY_PREFIX, readApiKey } from './api-keys/request';
 export { API_KEY_SCOPES, type ApiKeyScope, apiKeyScopeSchema, permissionsOf, scopeAllows, scopeOf } from './api-keys/scopes';
+export { getWorkspaceRateLimit, setWorkspaceRateLimit } from './api-keys/settings';
 export { type ApiKeyAccess, requireApiKey } from './api-keys/verify';
 export { type Auth, auth, type Session } from './authentication/auth';
 export { requireSession } from './authentication/session';

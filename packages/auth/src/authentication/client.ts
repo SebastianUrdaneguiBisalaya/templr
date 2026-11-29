@@ -16,7 +16,7 @@
  * await authClient.organization.inviteMember({ email, role: 'editor' });
  * await authClient.organization.acceptInvitation({ invitationId });
  *
- * // Workspace API keys: create them on the server (`createWorkspaceApiKey`) to set the scope.
+ * // Workspace API keys are created and updated on the server (`createWorkspaceApiKey`, `setApiKeyRateLimit`).
  * await authClient.apiKey.list({ query: { organizationId } });
  * await authClient.apiKey.delete({ keyId });
  * ```
