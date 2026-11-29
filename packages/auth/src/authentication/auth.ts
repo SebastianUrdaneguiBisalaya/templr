@@ -56,16 +56,20 @@ export const auth = betterAuth({
 			},
 		},
 	},
-	/** Updating a key could extend its expiration, which is fixed at creation. */
-	disabledPaths: ['/api-key/update'],
+	/**
+	 * Keys are created and updated on the server only (`api-keys/manage.ts`):
+	 * the scope and the rate limit are server-only fields, and updating from the
+	 * client could extend the expiration, which is fixed at creation.
+	 */
+	disabledPaths: ['/api-key/create', '/api-key/update'],
 	plugins: [
 		apiKey({
 			apiKeyHeaders: API_KEY_HEADER,
 			defaultPrefix: API_KEY_PREFIX,
 			keyExpiration: { defaultExpiresIn: null, maxExpiresIn: MAX_EXPIRATION_DAYS, minExpiresIn: MIN_EXPIRATION_DAYS },
-			/** The plugin default (10 requests per day per key) is too low for backends rendering templates. */
-			rateLimit: { enabled: false },
-			/** Keys created without an explicit scope (e.g. from the client) can only read. */
+			/** Rate limiting is decided per key (`rateLimitEnabled`), from the workspace default or the key's own limit. */
+			rateLimit: { enabled: true },
+			/** Safety net: keys created without an explicit scope can only read. */
 			permissions: { defaultPermissions: permissionsOf('read') },
 			references: 'organization',
 			requireName: true,

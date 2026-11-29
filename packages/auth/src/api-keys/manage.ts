@@ -1,19 +1,24 @@
 /**
- * Creating workspace API keys. The scope is stored as the key's permissions,
- * which Better Auth only accepts from the server, so keys with a scope are
- * created here instead of from the client. Listing and revoking use the
- * Better Auth endpoints (`apiKey.list`, `apiKey.delete`), which check the
- * caller's `apiKey` permissions in the workspace.
+ * Creating workspace API keys and changing their rate limit. The scope and
+ * the rate limit are server-only fields in Better Auth, so keys are created
+ * here; the client create and update endpoints are disabled. Listing and
+ * revoking use the Better Auth endpoints (`apiKey.list`, `apiKey.delete`),
+ * which check the caller's `apiKey` permissions in the workspace.
  *
  * @module
  */
 
+import { db } from '@templr/database';
+import { apikey } from '@templr/database/schema';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { auth } from '../authentication/auth';
 import { requireWorkspaceAccess } from '../authorization/workspace-access';
-import { type AuthResult, failure, success } from '../errors';
+import { type AuthResult, attempt, failure, success } from '../errors';
 import { type ApiKeyExpiration, apiKeyExpirationSchema, expiresInSeconds } from './expiration';
+import { type RateLimit, rateLimitSchema, toKeyFields } from './rate-limit';
 import { type ApiKeyScope, apiKeyScopeSchema, permissionsOf } from './scopes';
+import { readWorkspaceRateLimit } from './settings';
 
 const EXPIRATION_MESSAGES = {
 	invalid: 'Invalid expiration.',
@@ -24,6 +29,7 @@ const EXPIRATION_MESSAGES = {
 export const createApiKeyInputSchema = z.object({
 	expiration: apiKeyExpirationSchema,
 	name: z.string().trim().min(1, { error: 'The name is required.' }).max(64, { error: 'The name must not exceed 64 characters.' }),
+	rateLimit: rateLimitSchema.optional(),
 	scope: apiKeyScopeSchema,
 });
 
@@ -33,6 +39,8 @@ export interface CreateApiKeyInput {
 	readonly expiration: ApiKeyExpiration;
 	/** A name to recognize the key. */
 	readonly name: string;
+	/** The key's rate limit. Defaults to the workspace default. */
+	readonly rateLimit?: RateLimit;
 	/** What the key may do. */
 	readonly scope: ApiKeyScope;
 }
@@ -44,6 +52,7 @@ export interface CreatedApiKey {
 	/** The full key. It cannot be read again. */
 	readonly key: string;
 	readonly name: string;
+	readonly rateLimit: RateLimit;
 	readonly scope: ApiKeyScope;
 	/** The first characters of the key, kept to recognize it in lists. */
 	readonly start: string | null;
@@ -51,11 +60,11 @@ export interface CreatedApiKey {
 }
 
 /**
- * Creates an API key for a workspace.
+ * Creates an API key for a workspace. Requires `apiKey:create`.
  *
  * @param userId - The session user's id; never from the client.
  * @param workspaceId - The workspace that will own the key.
- * @param input - Name, scope and expiration.
+ * @param input - Name, scope, expiration and, optionally, a rate limit.
  * @returns The key, `not_found` / `forbidden` when the user may not create keys, or a `validation_error`.
  */
 export async function createWorkspaceApiKey(userId: string, workspaceId: string, input: CreateApiKeyInput): Promise<AuthResult<CreatedApiKey>> {
@@ -68,20 +77,70 @@ export async function createWorkspaceApiKey(userId: string, workspaceId: string,
 	const expiresIn = expiresInSeconds(parsed.data.expiration);
 	if (!expiresIn.ok) return failure('validation_error', EXPIRATION_MESSAGES[expiresIn.error]);
 
+	const rateLimit = parsed.data.rateLimit ? success(parsed.data.rateLimit) : await readWorkspaceRateLimit(access.data.workspaceId);
+	if (!rateLimit.ok) return rateLimit;
+	const keyRateLimit = rateLimit.data;
+
 	try {
 		const created = await auth.api.createApiKey({
-			body: { expiresIn: expiresIn.seconds, name: parsed.data.name, organizationId: access.data.workspaceId, permissions: permissionsOf(parsed.data.scope), userId },
+			body: {
+				...toKeyFields(keyRateLimit),
+				expiresIn: expiresIn.seconds,
+				name: parsed.data.name,
+				organizationId: access.data.workspaceId,
+				permissions: permissionsOf(parsed.data.scope),
+				userId,
+			},
 		});
 		return success({
 			expiresAt: created.expiresAt,
 			id: created.id,
 			key: created.key,
 			name: parsed.data.name,
+			rateLimit: keyRateLimit,
 			scope: parsed.data.scope,
 			start: created.start,
 			workspaceId: access.data.workspaceId,
 		});
 	} catch (thrown) {
 		return failure('database_error', 'Could not create the API key.', thrown instanceof Error ? thrown : new Error('Could not create the API key.', { cause: thrown }));
+	}
+}
+
+/**
+ * Changes the rate limit of a workspace key. Requires `apiKey:update`. The
+ * expiration and the scope stay unchanged.
+ *
+ * @param userId - The session user's id; never from the client.
+ * @param workspaceId - The workspace that owns the key.
+ * @param keyId - The key.
+ * @param rateLimit - The new rate limit.
+ * @returns The saved rate limit, `not_found` when the key is not in the workspace, or a `validation_error`.
+ */
+export async function setApiKeyRateLimit(userId: string, workspaceId: string, keyId: string, rateLimit: RateLimit): Promise<AuthResult<RateLimit>> {
+	const access = await requireWorkspaceAccess(userId, workspaceId, { apiKey: ['update'] });
+	if (!access.ok) return access;
+
+	const parsed = rateLimitSchema.safeParse(rateLimit);
+	if (!parsed.success) return failure('validation_error', z.prettifyError(parsed.error));
+
+	const keyIdParsed = z.uuid().safeParse(keyId);
+	if (!keyIdParsed.success) return failure('not_found', 'API key not found.');
+
+	const rows = await attempt('Could not read the API key.', () =>
+		db
+			.select({ id: apikey.id })
+			.from(apikey)
+			.where(and(eq(apikey.id, keyIdParsed.data), eq(apikey.referenceId, access.data.workspaceId)))
+			.limit(1)
+	);
+	if (!rows.ok) return rows;
+	if (!rows.data[0]) return failure('not_found', 'API key not found.');
+
+	try {
+		await auth.api.updateApiKey({ body: { ...toKeyFields(parsed.data), keyId: keyIdParsed.data, userId } });
+		return success(parsed.data);
+	} catch (thrown) {
+		return failure('database_error', 'Could not update the API key.', thrown instanceof Error ? thrown : new Error('Could not update the API key.', { cause: thrown }));
 	}
 }
