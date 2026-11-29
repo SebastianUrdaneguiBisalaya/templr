@@ -14,6 +14,7 @@
   "dependencies": {
     "@templr/auth": "workspace:*",
     "@templr/i18n": "workspace:*",
+    "@templr/ui": "workspace:*",
     "better-auth": "catalog:",
     "next": "catalog:",
     "next-themes": "catalog:",

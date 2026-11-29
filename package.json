@@ -30,7 +30,8 @@
       "drizzle-kit": "0.31.11",
       "auth": "1.7.27",
       "i18next": "27.1.2",
-      "react-i18next": "18.0.1"
+      "react-i18next": "18.0.1",
+      "recharts": "3.8.0"
     }
   },
   "scripts": {
