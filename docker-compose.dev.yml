@@ -1,0 +1,46 @@
+# Development stack: `docker compose -f docker-compose.dev.yml up --watch`.
+#
+# Runs the Next.js dev server and a PostgreSQL exposed on localhost:5432.
+# Source changes are synced into the container; dependency changes rebuild it.
+
+name: templr-dev
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-templr}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-templr}
+      POSTGRES_DB: ${POSTGRES_DB:-templr}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    env_file: .env
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync
+          path: .
+          target: /app
+        - action: rebuild
+          path: bun.lock
+        - action: rebuild
+          path: package.json
+
+volumes:
+  postgres-dev-data:

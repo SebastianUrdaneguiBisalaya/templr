@@ -1,0 +1,23 @@
+# dependencies and build output (installed and built inside the image)
+**/node_modules
+**/.next
+**/out
+**/dist
+**/*.tsbuildinfo
+**/next-env.d.ts
+
+# secrets: environment variables are passed at runtime
+.env*
+!.env.example
+
+# repository and tooling
+.git
+.github
+.husky
+.claude
+.vscode
+.idea
+design-references
+coverage
+**/*.log
+.DS_Store
