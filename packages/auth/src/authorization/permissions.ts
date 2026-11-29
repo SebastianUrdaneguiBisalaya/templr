@@ -3,8 +3,8 @@
  * role may do. Workspaces are Better Auth organizations, so the statements
  * extend the organization plugin's defaults.
  *
- * - `owner`: everything, including deleting the workspace.
- * - `admin`: everything except deleting the workspace.
+ * - `owner`: everything, including deleting the workspace and managing API keys.
+ * - `admin`: everything except deleting the workspace; manages API keys.
  * - `editor`: reads and writes templates (create, update, delete).
  * - `viewer`: reads templates only.
  *
@@ -18,18 +18,21 @@ import { adminAc, defaultStatements, ownerAc } from 'better-auth/plugins/organiz
 export const WORKSPACE_STATEMENTS = {
 	...defaultStatements,
 	template: ['read', 'create', 'update', 'delete'],
+	/** Managing the workspace API keys (checked by the Better Auth API key plugin). */
+	apiKey: ['create', 'read', 'update', 'delete'],
 } as const;
 
 /** The Better Auth access controller of workspaces. */
 export const accessControl = createAccessControl(WORKSPACE_STATEMENTS);
 
 const TEMPLATE_ACTIONS = [...WORKSPACE_STATEMENTS.template];
+const API_KEY_ACTIONS = [...WORKSPACE_STATEMENTS.apiKey];
 
 /** The roles a workspace member can have, keyed by name. */
 export const WORKSPACE_ROLES = {
-	admin: accessControl.newRole({ ...adminAc.statements, template: TEMPLATE_ACTIONS }),
+	admin: accessControl.newRole({ ...adminAc.statements, apiKey: API_KEY_ACTIONS, template: TEMPLATE_ACTIONS }),
 	editor: accessControl.newRole({ template: TEMPLATE_ACTIONS }),
-	owner: accessControl.newRole({ ...ownerAc.statements, template: TEMPLATE_ACTIONS }),
+	owner: accessControl.newRole({ ...ownerAc.statements, apiKey: API_KEY_ACTIONS, template: TEMPLATE_ACTIONS }),
 	viewer: accessControl.newRole({ template: ['read'] }),
 };
 

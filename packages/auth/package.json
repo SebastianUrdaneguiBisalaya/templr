@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/api-key": "catalog:",
     "@templr/database": "workspace:*",
     "@templr/mailing": "workspace:*",
     "better-auth": "catalog:",
