@@ -12,7 +12,7 @@
     "./client": "./src/authentication/client.ts"
   },
   "scripts": {
-    "auth:generate": "auth generate --config src/authentication/auth.ts --output ../database/src/schema/auth.ts --yes && biome format --write ../database/src/schema/auth.ts",
+    "auth:generate": "auth generate --config src/authentication/auth.ts --output ../database/src/schema/auth.ts --yes && bun scripts/normalize-schema.ts ../database/src/schema/auth.ts && biome check --write ../database/src/schema/auth.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -5,6 +5,8 @@
  * - **Google**: signing in creates the account when needed and authenticates directly.
  * - **Email OTP**: `emailOtp.sendVerificationOtp` emails a one-time code and
  *   `signIn.emailOtp` signs the user in, creating the account on first use.
+ * - **Workspaces**: Better Auth organizations with the roles of
+ *   `authorization/permissions.ts`; members are invited by email.
  * - Every new account gets a welcome email; every later sign-in gets a
  *   sign-in notification email.
  *
@@ -16,8 +18,10 @@ import * as schema from '@templr/database/schema';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
-import { emailOTP } from 'better-auth/plugins';
-import { sendOtpEmail, sendWelcomeEmail } from './emails';
+import { emailOTP, organization } from 'better-auth/plugins';
+import { INVITATION_EXPIRES_IN_SECONDS, invitationUrl } from '../authorization/invitation';
+import { accessControl, CREATOR_ROLE, WORKSPACE_ROLES } from '../authorization/permissions';
+import { sendInvitationEmail, sendOtpEmail, sendWelcomeEmail } from './emails';
 import { env } from './env';
 import { notifySignIn } from './notify-sign-in';
 
@@ -51,6 +55,22 @@ export const auth = betterAuth({
 			overrideDefaultEmailVerification: true,
 			sendVerificationOTP: async ({ email, otp, type }) => {
 				await sendOtpEmail(email, otp, type);
+			},
+		}),
+		organization({
+			ac: accessControl,
+			cancelPendingInvitationsOnReInvite: true,
+			creatorRole: CREATOR_ROLE,
+			invitationExpiresIn: INVITATION_EXPIRES_IN_SECONDS,
+			roles: WORKSPACE_ROLES,
+			sendInvitationEmail: async ({ email, invitation, inviter, organization: workspace, role }) => {
+				await sendInvitationEmail(email, {
+					expiresAt: invitation.expiresAt,
+					inviterName: inviter.user.name,
+					role,
+					url: invitationUrl(env.BETTER_AUTH_URL, invitation.id),
+					workspaceName: workspace.name,
+				});
 			},
 		}),
 		nextCookies(),
