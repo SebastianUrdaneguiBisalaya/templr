@@ -1,0 +1,29 @@
+{
+  "name": "@templr/auth",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/authentication/client.ts"
+  },
+  "scripts": {
+    "auth:generate": "auth generate --config src/authentication/auth.ts --output ../database/src/schema/auth.ts --yes && biome format --write ../database/src/schema/auth.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@templr/database": "workspace:*",
+    "@templr/mailing": "workspace:*",
+    "better-auth": "catalog:",
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "auth": "catalog:",
+    "typescript": "catalog:"
+  }
+}
