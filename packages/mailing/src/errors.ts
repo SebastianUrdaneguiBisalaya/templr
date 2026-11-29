@@ -14,11 +14,11 @@ type ZodIssue = z.ZodError['issues'][number];
  * Machine-readable error categories:
  *
  * - `validation_error`: the message is invalid (bad address, missing body, limits exceeded...).
- * - `invalid_configuration`: the mailer configuration is missing or invalid (e.g. no API key).
+ * - `invalid_configuration`: the mailer configuration is missing or invalid (e.g. no provider or API key).
  * - `unauthorized`: the provider rejected the credentials.
  * - `rate_limited`: too many requests; retry later.
  * - `quota_exceeded`: the daily or monthly sending quota is exhausted.
- * - `not_found`: the referenced resource (e.g. a scheduled email) does not exist.
+ * - `not_found`: the provider could not find a referenced resource (e.g. the Mailgun domain).
  * - `transport_error`: any other provider or network failure.
  */
 export type MailingErrorCode = 'validation_error' | 'invalid_configuration' | 'unauthorized' | 'rate_limited' | 'quota_exceeded' | 'not_found' | 'transport_error';

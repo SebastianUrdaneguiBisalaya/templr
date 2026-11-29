@@ -1,25 +1,25 @@
 /**
- * `@templr/mailing`: a fully typed email service backed by Resend and validated with Zod.
+ * `@templr/mailing`: the internal, fully typed email service of Templr
+ * (sign-in codes, invitations, notifications), validated with Zod.
  *
- * Supports a default sender, CC, BCC, reply-to, attachments (inline, remote and
- * `cid:` embedded images), HTML/text or template bodies, custom headers, priority,
- * tags, scheduling and cancellation, idempotency keys and batch sending.
- * Every error is returned as a {@link MailingResult}; nothing is thrown.
+ * The provider is selected with `MAILING_PROVIDER`: `smtp` (any SMTP server),
+ * `resend` or `mailgun`. Supports a default sender, CC, BCC, reply-to,
+ * attachments (including `cid:` embedded images), HTML and text bodies, custom
+ * headers and priority. Every error is returned as a {@link MailingResult};
+ * nothing is thrown.
  *
  * @example
  * ```ts
  * import { Mailer } from '@templr/mailing';
  *
- * const created = Mailer.fromEnv(); // RESEND_API_KEY, MAILING_FROM, MAILING_REPLY_TO
+ * const created = Mailer.fromEnv(); // MAILING_PROVIDER, MAILING_FROM, provider variables
  * if (!created.ok) return console.error(created.error.issues);
  *
  * const result = await created.data.send({
  * 	to: { email: 'jane@example.com', name: 'Jane Doe' },
- * 	cc: 'team@example.com',
- * 	bcc: ['audit@example.com'],
- * 	subject: 'Your document is ready',
+ * 	subject: 'You were invited to a workspace',
  * 	html: '<p>Hello Jane!</p>',
- * 	attachments: [{ filename: 'summary.pdf', content: pdfBytes }],
+ * 	text: 'Hello Jane!',
  * });
  *
  * if (!result.ok) console.error(result.error.code, result.error.issues);
@@ -28,6 +28,7 @@
  * @packageDocumentation
  */
 
+export { configFromEnv } from './env';
 export { MailingError, type MailingErrorCode, type MailingErrorOptions } from './errors';
 export { Mailer } from './mailer';
 export type {
@@ -35,23 +36,22 @@ export type {
 	AddressList,
 	Attachment,
 	AttachmentContent,
-	BatchEmailMessage,
-	BatchFailure,
-	BatchSendOptions,
-	BatchSendReport,
-	BatchValidationMode,
-	ContentAttachment,
 	EmailMessage,
 	EmailPriority,
-	EmailTag,
-	EmailTemplate,
 	Mailbox,
 	MailerConfig,
 	MailerDefaults,
+	MailgunConfig,
 	MailingEnvironment,
 	MailingFailure,
 	MailingResult,
 	MailingSuccess,
-	RemoteAttachment,
+	MailProvider,
+	OutgoingEmail,
+	ParsedAttachment,
+	ProviderConfig,
+	ProviderName,
+	ResendConfig,
 	SentEmail,
+	SmtpConfig,
 } from './types';
