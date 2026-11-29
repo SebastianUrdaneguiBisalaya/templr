@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev-web build test typecheck lint format check auth-generate db-generate db-migrate db-studio clean
+.PHONY: help install dev-web build test typecheck lint format check auth-generate db-generate db-migrate db-studio up down logs dev-up dev-down clean
 
 help: ## List available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -35,10 +35,25 @@ db-generate: ## Generate a Drizzle migration from the schema
 	bun run db:generate
 
 db-migrate: ## Apply pending Drizzle migrations
-	bun run db:migrate
+	bun run db:migrate:deploy
 
 db-studio: ## Open Drizzle Studio
 	bun run db:studio
+
+up: ## Build and start the production stack (Docker Compose)
+	docker compose up -d --build
+
+down: ## Stop the production stack
+	docker compose down
+
+logs: ## Follow the production stack logs
+	docker compose logs -f
+
+dev-up: ## Start the development stack with file sync (Docker Compose watch)
+	docker compose -f docker-compose.dev.yml up --watch
+
+dev-down: ## Stop the development stack
+	docker compose -f docker-compose.dev.yml down
 
 clean: ## Remove build outputs and caches
 	rm -rf apps/*/.next apps/*/out apps/*/*.tsbuildinfo
