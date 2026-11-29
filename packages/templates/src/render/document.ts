@@ -1,0 +1,42 @@
+/**
+ * Zod schemas for template documents: the TipTap JSON produced by
+ * `@react-email/editor`. They validate the structure only; whether the node
+ * types and their nesting are allowed is checked against the editor schema
+ * at render time.
+ *
+ * @module
+ */
+
+import { z } from 'zod';
+
+/** Node and mark attributes: any JSON value. */
+const attributesSchema = z.record(z.string(), z.json());
+
+/** A mark applied to a text node (bold, link...). */
+export const templateMarkSchema = z.object({
+	attrs: attributesSchema.optional(),
+	type: z.string().min(1),
+});
+
+/** A node of a template document, with its children. */
+export const templateNodeSchema = z.object({
+	attrs: attributesSchema.optional(),
+	get content() {
+		return z.array(templateNodeSchema).optional();
+	},
+	marks: z.array(templateMarkSchema).optional(),
+	text: z.string().optional(),
+	type: z.string().min(1),
+});
+
+/** The root of a template document. */
+export const templateDocumentSchema = z.object({
+	content: z.array(templateNodeSchema).min(1),
+	type: z.literal('doc'),
+});
+
+/** A node of a template document. */
+export type TemplateNode = z.output<typeof templateNodeSchema>;
+
+/** A template document as stored: TipTap JSON with a `doc` root. */
+export type TemplateDocument = z.output<typeof templateDocumentSchema>;

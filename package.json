@@ -33,7 +33,10 @@
       "react-i18next": "18.0.1",
       "recharts": "3.8.0",
       "nodemailer": "10.6.1",
-      "@better-auth/api-key": "1.7.27"
+      "@better-auth/api-key": "1.7.27",
+      "@react-email/editor": "1.8.12",
+      "@tiptap/core": "3.35.1",
+      "react-email": "6.11.17"
     }
   },
   "scripts": {
