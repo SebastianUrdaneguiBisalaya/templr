@@ -1,0 +1,47 @@
+import { describe, expect, mock, test } from 'bun:test';
+
+interface VerifyResult {
+	readonly key: { readonly id: string; readonly permissions: Record<string, string[]> | null; readonly referenceId: string } | null;
+	readonly valid: boolean;
+}
+
+let verifyResult: VerifyResult = { key: null, valid: false };
+const verifiedKeys: string[] = [];
+
+// `verify.ts` imports the Better Auth instance, which needs the database and environment.
+mock.module('../authentication/auth', () => ({
+	auth: {
+		api: {
+			verifyApiKey: async ({ body }: { readonly body: { readonly key: string } }) => {
+				verifiedKeys.push(body.key);
+				return await Promise.resolve(verifyResult);
+			},
+		},
+	},
+}));
+
+const { requireApiKey } = await import('./verify');
+
+const withKey = new Headers({ 'x-api-key': 'templr_secret' });
+
+describe('requireApiKey', () => {
+	test('requires a key', async () => {
+		expect((await requireApiKey(new Headers(), { template: ['read'] })).error?.code).toBe('unauthorized');
+	});
+
+	test('rejects invalid or expired keys', async () => {
+		verifyResult = { key: null, valid: false };
+		expect((await requireApiKey(withKey, { template: ['read'] })).error?.code).toBe('unauthorized');
+		expect(verifiedKeys.at(-1)).toBe('templr_secret');
+	});
+
+	test('forbids actions outside the scope', async () => {
+		verifyResult = { key: { id: 'k1', permissions: { template: ['read'] }, referenceId: 'w1' }, valid: true };
+		expect((await requireApiKey(withKey, { template: ['update'] })).error?.code).toBe('forbidden');
+	});
+
+	test('returns the workspace and scope of a valid key', async () => {
+		verifyResult = { key: { id: 'k1', permissions: { template: ['read', 'create', 'update', 'delete'] }, referenceId: 'w1' }, valid: true };
+		expect(await requireApiKey(withKey, { template: ['delete'] })).toEqual({ data: { keyId: 'k1', scope: 'write', workspaceId: 'w1' }, ok: true });
+	});
+});

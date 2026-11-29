@@ -16,11 +16,20 @@
  * if (!session.ok) return toResponse(session.error);
  * const access = await requireWorkspaceAccess(session.data.user.id, workspaceId, { template: ['update'] });
  * if (!access.ok) return toResponse(access.error);
+ *
+ * // Public API routes: authenticate the API key instead of the session.
+ * const key = await requireApiKey(request.headers, { template: ['read'] });
+ * if (!key.ok) return toResponse(key.error);
  * ```
  *
  * @packageDocumentation
  */
 
+export { type ApiKeyExpiration, apiKeyExpirationSchema, EXPIRATION_PRESET_DAYS, expiresInSeconds, MAX_EXPIRATION_DAYS, MIN_EXPIRATION_DAYS } from './api-keys/expiration';
+export { type CreateApiKeyInput, type CreatedApiKey, createApiKeyInputSchema, createWorkspaceApiKey } from './api-keys/manage';
+export { API_KEY_HEADER, API_KEY_PREFIX, readApiKey } from './api-keys/request';
+export { API_KEY_SCOPES, type ApiKeyScope, apiKeyScopeSchema, permissionsOf, scopeAllows, scopeOf } from './api-keys/scopes';
+export { type ApiKeyAccess, requireApiKey } from './api-keys/verify';
 export { type Auth, auth, type Session } from './authentication/auth';
 export { requireSession } from './authentication/session';
 export { ACCEPT_INVITATION_PATH, INVITATION_EXPIRES_IN_SECONDS, invitationUrl } from './authorization/invitation';

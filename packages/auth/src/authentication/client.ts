@@ -15,11 +15,16 @@
  * await authClient.organization.create({ name: 'Acme', slug: 'acme' });
  * await authClient.organization.inviteMember({ email, role: 'editor' });
  * await authClient.organization.acceptInvitation({ invitationId });
+ *
+ * // Workspace API keys: create them on the server (`createWorkspaceApiKey`) to set the scope.
+ * await authClient.apiKey.list({ query: { organizationId } });
+ * await authClient.apiKey.delete({ keyId });
  * ```
  *
  * @module
  */
 
+import { apiKeyClient } from '@better-auth/api-key/client';
 import { emailOTPClient, organizationClient } from 'better-auth/client/plugins';
 import { createAuthClient as createBetterAuthClient } from 'better-auth/react';
 import { accessControl, WORKSPACE_ROLES } from '../authorization/permissions';
@@ -38,6 +43,6 @@ export interface AuthClientOptions {
 export function createAuthClient(options: AuthClientOptions = {}) {
 	return createBetterAuthClient({
 		baseURL: options.baseURL,
-		plugins: [emailOTPClient(), organizationClient({ ac: accessControl, roles: WORKSPACE_ROLES })],
+		plugins: [apiKeyClient(), emailOTPClient(), organizationClient({ ac: accessControl, roles: WORKSPACE_ROLES })],
 	});
 }

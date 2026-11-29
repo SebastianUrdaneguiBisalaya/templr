@@ -7,18 +7,24 @@
  *   `signIn.emailOtp` signs the user in, creating the account on first use.
  * - **Workspaces**: Better Auth organizations with the roles of
  *   `authorization/permissions.ts`; members are invited by email.
+ * - **API keys**: owned by a workspace, with a `read` or `write` scope and a
+ *   fixed expiration (`api-keys/`). Only hashes are stored.
  * - Every new account gets a welcome email; every later sign-in gets a
  *   sign-in notification email.
  *
  * @module
  */
 
+import { apiKey } from '@better-auth/api-key';
 import { db } from '@templr/database';
 import * as schema from '@templr/database/schema';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
 import { emailOTP, organization } from 'better-auth/plugins';
+import { MAX_EXPIRATION_DAYS, MIN_EXPIRATION_DAYS } from '../api-keys/expiration';
+import { API_KEY_HEADER, API_KEY_PREFIX } from '../api-keys/request';
+import { permissionsOf } from '../api-keys/scopes';
 import { INVITATION_EXPIRES_IN_SECONDS, invitationUrl } from '../authorization/invitation';
 import { accessControl, CREATOR_ROLE, WORKSPACE_ROLES } from '../authorization/permissions';
 import { sendInvitationEmail, sendOtpEmail, sendWelcomeEmail } from './emails';
@@ -50,7 +56,20 @@ export const auth = betterAuth({
 			},
 		},
 	},
+	/** Updating a key could extend its expiration, which is fixed at creation. */
+	disabledPaths: ['/api-key/update'],
 	plugins: [
+		apiKey({
+			apiKeyHeaders: API_KEY_HEADER,
+			defaultPrefix: API_KEY_PREFIX,
+			keyExpiration: { defaultExpiresIn: null, maxExpiresIn: MAX_EXPIRATION_DAYS, minExpiresIn: MIN_EXPIRATION_DAYS },
+			/** The plugin default (10 requests per day per key) is too low for backends rendering templates. */
+			rateLimit: { enabled: false },
+			/** Keys created without an explicit scope (e.g. from the client) can only read. */
+			permissions: { defaultPermissions: permissionsOf('read') },
+			references: 'organization',
+			requireName: true,
+		}),
 		emailOTP({
 			overrideDefaultEmailVerification: true,
 			sendVerificationOTP: async ({ email, otp, type }) => {
