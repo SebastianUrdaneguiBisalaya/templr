@@ -32,7 +32,8 @@ export interface ApiErrorBody {
 	};
 }
 
-const STATUS: Readonly<Record<ApiErrorCode, number>> = {
+/** The HTTP status of every error code. */
+export const API_ERROR_STATUS: Readonly<Record<ApiErrorCode, number>> = {
 	cors_forbidden: 403,
 	database_error: 500,
 	forbidden: 403,
@@ -55,7 +56,7 @@ const SERVER_ERROR_MESSAGE = 'Something went wrong. Try again later.';
 
 /** The HTTP status of an error code. */
 export function statusOf(code: ApiErrorCode): number {
-	return STATUS[code];
+	return API_ERROR_STATUS[code];
 }
 
 /**

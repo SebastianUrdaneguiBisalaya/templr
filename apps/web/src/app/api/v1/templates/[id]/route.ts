@@ -1,8 +1,9 @@
 import { requireApiKey } from '@templr/auth';
 import { readPublishedVersion, readTemplate } from '@templr/templates';
-import { draftQuerySchema, searchParamsOf } from '@/lib/api/draft';
+import { searchParamsOf } from '@/lib/api/draft';
 import { errorResponse, invalidInputResponse } from '@/lib/api/responses';
 import { apiRoute, preflightRoute } from '@/lib/api/route';
+import { templateQuery } from '@/lib/api/v1/schemas';
 
 /**
  * `GET /api/v1/templates/:id?draft`: returns a template of the API key's
@@ -16,7 +17,7 @@ export const GET = apiRoute('/api/v1/templates/[id]', async (request: Request, c
 	if (!access.ok) return errorResponse(access.error);
 	log.workspaceId = access.data.workspaceId;
 
-	const query = draftQuerySchema.safeParse(searchParamsOf(request));
+	const query = templateQuery.safeParse(searchParamsOf(request));
 	if (!query.success) return invalidInputResponse(query.error);
 
 	const { id } = await context.params;

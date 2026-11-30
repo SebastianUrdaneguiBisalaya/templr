@@ -10,7 +10,10 @@
 import { z } from 'zod';
 
 /** Node and mark attributes: any JSON value. */
-const attributesSchema = z.record(z.string(), z.json());
+/** Any JSON value, as node and mark attributes hold. */
+export const templateAttributeValueSchema = z.json();
+
+const attributesSchema = z.record(z.string(), templateAttributeValueSchema);
 
 /** A mark applied to a text node (bold, link...). */
 export const templateMarkSchema = z.object({

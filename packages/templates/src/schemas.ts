@@ -7,6 +7,6 @@
  */
 
 export { createTemplateInputSchema, MAX_TEMPLATE_NAME_LENGTH, templateIdSchema, templateListQuerySchema, templateNameSchema, updateTemplateInputSchema } from './manage/schemas';
-export { templateDocumentSchema, templateMarkSchema, templateNodeSchema } from './render/document';
+export { templateAttributeValueSchema, templateDocumentSchema, templateMarkSchema, templateNodeSchema } from './render/document';
 export { templateValuesSchema } from './render/values';
 export { templateVersionListQuerySchema, versionCursorSchema } from './versions/schemas';

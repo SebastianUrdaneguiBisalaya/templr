@@ -1,9 +1,10 @@
-import { assetListQuerySchema, createUploadInputSchema, workspaceAssets } from '@templr/assets';
+import { workspaceAssets } from '@templr/assets';
 import { requireApiKey } from '@templr/auth';
 import { readJsonBody } from '@/lib/api/body';
 import { searchParamsOf } from '@/lib/api/draft';
 import { errorResponse, httpErrorResponse, invalidInputResponse } from '@/lib/api/responses';
 import { apiRoute, preflightRoute } from '@/lib/api/route';
+import { assetListQuery, createUploadBody } from '@/lib/api/v1/schemas';
 
 /**
  * `GET /api/v1/assets?cursor&limit`: lists the confirmed images of the API
@@ -15,7 +16,7 @@ export const GET = apiRoute('/api/v1/assets', async (request: Request, _context:
 	if (!access.ok) return errorResponse(access.error);
 	log.workspaceId = access.data.workspaceId;
 
-	const query = assetListQuerySchema.safeParse(searchParamsOf(request));
+	const query = assetListQuery.safeParse(searchParamsOf(request));
 	if (!query.success) return invalidInputResponse(query.error);
 
 	const page = await workspaceAssets.list(access.data.workspaceId, query.data);
@@ -35,7 +36,7 @@ export const POST = apiRoute('/api/v1/assets', async (request: Request, _context
 
 	const json = await readJsonBody(request);
 	if (!json.ok && json.reason === 'too_large') return httpErrorResponse('payload_too_large', 'The request body is too large.');
-	const body = createUploadInputSchema.safeParse(json.ok ? json.data : null);
+	const body = createUploadBody.safeParse(json.ok ? json.data : null);
 	if (!body.success) return invalidInputResponse(body.error);
 
 	const upload = await workspaceAssets.createUpload(access.data.workspaceId, body.data);
