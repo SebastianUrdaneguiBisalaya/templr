@@ -12,14 +12,15 @@ import { z } from 'zod';
 import { failure, fromZodError, success, TemplatesError } from '../errors';
 import type { TemplatesResult } from '../types';
 import { type TemplateDocument, templateDocumentSchema } from './document';
-import { createTemplateExtensions, type TemplateValues } from './extensions';
+import { createTemplateExtensions } from './extensions';
+import { parseTemplateValues, type templateValuesSchema } from './values';
 
 /** Input of {@link renderTemplate}. */
 export interface RenderTemplateInput {
 	/** The template document, usually read from the database. Validated before rendering. */
 	readonly document: z.input<typeof templateDocumentSchema>;
-	/** Values for the template variables, by key. */
-	readonly values?: TemplateValues;
+	/** Values for the template placeholders, by key. Validated before rendering; missing keys use the placeholder's fallback. */
+	readonly values?: z.input<typeof templateValuesSchema>;
 }
 
 /** A template rendered for email clients. */
@@ -41,6 +42,7 @@ export interface RenderedTemplate {
  * ```
  *
  * @param input - The document and the values for its variables.
+ * @returns The HTML and text, `invalid_document`, `invalid_input` for invalid values, or `render_failed`.
  */
 export async function renderTemplate(input: RenderTemplateInput): Promise<TemplatesResult<RenderedTemplate>> {
 	const parsed = templateDocumentSchema.safeParse(input.document);
@@ -48,7 +50,10 @@ export async function renderTemplate(input: RenderTemplateInput): Promise<Templa
 		return failure(fromZodError('invalid_document', 'The template document is invalid.', parsed.error));
 	}
 
-	const extensions = createTemplateExtensions(input.values);
+	const values = parseTemplateValues(input.values);
+	if (!values.ok) return values;
+
+	const extensions = createTemplateExtensions(values.data);
 	const checked = checkDocument(parsed.data, extensions);
 	if (!checked.ok) return checked;
 
