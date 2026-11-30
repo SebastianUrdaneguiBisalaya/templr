@@ -6,13 +6,14 @@
  * @module
  */
 
+import type { AssetsError, AssetsErrorCode } from '@templr/assets';
 import type { AuthError, AuthErrorCode } from '@templr/auth';
 import { logger } from '@templr/logging';
 import type { TemplatesError, TemplatesErrorCode } from '@templr/templates';
 import type { z } from 'zod';
 
 /** Every error code a Server Action returns. */
-export type ActionErrorCode = AuthErrorCode | TemplatesErrorCode | 'invalid_input';
+export type ActionErrorCode = AuthErrorCode | TemplatesErrorCode | AssetsErrorCode | 'invalid_input';
 
 /** A plain, serializable error. */
 export interface ActionError {
@@ -26,7 +27,7 @@ export interface ActionError {
 export type ActionResult<T> = { readonly data: T; readonly ok: true } | { readonly error: ActionError; readonly ok: false };
 
 /** Codes whose message is replaced, because it may describe internals. */
-const SERVER_ERROR_CODES: ReadonlySet<ActionErrorCode> = new Set(['database_error', 'render_failed']);
+const SERVER_ERROR_CODES: ReadonlySet<ActionErrorCode> = new Set(['database_error', 'render_failed', 'storage_error']);
 
 /** Shown instead of the message of a server error. */
 export const SERVER_ERROR_MESSAGE = 'Something went wrong. Try again later.';
@@ -36,9 +37,9 @@ const log = logger.child({ module: 'actions' });
 /**
  * Converts an error of a package into an {@link ActionError}, logging server errors.
  *
- * @param error - The error returned by `@templr/auth` or `@templr/templates`.
+ * @param error - The error returned by `@templr/auth`, `@templr/templates` or `@templr/assets`.
  */
-export function toActionError(error: AuthError | TemplatesError): ActionError {
+export function toActionError(error: AuthError | TemplatesError | AssetsError): ActionError {
 	const issues = 'issues' in error ? error.issues : [];
 	if (!SERVER_ERROR_CODES.has(error.code)) return { code: error.code, issues, message: error.message };
 	log.error({ code: error.code, err: error }, 'Server action failed');
@@ -50,7 +51,7 @@ export function toActionError(error: AuthError | TemplatesError): ActionError {
  *
  * @param result - The result returned by a package.
  */
-export function toActionResult<T>(result: { readonly data: T; readonly ok: true } | { readonly error: AuthError | TemplatesError; readonly ok: false }): ActionResult<T> {
+export function toActionResult<T>(result: { readonly data: T; readonly ok: true } | { readonly error: AuthError | TemplatesError | AssetsError; readonly ok: false }): ActionResult<T> {
 	return result.ok ? { data: result.data, ok: true } : { error: toActionError(result.error), ok: false };
 }
 

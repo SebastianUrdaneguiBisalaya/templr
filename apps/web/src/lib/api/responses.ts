@@ -5,6 +5,7 @@
  * @module
  */
 
+import type { AssetsError, AssetsErrorCode } from '@templr/assets';
 import type { AuthError, AuthErrorCode } from '@templr/auth';
 import type { TemplatesError, TemplatesErrorCode } from '@templr/templates';
 import type { z } from 'zod';
@@ -19,7 +20,7 @@ import type { z } from 'zod';
 export type HttpErrorCode = 'cors_forbidden' | 'payload_too_large' | 'internal_error';
 
 /** Every error code the API returns. */
-export type ApiErrorCode = AuthErrorCode | TemplatesErrorCode | HttpErrorCode;
+export type ApiErrorCode = AuthErrorCode | TemplatesErrorCode | AssetsErrorCode | HttpErrorCode;
 
 /** The body of an error response. */
 export interface ApiErrorBody {
@@ -42,7 +43,10 @@ const STATUS: Readonly<Record<ApiErrorCode, number>> = {
 	payload_too_large: 413,
 	rate_limited: 429,
 	render_failed: 500,
+	storage_error: 502,
+	storage_not_configured: 503,
 	unauthorized: 401,
+	upload_missing: 409,
 	validation_error: 400,
 };
 
@@ -60,7 +64,7 @@ export function statusOf(code: ApiErrorCode): number {
  *
  * @param error - The error returned by a package.
  */
-export function errorResponse(error: AuthError | TemplatesError): Response {
+export function errorResponse(error: AuthError | TemplatesError | AssetsError): Response {
 	const status = statusOf(error.code);
 	const headers = new Headers();
 	if (error.code === 'rate_limited' && 'retryAfterSeconds' in error && error.retryAfterSeconds !== null) headers.set('Retry-After', String(error.retryAfterSeconds));

@@ -1,0 +1,19 @@
+/**
+ * The image operations wired to the request: the user from the Better Auth
+ * session and the page refresh of `next/cache`. Server only: used by the
+ * Server Actions (`actions.ts`) and by Server Components to list images.
+ *
+ * @module
+ */
+
+import { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets } from '@templr/assets';
+import { refresh } from 'next/cache';
+import { currentUserId } from '../session';
+import { assetOperations } from './operations';
+
+/** The image operations for the current request. */
+export const assetsForRequest = assetOperations({
+	assets: { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets },
+	currentUser: currentUserId,
+	refresh,
+});

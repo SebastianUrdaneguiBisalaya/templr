@@ -9,6 +9,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./api-keys/request": "./src/api-keys/request.ts",
     "./client": "./src/authentication/client.ts",
     "./errors": "./src/errors.ts",
     "./permissions": "./src/authorization/permissions.ts",

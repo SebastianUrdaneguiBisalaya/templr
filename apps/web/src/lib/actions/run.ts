@@ -6,13 +6,14 @@
  * @module
  */
 
+import type { AssetsError } from '@templr/assets';
 import type { AuthError } from '@templr/auth';
 import type { TemplatesError } from '@templr/templates';
 import type { z } from 'zod';
 import { type ActionResult, invalidInput, toActionError, toActionResult } from './result';
 
 /** A result returned by a package. */
-export type PackageResult<T> = { readonly data: T; readonly ok: true } | { readonly error: AuthError | TemplatesError; readonly ok: false };
+export type PackageResult<T> = { readonly data: T; readonly ok: true } | { readonly error: AuthError | TemplatesError | AssetsError; readonly ok: false };
 
 /**
  * What session-based operations depend on; injected so tests run without
