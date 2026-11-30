@@ -8,7 +8,7 @@
 
 import { requireWorkspaceAccess, type WorkspaceAccess } from '@templr/auth';
 import { db } from '@templr/database';
-import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, toPage } from '@templr/database/pagination';
+import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, pageQuerySchema, toPage } from '@templr/database/pagination';
 import { templates } from '@templr/database/schema';
 import { and, count, desc, eq } from 'drizzle-orm';
 import { attempt, failure, success, TemplatesError } from '../errors';
@@ -78,7 +78,19 @@ export async function createTemplate(userId: string, workspaceId: string, input:
 export async function getTemplate(userId: string, workspaceId: string, templateId: string): Promise<TemplatesResult<Template>> {
 	const access = await authorize(userId, workspaceId, 'get');
 	if (!access.ok) return access;
+	return await readTemplate(access.data.workspaceId, templateId);
+}
 
+/**
+ * Reads a template of a workspace with its document, without checking access.
+ * Callers must have authorized the workspace already, e.g. with
+ * `requireApiKey`, whose `workspaceId` is safe to pass here.
+ *
+ * @param workspaceId - An authorized workspace id.
+ * @param templateId - The template from the request.
+ * @returns The template, or `not_found` when it does not exist or belongs to another workspace.
+ */
+export async function readTemplate(workspaceId: string, templateId: string): Promise<TemplatesResult<Template>> {
 	const id = parseTemplateId(templateId);
 	if (!id.ok) return id;
 
@@ -86,7 +98,7 @@ export async function getTemplate(userId: string, workspaceId: string, templateI
 		db
 			.select()
 			.from(templates)
-			.where(and(eq(templates.workspaceId, access.data.workspaceId), eq(templates.id, id.data)))
+			.where(and(eq(templates.workspaceId, workspaceId), eq(templates.id, id.data)))
 			.limit(1)
 	);
 	return fromRows(rows);
@@ -98,13 +110,24 @@ export async function getTemplate(userId: string, workspaceId: string, templateI
  *
  * @param userId - The session user's id; never from the client.
  * @param workspaceId - The workspace from the request.
- * @param query - The parsed `cursor` and `limit` (`pageQuerySchema`).
+ * @param query - The parsed `cursor` and `limit` ({@link templateListQuerySchema}).
  */
 export async function listTemplates(userId: string, workspaceId: string, query: PageQuery): Promise<TemplatesResult<Page<TemplateSummary>>> {
 	const access = await authorize(userId, workspaceId, 'list');
 	if (!access.ok) return access;
+	return await readTemplates(access.data.workspaceId, query);
+}
 
-	const filters = eq(templates.workspaceId, access.data.workspaceId);
+/**
+ * Lists the templates of a workspace like {@link listTemplates}, without
+ * checking access. Callers must have authorized the workspace already, e.g.
+ * with `requireApiKey`.
+ *
+ * @param workspaceId - An authorized workspace id.
+ * @param query - The parsed `cursor` and `limit` ({@link templateListQuerySchema}).
+ */
+export async function readTemplates(workspaceId: string, query: PageQuery): Promise<TemplatesResult<Page<TemplateSummary>>> {
+	const filters = eq(templates.workspaceId, workspaceId);
 	const result = await attempt('Could not list the templates.', () =>
 		Promise.all([
 			db
@@ -121,6 +144,9 @@ export async function listTemplates(userId: string, workspaceId: string, query: 
 	const [rows, counted] = result.data;
 	return success(toPage(rows, query.limit, countOf(counted)));
 }
+
+/** The `cursor` and `limit` search params of a template list. */
+export const templateListQuerySchema = pageQuerySchema;
 
 /**
  * Updates the name, the document or both. Requires `template:update`
