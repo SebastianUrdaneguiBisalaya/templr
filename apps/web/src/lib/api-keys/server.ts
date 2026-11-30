@@ -20,6 +20,6 @@ import { apiKeyOperations } from './operations';
 /** The API key operations for the current request. */
 export const apiKeysForRequest = apiKeyOperations({
 	apiKeys: { createWorkspaceApiKey, getWorkspaceRateLimit, listWorkspaceApiKeys, revokeWorkspaceApiKey, setApiKeyRateLimit, setWorkspaceRateLimit },
-	currentUserId,
+	currentUser: currentUserId,
 	refresh,
 });
