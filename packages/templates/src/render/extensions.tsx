@@ -11,9 +11,7 @@ import { StarterKit } from '@react-email/editor/extensions';
 import type { Extensions } from '@tiptap/core';
 import { Img, Link } from 'react-email';
 import { z } from 'zod';
-
-/** Values for the template variables, by key. */
-export type TemplateValues = Readonly<Record<string, string>>;
+import type { TemplateValues } from './values';
 
 const imageAttributesSchema = z.object({
 	alt: z.string().default(''),

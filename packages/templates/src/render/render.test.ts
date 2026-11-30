@@ -77,6 +77,23 @@ describe('renderTemplate', () => {
 		});
 	});
 
+	describe('invalid values', () => {
+		const document = doc(paragraph(variable('name', 'friend')));
+
+		test('rejects values that are not text', async () => {
+			// Simulates a JSON request body, which the type system cannot rule out.
+			const values: Record<string, string> = JSON.parse('{"name":42}');
+			const result = await renderTemplate({ document, values });
+			expect(result.error?.code).toBe('invalid_input');
+			expect(result.error?.issues.some(issue => issue.startsWith('name'))).toBeTrue();
+		});
+
+		test('rejects empty keys', async () => {
+			const result = await renderTemplate({ document, values: { '': 'Jane' } });
+			expect(result.error?.code).toBe('invalid_input');
+		});
+	});
+
 	describe('invalid documents', () => {
 		const cases: ReadonlyArray<readonly [string, DocumentInput]> = [
 			['an empty document', doc()],
