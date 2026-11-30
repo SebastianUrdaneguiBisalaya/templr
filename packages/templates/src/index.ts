@@ -29,7 +29,6 @@ export {
 	listTemplates,
 	readTemplate,
 	readTemplates,
-	templateListQuerySchema,
 	updateTemplate,
 } from './manage/manage';
 export { fromAuthError, TEMPLATE_PERMISSIONS, type TemplateOperation } from './manage/permissions';
@@ -40,6 +39,7 @@ export {
 	type Template,
 	type TemplateSummary,
 	templateIdSchema,
+	templateListQuerySchema,
 	templateNameSchema,
 	type UpdateTemplateInput,
 	updateTemplateInputSchema,
