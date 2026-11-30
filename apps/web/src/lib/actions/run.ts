@@ -1,0 +1,49 @@
+/**
+ * The common steps of every session-based operation: validate the arguments,
+ * read the user from the session, call the package and convert its result.
+ * Writes also refresh the current page when they succeed.
+ *
+ * @module
+ */
+
+import type { AuthError } from '@templr/auth';
+import type { TemplatesError } from '@templr/templates';
+import type { z } from 'zod';
+import { type ActionResult, invalidInput, toActionError, toActionResult } from './result';
+
+/** A result returned by a package. */
+export type PackageResult<T> = { readonly data: T; readonly ok: true } | { readonly error: AuthError | TemplatesError; readonly ok: false };
+
+/** What session-based operations depend on; injected so tests run without Next.js. */
+export interface SessionDeps {
+	/** The signed-in user's id, read from the Better Auth session. */
+	readonly currentUserId: () => Promise<{ readonly data: string; readonly ok: true } | { readonly error: AuthError; readonly ok: false }>;
+	/** Re-renders the current page after a write (`refresh` from `next/cache`). */
+	readonly refresh: () => void;
+}
+
+/** Runs an operation for the signed-in user. */
+export type Runner = <S extends z.ZodType, T>(schema: S, args: z.input<S>, operation: (userId: string, parsed: z.output<S>) => Promise<PackageResult<T>>) => Promise<ActionResult<T>>;
+
+/**
+ * Creates the `read` and `write` runners of a set of operations.
+ *
+ * @param deps - The session reader and the page refresh.
+ */
+export function sessionRunners(deps: SessionDeps): { readonly read: Runner; readonly write: Runner } {
+	const read: Runner = async (schema, args, operation) => {
+		const parsed = schema.safeParse(args);
+		if (!parsed.success) return invalidInput(parsed.error);
+		const user = await deps.currentUserId();
+		if (!user.ok) return { error: toActionError(user.error), ok: false };
+		return toActionResult(await operation(user.data, parsed.data));
+	};
+
+	const write: Runner = async (schema, args, operation) => {
+		const result = await read(schema, args, operation);
+		if (result.ok) deps.refresh();
+		return result;
+	};
+
+	return { read, write };
+}

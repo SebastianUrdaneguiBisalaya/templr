@@ -15,15 +15,12 @@
 
 import * as templates from '@templr/templates';
 import { refresh } from 'next/cache';
-import { getSession } from '../session';
+import { currentUserId } from '../session';
 import { templateOperations } from './operations';
 
 /** The template operations for the current request. */
 export const templatesForRequest = templateOperations({
-	currentUserId: async () => {
-		const session = await getSession();
-		return session.ok ? { data: session.data.user.id, ok: true } : session;
-	},
+	currentUserId,
 	refresh,
 	templates,
 });

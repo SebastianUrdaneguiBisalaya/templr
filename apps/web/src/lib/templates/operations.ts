@@ -10,12 +10,11 @@
  * @module
  */
 
-import type { AuthError } from '@templr/auth';
 import type * as templatesPackage from '@templr/templates';
 import type { CreateTemplateInput, UpdateTemplateInput } from '@templr/templates';
 import { templateListQuerySchema, templateValuesSchema, templateVersionListQuerySchema } from '@templr/templates/schemas';
 import { z } from 'zod';
-import { type ActionResult, invalidInput, toActionError, toActionResult } from '../actions/result';
+import { type SessionDeps, sessionRunners } from '../actions/run';
 
 /** The `@templr/templates` functions the operations use. */
 export type TemplatesApi = Pick<
@@ -23,15 +22,8 @@ export type TemplatesApi = Pick<
 	'createTemplate' | 'deleteTemplate' | 'getTemplate' | 'listTemplates' | 'listTemplateVersions' | 'publishTemplate' | 'renderWorkspaceTemplate' | 'updateTemplate'
 >;
 
-/** A result returned by a package. */
-type PackageResult<T> = { readonly data: T; readonly ok: true } | { readonly error: AuthError | templatesPackage.TemplatesError; readonly ok: false };
-
 /** What the operations depend on. */
-export interface TemplateOperationsDeps {
-	/** The signed-in user's id, read from the Better Auth session. */
-	readonly currentUserId: () => Promise<{ readonly data: string; readonly ok: true } | { readonly error: AuthError; readonly ok: false }>;
-	/** Re-renders the current page after a write (`refresh` from `next/cache`). */
-	readonly refresh: () => void;
+export interface TemplateOperationsDeps extends SessionDeps {
 	/** The templates package. */
 	readonly templates: TemplatesApi;
 }
@@ -63,21 +55,7 @@ export type PreviewValues = z.input<typeof templateValuesSchema>;
 export function templateOperations(deps: TemplateOperationsDeps) {
 	const { templates } = deps;
 
-	/** Validates `args`, then runs `operation` for the signed-in user. */
-	async function run<S extends z.ZodType, T>(schema: S, args: z.input<S>, operation: (userId: string, parsed: z.output<S>) => Promise<PackageResult<T>>): Promise<ActionResult<T>> {
-		const parsed = schema.safeParse(args);
-		if (!parsed.success) return invalidInput(parsed.error);
-		const user = await deps.currentUserId();
-		if (!user.ok) return { error: toActionError(user.error), ok: false };
-		return toActionResult(await operation(user.data, parsed.data));
-	}
-
-	/** Like {@link run}, refreshing the page when the write succeeds. */
-	async function write<S extends z.ZodType, T>(schema: S, args: z.input<S>, operation: (userId: string, parsed: z.output<S>) => Promise<PackageResult<T>>): Promise<ActionResult<T>> {
-		const result = await run(schema, args, operation);
-		if (result.ok) deps.refresh();
-		return result;
-	}
+	const { read: run, write } = sessionRunners(deps);
 
 	return {
 		/** Creates a template. Requires `template:create`. */
