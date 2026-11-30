@@ -1,0 +1,264 @@
+/**
+ * The OpenAPI 3.1 document of the REST API v1, generated from the Zod schemas
+ * of the contract (`schemas.ts`), the same ones the routes validate with.
+ * Served at `/api/v1/openapi.json`; the reference for the SDKs.
+ *
+ * Every v1 route must be listed in {@link OPERATIONS}; a test fails otherwise.
+ *
+ * @module
+ */
+
+import { API_KEY_HEADER } from '@templr/auth/api-keys/request';
+import { z } from 'zod';
+import { MAX_BODY_BYTES } from '../body';
+import { API_ERROR_STATUS } from '../responses';
+import { assetListQuery, COMPONENT_SCHEMAS, type ComponentName, createUploadBody, renderBody, templateListQuery, templateQuery } from './schemas';
+
+/** A JSON Schema as produced by Zod. */
+export type JsonSchema = z.core.JSONSchema.BaseSchema;
+
+/** An HTTP method of the API. */
+export type HttpMethod = 'delete' | 'get' | 'post';
+
+/** Who may call an operation. */
+type Access = 'public' | 'read' | 'write';
+
+/** How an operation is described; turned into an OpenAPI operation. */
+export interface OperationSpec {
+	readonly access: Access;
+	readonly body?: z.ZodType;
+	readonly description: string;
+	/** HTTP statuses of the errors the operation can return, besides the common ones. */
+	readonly errors: readonly number[];
+	readonly method: HttpMethod;
+	readonly operationId: string;
+	/** The OpenAPI path, e.g. `/api/v1/templates/{id}`. */
+	readonly path: string;
+	readonly query?: z.ZodObject;
+	readonly success: { readonly description: string; readonly schema?: ComponentName; readonly status: number };
+	readonly summary: string;
+	readonly tag: 'Assets' | 'Contract' | 'Templates';
+}
+
+/** Every operation of the REST API v1. */
+export const OPERATIONS: readonly OperationSpec[] = [
+	{
+		access: 'read',
+		description:
+			'By default lists the published templates, each with its latest version, most recently published first. With `draft=true`, lists every template with its draft, most recently updated first. Documents are not included.',
+		errors: [400],
+		method: 'get',
+		operationId: 'listTemplates',
+		path: '/api/v1/templates',
+		query: templateListQuery,
+		success: { description: 'A page of published versions (`TemplateVersionSummaryPage`), or of drafts with `draft=true` (`TemplateSummaryPage`).', status: 200 },
+		summary: 'List templates',
+		tag: 'Templates',
+	},
+	{
+		access: 'read',
+		description: 'Returns the latest published version with its document (404 when never published). With `draft=true`, returns the draft.',
+		errors: [400, 404],
+		method: 'get',
+		operationId: 'getTemplate',
+		path: '/api/v1/templates/{id}',
+		query: templateQuery,
+		success: { description: 'The published version (`TemplateVersion`), or the draft with `draft=true` (`Template`).', status: 200 },
+		summary: 'Get a template',
+		tag: 'Templates',
+	},
+	{
+		access: 'read',
+		body: renderBody,
+		description: 'Renders the latest published version (404 when never published), or the draft with `draft=true`, to email HTML and plain text. Placeholders without a value use their fallback.',
+		errors: [400, 404, 413],
+		method: 'post',
+		operationId: 'renderTemplate',
+		path: '/api/v1/templates/{id}/render',
+		query: templateQuery,
+		success: { description: 'The rendered email.', schema: 'RenderedTemplate', status: 200 },
+		summary: 'Render a template',
+		tag: 'Templates',
+	},
+	{
+		access: 'read',
+		description: 'Lists the confirmed images of the workspace, newest first, with their public URLs.',
+		errors: [400, 503],
+		method: 'get',
+		operationId: 'listAssets',
+		path: '/api/v1/assets',
+		query: assetListQuery,
+		success: { description: 'A page of images.', schema: 'AssetPage', status: 200 },
+		summary: 'List images',
+		tag: 'Assets',
+	},
+	{
+		access: 'write',
+		body: createUploadBody,
+		description:
+			'Starts an image upload. Send `upload.fields`, then the file as the last field, as `multipart/form-data` to `upload.url` before `expiresAt`; the bucket rejects other types and larger files. Then confirm the upload.',
+		errors: [400, 413, 502, 503],
+		method: 'post',
+		operationId: 'createAssetUpload',
+		path: '/api/v1/assets',
+		success: { description: 'The presigned upload.', schema: 'AssetUpload', status: 201 },
+		summary: 'Start an image upload',
+		tag: 'Assets',
+	},
+	{
+		access: 'write',
+		description: 'Confirms an upload once the file is in the bucket and returns the image with its public URL. Confirming twice is harmless.',
+		errors: [400, 404, 409, 502, 503],
+		method: 'post',
+		operationId: 'confirmAssetUpload',
+		path: '/api/v1/assets/{id}/confirm',
+		success: { description: 'The confirmed image.', schema: 'Asset', status: 200 },
+		summary: 'Confirm an image upload',
+		tag: 'Assets',
+	},
+	{
+		access: 'write',
+		description: 'Deletes an image from the bucket. Templates that use it will show a broken image.',
+		errors: [404, 502, 503],
+		method: 'delete',
+		operationId: 'deleteAsset',
+		path: '/api/v1/assets/{id}',
+		success: { description: 'The deleted image id.', schema: 'Deleted', status: 200 },
+		summary: 'Delete an image',
+		tag: 'Assets',
+	},
+	{
+		access: 'public',
+		description: 'This document.',
+		errors: [],
+		method: 'get',
+		operationId: 'getOpenApiDocument',
+		path: '/api/v1/openapi.json',
+		success: { description: 'The OpenAPI 3.1 document.', status: 200 },
+		summary: 'Get the OpenAPI document',
+		tag: 'Contract',
+	},
+];
+
+/** Responses alternatives for operations whose success body depends on `draft`. */
+const SUCCESS_ALTERNATIVES: Readonly<Record<string, readonly ComponentName[]>> = {
+	getTemplate: ['TemplateVersion', 'Template'],
+	listTemplates: ['TemplateVersionSummaryPage', 'TemplateSummaryPage'],
+};
+
+/** Errors every authenticated operation can return. */
+const AUTH_ERRORS = [401, 403, 429, 500] as const;
+
+const STATUS_DESCRIPTIONS: Readonly<Record<number, string>> = {
+	400: 'Invalid request (`invalid_input`, `validation_error`).',
+	401: 'Missing, unknown or expired API key (`unauthorized`).',
+	403: 'The API key scope does not allow this (`forbidden`).',
+	404: 'Not found, or it belongs to another workspace (`not_found`).',
+	409: 'The file is not in the bucket yet (`upload_missing`).',
+	413: `The body is over ${MAX_BODY_BYTES} bytes (\`payload_too_large\`).`,
+	429: 'The API key is over its rate limit (`rate_limited`); see `Retry-After`.',
+	500: 'Unexpected error (`internal_error`, `database_error`, `render_failed`).',
+	502: 'The bucket failed the request (`storage_error`).',
+	503: 'Image uploads are not configured on this instance (`storage_not_configured`).',
+};
+
+const ref = (name: ComponentName) => ({ $ref: `#/components/schemas/${name}` });
+
+/** Request schemas: what clients send; `readOnly` from `.readonly()` does not apply to requests. */
+function requestSchema(schema: z.ZodType): JsonSchema {
+	const { $schema: _, ...json } = z.toJSONSchema(schema, {
+		io: 'input',
+		override: ctx => {
+			delete ctx.jsonSchema.readOnly;
+		},
+		unrepresentable: 'any',
+	});
+	return json;
+}
+
+/** The query parameters of an object schema, one per field. */
+function queryParameters(query: z.ZodObject) {
+	return Object.entries(query.shape).map(([name, field]) => ({
+		in: 'query' as const,
+		name,
+		required: !field.safeParse(undefined).success,
+		schema: requestSchema(field),
+	}));
+}
+
+function errorResponse(status: number) {
+	return { content: { 'application/json': { schema: ref('Error') } }, description: STATUS_DESCRIPTIONS[status] ?? 'Error.' };
+}
+
+function successContent(spec: OperationSpec) {
+	const alternatives = SUCCESS_ALTERNATIVES[spec.operationId];
+	if (alternatives) return { 'application/json': { schema: { oneOf: alternatives.map(ref) } } };
+	if (spec.success.schema) return { 'application/json': { schema: ref(spec.success.schema) } };
+	return { 'application/json': { schema: { type: 'object' as const } } };
+}
+
+/** Turns an {@link OperationSpec} into an OpenAPI operation. */
+function toOperation(spec: OperationSpec) {
+	const pathParameters = [...spec.path.matchAll(/\{([^}]+)\}/g)].map(([, name = '']) => ({ in: 'path' as const, name, required: true, schema: { format: 'uuid', type: 'string' as const } }));
+	const errors = [...new Set([...(spec.access === 'public' ? [] : AUTH_ERRORS), ...spec.errors])].sort((a, b) => a - b);
+	const responses = Object.fromEntries([
+		[String(spec.success.status), { content: successContent(spec), description: spec.success.description }],
+		...errors.map(status => [String(status), errorResponse(status)]),
+	]);
+	return {
+		description:
+			spec.access === 'write' ? `${spec.description} Requires a \`write\` key.` : spec.access === 'read' ? `${spec.description} Requires a \`read\` or \`write\` key.` : spec.description,
+		operationId: spec.operationId,
+		parameters: [...pathParameters, ...(spec.query ? queryParameters(spec.query) : [])],
+		...(spec.body ? { requestBody: { content: { 'application/json': { schema: requestSchema(spec.body) } }, required: false } } : {}),
+		responses,
+		...(spec.access === 'public' ? { security: [] } : {}),
+		summary: spec.summary,
+		tags: [spec.tag],
+	};
+}
+
+/** The reusable schemas, with references between them. */
+function componentSchemas(): Record<string, JsonSchema> {
+	const registry = z.registry<{ id: string }>();
+	for (const [id, schema] of Object.entries(COMPONENT_SCHEMAS)) registry.add(schema, { id });
+	const { schemas } = z.toJSONSchema(registry, { io: 'output', unrepresentable: 'any', uri: id => `#/components/schemas/${id}` });
+	return Object.fromEntries(Object.entries(schemas).map(([id, { $schema: _, $id: __, ...schema }]) => [id, schema]));
+}
+
+/**
+ * Builds the OpenAPI document.
+ *
+ * @param version - The API version shown in `info.version`.
+ */
+export function buildOpenApiDocument(version = '1.0.0') {
+	const paths: Record<string, Partial<Record<HttpMethod, ReturnType<typeof toOperation>>>> = {};
+	for (const spec of OPERATIONS) paths[spec.path] = { ...paths[spec.path], [spec.method]: toOperation(spec) };
+
+	return {
+		components: {
+			schemas: componentSchemas(),
+			securitySchemes: {
+				ApiKeyHeader: { description: 'A workspace API key.', in: 'header', name: API_KEY_HEADER, type: 'apiKey' },
+				BearerAuth: { description: 'The same API key, as `Authorization: Bearer <key>`.', scheme: 'bearer', type: 'http' },
+			},
+		},
+		info: {
+			description: `The Templr REST API. Every request is scoped to the workspace of its API key. Errors share one shape (\`Error\`); their codes are: ${Object.keys(API_ERROR_STATUS).join(', ')}.`,
+			license: { identifier: 'AGPL-3.0-only', name: 'AGPL-3.0' },
+			title: 'Templr API',
+			version,
+		},
+		openapi: '3.1.0',
+		paths,
+		security: [{ ApiKeyHeader: [] }, { BearerAuth: [] }],
+		tags: [
+			{ description: 'Read and render templates.', name: 'Templates' },
+			{ description: 'Upload and manage template images.', name: 'Assets' },
+			{ description: 'This document.', name: 'Contract' },
+		],
+	};
+}
+
+/** The OpenAPI document. */
+export type OpenApiDocument = ReturnType<typeof buildOpenApiDocument>;
