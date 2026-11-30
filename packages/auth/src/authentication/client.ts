@@ -16,9 +16,9 @@
  * await authClient.organization.inviteMember({ email, role: 'editor' });
  * await authClient.organization.acceptInvitation({ invitationId });
  *
- * // Workspace API keys are created and updated on the server (`createWorkspaceApiKey`, `setApiKeyRateLimit`).
- * await authClient.apiKey.list({ query: { organizationId } });
- * await authClient.apiKey.delete({ keyId });
+ * // Workspace API keys are managed on the server only (`createWorkspaceApiKey`,
+ * // `listWorkspaceApiKeys`, `revokeWorkspaceApiKey`, `setApiKeyRateLimit`);
+ * // their client endpoints are disabled.
  * ```
  *
  * @module
