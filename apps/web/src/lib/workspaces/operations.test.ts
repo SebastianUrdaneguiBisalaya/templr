@@ -52,11 +52,22 @@ function fakeWorkspaces(calls: WorkspaceCaller[]): WorkspacesApi {
 		},
 		inviteWorkspaceMember: (who, workspaceId) => Promise.resolve(access(who, workspaceId, true) ?? { data: invitation, ok: true }),
 		listWorkspaceInvitations: (who, workspaceId) => Promise.resolve(access(who, workspaceId, true) ?? { data: [invitation], ok: true }),
+		listUserWorkspaces: who => {
+			calls.push(who);
+			return Promise.resolve({
+				data: [
+					{ createdAt: new Date(), id: WORKSPACE_ID, name: 'Acme', roles: ['admin'], slug: 'acme' },
+					{ createdAt: new Date(), id: VIEWER_WORKSPACE_ID, name: 'Client', roles: ['viewer'], slug: 'client' },
+				],
+				ok: true,
+			});
+		},
 		listWorkspaceMembers: (who, workspaceId) => Promise.resolve(access(who, workspaceId, false) ?? { data: [member], ok: true }),
 		removeWorkspaceMember: (who, workspaceId, memberId) =>
 			Promise.resolve(
 				access(who, workspaceId, true) ?? (memberId === LAST_OWNER_ID ? fail('validation_error', 'You cannot leave the organization as the only owner') : { data: { id: memberId }, ok: true })
 			),
+		setActiveWorkspace: (who, workspaceId) => Promise.resolve(access(who, workspaceId, false) ?? { data: { createdAt: new Date(), id: workspaceId, name: 'Client', slug: 'client' }, ok: true }),
 		updateMemberRole: (who, workspaceId, memberId, role) =>
 			Promise.resolve(access(who, workspaceId, true) ?? (memberId === OWN_MEMBER_ID ? fail('forbidden', 'You cannot change your own role.') : { data: role, ok: true })),
 		updateWorkspace: (who, workspaceId, input) =>
@@ -140,5 +151,34 @@ describe('workspace operations', () => {
 		// Server Actions receive whatever the client sends; `Reflect.apply` sends a number where the types expect a string.
 		expect(await Reflect.apply(operations.removeMember, undefined, [WORKSPACE_ID, 42])).toMatchObject({ error: { code: 'invalid_input' }, ok: false });
 		expect(calls).toEqual([]);
+	});
+
+	test("list the caller's workspaces with their roles", async () => {
+		const { calls, operations } = setup();
+
+		const listed = await operations.listMine();
+
+		expect(listed).toMatchObject({
+			data: [
+				{ id: WORKSPACE_ID, roles: ['admin'] },
+				{ id: VIEWER_WORKSPACE_ID, roles: ['viewer'] },
+			],
+			ok: true,
+		});
+		expect(calls).toEqual([caller]);
+	});
+
+	test('switch to any workspace the caller belongs to, whatever their role, and refresh', async () => {
+		const { operations, refreshes } = setup();
+
+		expect(await operations.setActive(VIEWER_WORKSPACE_ID)).toMatchObject({ data: { id: VIEWER_WORKSPACE_ID }, ok: true });
+		expect(refreshes()).toBe(1);
+	});
+
+	test('do not switch to a workspace the caller does not belong to', async () => {
+		const { operations, refreshes } = setup();
+
+		expect(await operations.setActive(UNKNOWN_WORKSPACE_ID)).toMatchObject({ error: { code: 'not_found' }, ok: false });
+		expect(refreshes()).toBe(0);
 	});
 });
