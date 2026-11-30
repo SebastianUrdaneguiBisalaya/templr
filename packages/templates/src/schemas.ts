@@ -1,0 +1,12 @@
+/**
+ * `@templr/templates/schemas`: the Zod schemas of the templates domain, without
+ * the database or auth. Safe to import where those must not load, such as
+ * Client Components or code that only validates input.
+ *
+ * @module
+ */
+
+export { createTemplateInputSchema, MAX_TEMPLATE_NAME_LENGTH, templateIdSchema, templateListQuerySchema, templateNameSchema, updateTemplateInputSchema } from './manage/schemas';
+export { templateDocumentSchema, templateMarkSchema, templateNodeSchema } from './render/document';
+export { templateValuesSchema } from './render/values';
+export { templateVersionListQuerySchema, versionCursorSchema } from './versions/schemas';

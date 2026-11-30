@@ -7,7 +7,7 @@
  */
 
 import { db } from '@templr/database';
-import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, pageQuerySchema, toPage } from '@templr/database/pagination';
+import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, toPage } from '@templr/database/pagination';
 import { templates } from '@templr/database/schema';
 import { and, count, desc, eq } from 'drizzle-orm';
 import { attempt, failure, success, TemplatesError } from '../errors';
@@ -138,9 +138,6 @@ export async function readTemplates(workspaceId: string, query: PageQuery): Prom
 	const [rows, counted] = result.data;
 	return success(toPage(rows, query.limit, countOf(counted)));
 }
-
-/** The `cursor` and `limit` search params of a template list. */
-export const templateListQuerySchema = pageQuerySchema;
 
 /**
  * Updates the name, the document or both. Requires `template:update`
