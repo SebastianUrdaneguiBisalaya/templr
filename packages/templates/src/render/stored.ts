@@ -5,7 +5,7 @@
  */
 
 import type { z } from 'zod';
-import { getTemplate } from '../manage/manage';
+import { getTemplate, readTemplate } from '../manage/manage';
 import type { TemplatesResult } from '../types';
 import { type RenderedTemplate, renderTemplate } from './render';
 import type { templateValuesSchema } from './values';
@@ -29,6 +29,21 @@ import type { templateValuesSchema } from './values';
  */
 export async function renderWorkspaceTemplate(userId: string, workspaceId: string, templateId: string, values?: z.input<typeof templateValuesSchema>): Promise<TemplatesResult<RenderedTemplate>> {
 	const template = await getTemplate(userId, workspaceId, templateId);
+	if (!template.ok) return template;
+	return await renderTemplate({ document: template.data.document, values });
+}
+
+/**
+ * Renders a stored template like {@link renderWorkspaceTemplate}, without
+ * checking access. Callers must have authorized the workspace already, e.g.
+ * with `requireApiKey`, whose `workspaceId` is safe to pass here.
+ *
+ * @param workspaceId - An authorized workspace id.
+ * @param templateId - The template from the request.
+ * @param values - Values for the template placeholders, by key.
+ */
+export async function renderStoredTemplate(workspaceId: string, templateId: string, values?: z.input<typeof templateValuesSchema>): Promise<TemplatesResult<RenderedTemplate>> {
+	const template = await readTemplate(workspaceId, templateId);
 	if (!template.ok) return template;
 	return await renderTemplate({ document: template.data.document, values });
 }

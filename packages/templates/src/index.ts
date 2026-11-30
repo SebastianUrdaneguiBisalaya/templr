@@ -27,6 +27,9 @@ export {
 	deleteTemplate,
 	getTemplate,
 	listTemplates,
+	readTemplate,
+	readTemplates,
+	templateListQuerySchema,
 	updateTemplate,
 } from './manage/manage';
 export { fromAuthError, TEMPLATE_PERMISSIONS, type TemplateOperation } from './manage/permissions';
@@ -44,6 +47,6 @@ export {
 export { type TemplateDocument, type TemplateNode, templateDocumentSchema, templateMarkSchema, templateNodeSchema } from './render/document';
 export { createTemplateExtensions, createVariableNode, ImageNode } from './render/extensions';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
-export { renderWorkspaceTemplate } from './render/stored';
+export { renderStoredTemplate, renderWorkspaceTemplate } from './render/stored';
 export { parseTemplateValues, type TemplateValues, templateValuesSchema } from './render/values';
 export type { TemplatesFailure, TemplatesResult, TemplatesSuccess } from './types';
