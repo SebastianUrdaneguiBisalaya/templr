@@ -1,0 +1,144 @@
+import { describe, expect, test } from 'bun:test';
+import type { WorkspaceCaller, WorkspaceMember } from '@templr/auth';
+import { AuthError } from '@templr/auth/errors';
+import { type WorkspacesApi, workspaceOperations } from './operations';
+
+const caller: WorkspaceCaller = { headers: new Headers({ cookie: 'session=abc' }), userId: 'user-from-session' };
+const WORKSPACE_ID = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
+const VIEWER_WORKSPACE_ID = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
+const UNKNOWN_WORKSPACE_ID = '11111111-2222-4333-8444-555555555555';
+const OWN_MEMBER_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const LAST_OWNER_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const EDITOR_MEMBER_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+/** The caller's role in each workspace; any other workspace is not accessible. */
+const ROLES: Readonly<Record<string, 'admin' | 'viewer'>> = { [VIEWER_WORKSPACE_ID]: 'viewer', [WORKSPACE_ID]: 'admin' };
+
+const member: WorkspaceMember = {
+	createdAt: new Date('2026-11-30T00:00:00Z'),
+	email: 'jane@example.com',
+	id: EDITOR_MEMBER_ID,
+	image: null,
+	name: 'Jane',
+	role: 'editor',
+	userId: 'jane',
+};
+
+const fail = (code: 'forbidden' | 'not_found' | 'validation_error', message: string) => ({ error: new AuthError(code, message), ok: false as const });
+
+/**
+ * A fake `@templr/auth` that mirrors its rules: non-members get `not_found`,
+ * viewers cannot manage, nobody changes their own role, the last owner stays.
+ * Records every caller it gets.
+ */
+function fakeWorkspaces(calls: WorkspaceCaller[]): WorkspacesApi {
+	const access = (who: WorkspaceCaller, workspaceId: string, manage: boolean) => {
+		calls.push(who);
+		const role = ROLES[workspaceId];
+		if (role === undefined) return fail('not_found', 'Workspace not found.');
+		if (manage && role === 'viewer') return fail('forbidden', 'You do not have permission to do this.');
+		return undefined;
+	};
+	const invitation = { email: 'new@example.com', expiresAt: new Date('2026-12-07T00:00:00Z'), id: 'inv', inviterId: caller.userId, role: 'editor', status: 'pending', workspaceId: WORKSPACE_ID };
+	return {
+		acceptWorkspaceInvitation: who => {
+			calls.push(who);
+			return Promise.resolve({ data: { memberId: 'm', role: 'editor', workspaceId: WORKSPACE_ID }, ok: true });
+		},
+		cancelWorkspaceInvitation: (who, workspaceId) => Promise.resolve(access(who, workspaceId, true) ?? { data: { ...invitation, status: 'canceled' }, ok: true }),
+		createWorkspace: (who, input) => {
+			calls.push(who);
+			return Promise.resolve({ data: { createdAt: new Date(), id: WORKSPACE_ID, name: input.name, slug: 'acme-abc123' }, ok: true });
+		},
+		inviteWorkspaceMember: (who, workspaceId) => Promise.resolve(access(who, workspaceId, true) ?? { data: invitation, ok: true }),
+		listWorkspaceInvitations: (who, workspaceId) => Promise.resolve(access(who, workspaceId, true) ?? { data: [invitation], ok: true }),
+		listWorkspaceMembers: (who, workspaceId) => Promise.resolve(access(who, workspaceId, false) ?? { data: [member], ok: true }),
+		removeWorkspaceMember: (who, workspaceId, memberId) =>
+			Promise.resolve(
+				access(who, workspaceId, true) ?? (memberId === LAST_OWNER_ID ? fail('validation_error', 'You cannot leave the organization as the only owner') : { data: { id: memberId }, ok: true })
+			),
+		updateMemberRole: (who, workspaceId, memberId, role) =>
+			Promise.resolve(access(who, workspaceId, true) ?? (memberId === OWN_MEMBER_ID ? fail('forbidden', 'You cannot change your own role.') : { data: role, ok: true })),
+		updateWorkspace: (who, workspaceId, input) =>
+			Promise.resolve(access(who, workspaceId, true) ?? { data: { createdAt: new Date(), id: workspaceId, name: input.name ?? 'Acme', slug: 'acme' }, ok: true }),
+	};
+}
+
+function setup(signedIn = true) {
+	const calls: WorkspaceCaller[] = [];
+	let refreshes = 0;
+	const operations = workspaceOperations({
+		currentUser: () => Promise.resolve(signedIn ? { data: caller, ok: true } : { error: new AuthError('unauthorized', 'You must be signed in.'), ok: false }),
+		refresh: () => {
+			refreshes += 1;
+		},
+		workspaces: fakeWorkspaces(calls),
+	});
+	return { calls, operations, refreshes: () => refreshes };
+}
+
+describe('workspace operations', () => {
+	test('run as the session caller and refresh the page after a write', async () => {
+		const { calls, operations, refreshes } = setup();
+
+		expect(await operations.create({ name: 'Acme' })).toMatchObject({ data: { name: 'Acme' }, ok: true });
+		expect(calls).toEqual([caller]);
+		expect(refreshes()).toBe(1);
+	});
+
+	test('let any member list members but only managers change them', async () => {
+		const { operations, refreshes } = setup();
+
+		expect(await operations.listMembers(VIEWER_WORKSPACE_ID)).toEqual({ data: [member], ok: true });
+		for (const result of [
+			await operations.update(VIEWER_WORKSPACE_ID, { name: 'Nope' }),
+			await operations.updateMemberRole(VIEWER_WORKSPACE_ID, EDITOR_MEMBER_ID, 'admin'),
+			await operations.removeMember(VIEWER_WORKSPACE_ID, EDITOR_MEMBER_ID),
+			await operations.invite(VIEWER_WORKSPACE_ID, { email: 'new@example.com', role: 'viewer' }),
+			await operations.cancelInvitation(VIEWER_WORKSPACE_ID, 'inv'),
+			await operations.listInvitations(VIEWER_WORKSPACE_ID),
+		]) {
+			expect(result).toMatchObject({ error: { code: 'forbidden' }, ok: false });
+		}
+		expect(refreshes()).toBe(0);
+	});
+
+	test('keep the role rules of the package', async () => {
+		const { operations } = setup();
+
+		expect(await operations.updateMemberRole(WORKSPACE_ID, OWN_MEMBER_ID, 'owner')).toMatchObject({ error: { code: 'forbidden', message: 'You cannot change your own role.' }, ok: false });
+		expect(await operations.removeMember(WORKSPACE_ID, LAST_OWNER_ID)).toMatchObject({ error: { code: 'validation_error' }, ok: false });
+		expect(await operations.updateMemberRole(WORKSPACE_ID, EDITOR_MEMBER_ID, 'admin')).toEqual({ data: 'admin', ok: true });
+	});
+
+	test('invite, list and cancel invitations', async () => {
+		const { operations } = setup();
+
+		expect(await operations.invite(WORKSPACE_ID, { email: 'new@example.com', role: 'editor' })).toMatchObject({ data: { email: 'new@example.com', status: 'pending' }, ok: true });
+		expect(await operations.listInvitations(WORKSPACE_ID)).toMatchObject({ data: [{ id: 'inv' }], ok: true });
+		expect(await operations.cancelInvitation(WORKSPACE_ID, 'inv')).toMatchObject({ data: { status: 'canceled' }, ok: true });
+		expect(await operations.acceptInvitation('inv')).toMatchObject({ data: { workspaceId: WORKSPACE_ID }, ok: true });
+	});
+
+	test('return not_found for workspaces the caller does not belong to', async () => {
+		const { operations } = setup();
+
+		expect(await operations.listMembers(UNKNOWN_WORKSPACE_ID)).toMatchObject({ error: { code: 'not_found' }, ok: false });
+		expect(await operations.removeMember(UNKNOWN_WORKSPACE_ID, EDITOR_MEMBER_ID)).toMatchObject({ error: { code: 'not_found' }, ok: false });
+	});
+
+	test('return unauthorized without a session and never reach the package', async () => {
+		const { calls, operations } = setup(false);
+
+		expect(await operations.acceptInvitation('inv')).toMatchObject({ error: { code: 'unauthorized' }, ok: false });
+		expect(calls).toEqual([]);
+	});
+
+	test('reject arguments of the wrong shape with invalid_input', async () => {
+		const { calls, operations } = setup();
+
+		// Server Actions receive whatever the client sends; `Reflect.apply` sends a number where the types expect a string.
+		expect(await Reflect.apply(operations.removeMember, undefined, [WORKSPACE_ID, 42])).toMatchObject({ error: { code: 'invalid_input' }, ok: false });
+		expect(calls).toEqual([]);
+	});
+});

@@ -39,3 +39,32 @@ export { ACCEPT_INVITATION_PATH, INVITATION_EXPIRES_IN_SECONDS, invitationUrl } 
 export { CREATOR_ROLE, can, isWorkspaceRole, parseRoles, WORKSPACE_ROLES, WORKSPACE_STATEMENTS, type WorkspacePermission, type WorkspaceRole } from './authorization/permissions';
 export { decideAccess, requireWorkspaceAccess, type WorkspaceAccess } from './authorization/workspace-access';
 export { AuthError, type AuthErrorCode, type AuthFailure, type AuthResult, type AuthSuccess } from './errors';
+export { fromApiError } from './workspaces/errors';
+export {
+	type AcceptedInvitation,
+	acceptWorkspaceInvitation,
+	cancelWorkspaceInvitation,
+	createWorkspace,
+	inviteWorkspaceMember,
+	listWorkspaceInvitations,
+	listWorkspaceMembers,
+	type RemovedMember,
+	removeWorkspaceMember,
+	updateMemberRole,
+	updateWorkspace,
+	type Workspace,
+	type WorkspaceCaller,
+	type WorkspaceInvitation,
+	type WorkspaceMember,
+} from './workspaces/manage';
+export {
+	type CreateWorkspaceInput,
+	createWorkspaceInputSchema,
+	type InviteMemberInput,
+	inviteMemberInputSchema,
+	MAX_WORKSPACE_NAME_LENGTH,
+	slugFor,
+	type UpdateWorkspaceInput,
+	updateWorkspaceInputSchema,
+	workspaceRoleSchema,
+} from './workspaces/schemas';

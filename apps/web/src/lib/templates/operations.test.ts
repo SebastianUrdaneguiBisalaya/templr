@@ -55,7 +55,7 @@ function setup(signedIn = true) {
 	const calls: string[] = [];
 	let refreshes = 0;
 	const operations = templateOperations({
-		currentUserId: () => Promise.resolve(signedIn ? { data: USER_ID, ok: true } : { error: new AuthError('unauthorized', 'You must be signed in.'), ok: false }),
+		currentUser: () => Promise.resolve(signedIn ? { data: USER_ID, ok: true } : { error: new AuthError('unauthorized', 'You must be signed in.'), ok: false }),
 		refresh: () => {
 			refreshes += 1;
 		},

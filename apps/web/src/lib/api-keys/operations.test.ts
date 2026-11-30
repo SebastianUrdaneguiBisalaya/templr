@@ -54,7 +54,7 @@ function setup(signedIn = true) {
 	let refreshes = 0;
 	const operations = apiKeyOperations({
 		apiKeys: fakeApiKeys(calls),
-		currentUserId: () => Promise.resolve(signedIn ? { data: USER_ID, ok: true } : { error: new AuthError('unauthorized', 'You must be signed in.'), ok: false }),
+		currentUser: () => Promise.resolve(signedIn ? { data: USER_ID, ok: true } : { error: new AuthError('unauthorized', 'You must be signed in.'), ok: false }),
 		refresh: () => {
 			refreshes += 1;
 		},

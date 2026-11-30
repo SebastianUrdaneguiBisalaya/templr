@@ -20,7 +20,7 @@ import { templateOperations } from './operations';
 
 /** The template operations for the current request. */
 export const templatesForRequest = templateOperations({
-	currentUserId,
+	currentUser: currentUserId,
 	refresh,
 	templates,
 });

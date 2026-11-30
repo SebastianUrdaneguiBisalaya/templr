@@ -1,0 +1,92 @@
+/**
+ * Workspace, member and invitation operations of the web app. They run as
+ * the signed-in user through `@templr/auth`, which checks membership first
+ * (non-members get `not_found`) and then applies the Better Auth
+ * organization rules: role permissions, owner-only changes to the owner
+ * role, the last owner always kept, and nobody changing their own role.
+ *
+ * Dependencies are injected so tests run without Next.js or a database.
+ *
+ * @module
+ */
+
+import type * as authPackage from '@templr/auth';
+import type { CreateWorkspaceInput, InviteMemberInput, UpdateWorkspaceInput, WorkspaceCaller, WorkspaceRole } from '@templr/auth';
+import { z } from 'zod';
+import { type SessionDeps, sessionRunners } from '../actions/run';
+
+/** The `@templr/auth` functions the operations use. */
+export type WorkspacesApi = Pick<
+	typeof authPackage,
+	| 'acceptWorkspaceInvitation'
+	| 'cancelWorkspaceInvitation'
+	| 'createWorkspace'
+	| 'inviteWorkspaceMember'
+	| 'listWorkspaceInvitations'
+	| 'listWorkspaceMembers'
+	| 'removeWorkspaceMember'
+	| 'updateMemberRole'
+	| 'updateWorkspace'
+>;
+
+/** What the operations depend on. */
+export interface WorkspaceOperationsDeps extends SessionDeps<WorkspaceCaller> {
+	/** The auth package. */
+	readonly workspaces: WorkspacesApi;
+}
+
+/**
+ * Arguments arrive from the client and are only checked for shape here; the
+ * package validates names, slugs, emails, roles and ids (malformed or
+ * inaccessible ids return `not_found`).
+ */
+const noArgs = z.object({});
+const workspaceArgs = z.object({ workspaceId: z.string() });
+const memberArgs = workspaceArgs.extend({ memberId: z.string() });
+const invitationArgs = workspaceArgs.extend({ invitationId: z.string() });
+const acceptArgs = z.object({ invitationId: z.string() });
+
+/**
+ * Creates the workspace operations.
+ *
+ * @param deps - The caller reader, the page refresh and the auth package.
+ */
+export function workspaceOperations(deps: WorkspaceOperationsDeps) {
+	const { workspaces } = deps;
+	const { read, write } = sessionRunners(deps);
+
+	return {
+		/** Accepts an invitation addressed to the caller's email. */
+		acceptInvitation: (invitationId: string) => write(acceptArgs, { invitationId }, (caller, args) => workspaces.acceptWorkspaceInvitation(caller, args.invitationId)),
+
+		/** Cancels a pending invitation. Owners and admins. */
+		cancelInvitation: (workspaceId: string, invitationId: string) =>
+			write(invitationArgs, { invitationId, workspaceId }, (caller, args) => workspaces.cancelWorkspaceInvitation(caller, args.workspaceId, args.invitationId)),
+
+		/** Creates a workspace owned by the caller. */
+		create: (input: CreateWorkspaceInput) => write(noArgs, {}, caller => workspaces.createWorkspace(caller, input)),
+
+		/** Invites someone by email with a role; the invitation email is sent. Owners and admins. */
+		invite: (workspaceId: string, input: InviteMemberInput) => write(workspaceArgs, { workspaceId }, (caller, args) => workspaces.inviteWorkspaceMember(caller, args.workspaceId, input)),
+
+		/** Lists the workspace's invitations. Owners and admins. */
+		listInvitations: (workspaceId: string) => read(workspaceArgs, { workspaceId }, (caller, args) => workspaces.listWorkspaceInvitations(caller, args.workspaceId)),
+
+		/** Lists the workspace's members with their profiles. Any member. */
+		listMembers: (workspaceId: string) => read(workspaceArgs, { workspaceId }, (caller, args) => workspaces.listWorkspaceMembers(caller, args.workspaceId)),
+
+		/** Removes a member; the last owner cannot be removed. Owners and admins. */
+		removeMember: (workspaceId: string, memberId: string) =>
+			write(memberArgs, { memberId, workspaceId }, (caller, args) => workspaces.removeWorkspaceMember(caller, args.workspaceId, args.memberId)),
+
+		/** Renames the workspace or changes its slug. Owners and admins. */
+		update: (workspaceId: string, input: UpdateWorkspaceInput) => write(workspaceArgs, { workspaceId }, (caller, args) => workspaces.updateWorkspace(caller, args.workspaceId, input)),
+
+		/** Changes a member's role; never the caller's own. Owners and admins; only owners touch the owner role. */
+		updateMemberRole: (workspaceId: string, memberId: string, role: WorkspaceRole) =>
+			write(memberArgs, { memberId, workspaceId }, (caller, args) => workspaces.updateMemberRole(caller, args.workspaceId, args.memberId, role)),
+	};
+}
+
+/** The workspace operations. */
+export type WorkspaceOperations = ReturnType<typeof workspaceOperations>;
