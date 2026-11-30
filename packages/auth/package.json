@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@better-auth/api-key": "catalog:",
+    "@templr/audit": "workspace:*",
     "@templr/database": "workspace:*",
     "@templr/logging": "workspace:*",
     "@templr/mailing": "workspace:*",

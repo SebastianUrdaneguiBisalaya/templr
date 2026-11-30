@@ -13,6 +13,7 @@
  * @module
  */
 
+import type { AuditActor, AuditEventInput } from '@templr/audit/events';
 import { type PageQuery, pageQuerySchema } from '@templr/database/pagination';
 import { z } from 'zod';
 import { type AssetsResult, attempt, failure, success } from '../errors';
@@ -54,6 +55,8 @@ export const assetListQuerySchema = pageQuerySchema;
 export interface AssetServiceDeps {
 	/** The current time; injected for tests. */
 	readonly now?: () => Date;
+	/** Records audit events (`recordAuditEvent`); never fails. */
+	readonly record: (event: AuditEventInput) => Promise<void>;
 	/** The asset records. */
 	readonly repository: AssetRepository;
 	/** The bucket, or why it is not available. */
@@ -119,8 +122,9 @@ export function assetService(deps: AssetServiceDeps) {
 		 *
 		 * @param workspaceId - An authorized workspace.
 		 * @param assetId - The asset from {@link createUpload}.
+		 * @param actor - Who uploaded it, for the audit log.
 		 */
-		async confirmUpload(workspaceId: string, assetId: string): Promise<AssetsResult<Asset>> {
+		async confirmUpload(workspaceId: string, assetId: string, actor: AuditActor): Promise<AssetsResult<Asset>> {
 			if (!idSchema.safeParse(assetId).success) return notFound();
 			const storage = deps.storage();
 			if (!storage.ok) return storage;
@@ -143,7 +147,9 @@ export function assetService(deps: AssetServiceDeps) {
 			const sizeBytes = object.data.sizeBytes;
 			const ready = await attempt('database_error', 'Could not confirm the image.', () => repository.markReady(workspaceId, assetId, sizeBytes));
 			if (!ready.ok) return ready;
-			return ready.data ? success(toAsset(storage.data, ready.data)) : notFound();
+			if (!ready.data) return notFound();
+			await deps.record({ action: 'asset.uploaded', actor, metadata: { contentType: ready.data.contentType, sizeBytes }, resourceId: assetId, workspaceId });
+			return success(toAsset(storage.data, ready.data));
 		},
 
 		/**
@@ -166,8 +172,9 @@ export function assetService(deps: AssetServiceDeps) {
 		 *
 		 * @param workspaceId - An authorized workspace.
 		 * @param assetId - The asset.
+		 * @param actor - Who deleted it, for the audit log.
 		 */
-		async remove(workspaceId: string, assetId: string): Promise<AssetsResult<{ readonly id: string }>> {
+		async remove(workspaceId: string, assetId: string, actor: AuditActor): Promise<AssetsResult<{ readonly id: string }>> {
 			if (!idSchema.safeParse(assetId).success) return notFound();
 			const storage = deps.storage();
 			if (!storage.ok) return storage;
@@ -181,7 +188,9 @@ export function assetService(deps: AssetServiceDeps) {
 			if (!deleted.ok) return deleted;
 			const removed = await attempt('database_error', 'Could not delete the image.', () => repository.remove(workspaceId, assetId));
 			if (!removed.ok) return removed;
-			return removed.data ? success({ id: assetId }) : notFound();
+			if (!removed.data) return notFound();
+			await deps.record({ action: 'asset.deleted', actor, resourceId: assetId, workspaceId });
+			return success({ id: assetId });
 		},
 	};
 }

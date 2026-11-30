@@ -33,6 +33,7 @@ export { API_KEY_HEADER, API_KEY_PREFIX, readApiKey } from './api-keys/request';
 export { API_KEY_SCOPES, type ApiKeyScope, apiKeyScopeSchema, permissionsOf, scopeAllows, scopeOf } from './api-keys/scopes';
 export { getWorkspaceRateLimit, setWorkspaceRateLimit } from './api-keys/settings';
 export { type ApiKeyAccess, requireApiKey } from './api-keys/verify';
+export { listWorkspaceAuditEvents } from './audit/list';
 export { type Auth, auth, type Session } from './authentication/auth';
 export { requireSession } from './authentication/session';
 export { ACCEPT_INVITATION_PATH, INVITATION_EXPIRES_IN_SECONDS, invitationUrl } from './authorization/invitation';

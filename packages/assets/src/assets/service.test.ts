@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { type AuditEventInput, userActor } from '@templr/audit/events';
 import type { Page, PageQuery } from '@templr/database/pagination';
 import { type AssetsResult, failure, success } from '../errors';
 import type { ObjectStorage, StoredObject, UploadPolicy } from '../storage/storage';
@@ -9,6 +10,7 @@ import { assetService } from './service';
 const WORKSPACE_ID = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
 const OTHER_WORKSPACE_ID = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const NOW = new Date('2026-11-30T12:00:00Z');
+const ACTOR = userActor('user-1');
 
 /** An in-memory repository; like the real one, every lookup is filtered by workspace. */
 function memoryRepository(): AssetRepository & { readonly records: Map<string, AssetRecord> } {
@@ -62,8 +64,17 @@ function memoryStorage() {
 function setup(configured: AssetsResult<true> = success(true)) {
 	const repository = memoryRepository();
 	const bucket = memoryStorage();
-	const service = assetService({ now: () => NOW, repository, storage: () => (configured.ok ? success(bucket.storage) : configured) });
-	return { bucket, repository, service };
+	const events: AuditEventInput[] = [];
+	const service = assetService({
+		now: () => NOW,
+		record: event => {
+			events.push(event);
+			return Promise.resolve();
+		},
+		repository,
+		storage: () => (configured.ok ? success(bucket.storage) : configured),
+	});
+	return { bucket, events, repository, service };
 }
 
 /** Starts an upload and puts the file in the bucket, as the browser would. */
@@ -116,24 +127,25 @@ describe('confirmUpload', () => {
 		const context = setup();
 		const created = await upload(context, { contentType: 'image/png', sizeBytes: 1500 });
 
-		const confirmed = await context.service.confirmUpload(WORKSPACE_ID, created.assetId);
+		const confirmed = await context.service.confirmUpload(WORKSPACE_ID, created.assetId, ACTOR);
 
 		expect(confirmed.data).toMatchObject({ id: created.assetId, sizeBytes: 1500, url: created.url });
-		expect((await context.service.confirmUpload(WORKSPACE_ID, created.assetId)).ok).toBe(true);
+		expect(context.events).toEqual([{ action: 'asset.uploaded', actor: ACTOR, metadata: { contentType: 'image/png', sizeBytes: 1500 }, resourceId: created.assetId, workspaceId: WORKSPACE_ID }]);
+		expect((await context.service.confirmUpload(WORKSPACE_ID, created.assetId, ACTOR)).ok).toBe(true);
 	});
 
 	test('fails with upload_missing before the file is in the bucket', async () => {
 		const context = setup();
 		const created = await context.service.createUpload(WORKSPACE_ID, { contentType: 'image/png', sizeBytes: 10 });
 
-		expect((await context.service.confirmUpload(WORKSPACE_ID, created.data?.assetId ?? '')).error?.code).toBe('upload_missing');
+		expect((await context.service.confirmUpload(WORKSPACE_ID, created.data?.assetId ?? '', ACTOR)).error?.code).toBe('upload_missing');
 	});
 
 	test('deletes an object that does not match the declared image', async () => {
 		const context = setup();
 		const created = await upload(context, { contentType: 'text/html', sizeBytes: 100 });
 
-		expect((await context.service.confirmUpload(WORKSPACE_ID, created.assetId)).error?.code).toBe('invalid_input');
+		expect((await context.service.confirmUpload(WORKSPACE_ID, created.assetId, ACTOR)).error?.code).toBe('invalid_input');
 		expect(context.bucket.objects.size).toBe(0);
 	});
 
@@ -141,8 +153,8 @@ describe('confirmUpload', () => {
 		const context = setup();
 		const created = await upload(context);
 
-		expect((await context.service.confirmUpload(OTHER_WORKSPACE_ID, created.assetId)).error?.code).toBe('not_found');
-		expect((await context.service.confirmUpload(WORKSPACE_ID, 'nope')).error?.code).toBe('not_found');
+		expect((await context.service.confirmUpload(OTHER_WORKSPACE_ID, created.assetId, ACTOR)).error?.code).toBe('not_found');
+		expect((await context.service.confirmUpload(WORKSPACE_ID, 'nope', ACTOR)).error?.code).toBe('not_found');
 	});
 });
 
@@ -151,7 +163,7 @@ describe('list and remove', () => {
 		const context = setup();
 		const created = await upload(context);
 		await context.service.createUpload(WORKSPACE_ID, { contentType: 'image/jpeg', sizeBytes: 10 });
-		await context.service.confirmUpload(WORKSPACE_ID, created.assetId);
+		await context.service.confirmUpload(WORKSPACE_ID, created.assetId, ACTOR);
 
 		const page = await context.service.list(WORKSPACE_ID, { limit: 20 });
 
@@ -163,9 +175,10 @@ describe('list and remove', () => {
 		const context = setup();
 		const created = await upload(context);
 
-		expect((await context.service.remove(OTHER_WORKSPACE_ID, created.assetId)).error?.code).toBe('not_found');
-		expect(await context.service.remove(WORKSPACE_ID, created.assetId)).toEqual({ data: { id: created.assetId }, ok: true });
+		expect((await context.service.remove(OTHER_WORKSPACE_ID, created.assetId, ACTOR)).error?.code).toBe('not_found');
+		expect(await context.service.remove(WORKSPACE_ID, created.assetId, ACTOR)).toEqual({ data: { id: created.assetId }, ok: true });
 		expect(context.bucket.objects.size).toBe(0);
 		expect(context.repository.records.size).toBe(0);
+		expect(context.events.map(event => event.action)).toEqual(['asset.deleted']);
 	});
 });

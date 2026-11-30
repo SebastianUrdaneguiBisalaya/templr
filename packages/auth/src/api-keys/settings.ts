@@ -5,13 +5,14 @@
  * @module
  */
 
+import { recordAuditEvent, userActor } from '@templr/audit';
 import { db } from '@templr/database';
 import { workspaceApiSettings } from '@templr/database/schema';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { requireWorkspaceAccess } from '../authorization/workspace-access';
 import { type AuthResult, attempt, failure, success } from '../errors';
-import { fromSettingsColumns, type RateLimit, rateLimitSchema, toSettingsColumns } from './rate-limit';
+import { fromSettingsColumns, type RateLimit, rateLimitDetails, rateLimitSchema, toSettingsColumns } from './rate-limit';
 
 /**
  * Reads the default rate limit of a workspace, without checking access.
@@ -69,5 +70,13 @@ export async function setWorkspaceRateLimit(userId: string, workspaceId: string,
 			.values({ workspaceId: access.data.workspaceId, ...columns })
 			.onConflictDoUpdate({ set: columns, target: workspaceApiSettings.workspaceId })
 	);
-	return saved.ok ? success(parsed.data) : saved;
+	if (!saved.ok) return saved;
+	await recordAuditEvent({
+		action: 'workspace.rate_limit_changed',
+		actor: userActor(userId),
+		metadata: rateLimitDetails(parsed.data),
+		resourceId: access.data.workspaceId,
+		workspaceId: access.data.workspaceId,
+	});
+	return success(parsed.data);
 }

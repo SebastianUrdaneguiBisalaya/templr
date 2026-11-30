@@ -6,6 +6,7 @@
  * @module
  */
 
+import { recordAuditEvent, userActor } from '@templr/audit';
 import { db } from '@templr/database';
 import { apikey } from '@templr/database/schema';
 import { and, desc, eq } from 'drizzle-orm';
@@ -136,5 +137,7 @@ export async function revokeWorkspaceApiKey(userId: string, workspaceId: string,
 	);
 	if (!deleted.ok) return deleted;
 	const row = deleted.data[0];
-	return row ? success({ id: row.id }) : failure('not_found', 'API key not found.');
+	if (!row) return failure('not_found', 'API key not found.');
+	await recordAuditEvent({ action: 'api_key.revoked', actor: userActor(userId), resourceId: row.id, workspaceId: access.data.workspaceId });
+	return success({ id: row.id });
 }

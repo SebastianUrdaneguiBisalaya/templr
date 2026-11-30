@@ -78,6 +78,11 @@ export function toSettingsColumns(rateLimit: RateLimit): SettingsRateLimitColumn
 	return { rateLimitEnabled: true, rateLimitMax: rateLimit.maxRequests, rateLimitWindowSeconds: rateLimit.windowSeconds };
 }
 
+/** A rate limit as audit log details. */
+export function rateLimitDetails(rateLimit: RateLimit): Readonly<Record<string, number | boolean>> {
+	return rateLimit.enabled ? { enabled: true, maxRequests: rateLimit.maxRequests, windowSeconds: rateLimit.windowSeconds } : { enabled: false };
+}
+
 /** Reads the workspace default from its settings row; no row means {@link NO_RATE_LIMIT}. */
 export function fromSettingsColumns(columns: SettingsRateLimitColumns | undefined): RateLimit {
 	if (!columns?.rateLimitEnabled || columns.rateLimitMax === null || columns.rateLimitWindowSeconds === null) return NO_RATE_LIMIT;

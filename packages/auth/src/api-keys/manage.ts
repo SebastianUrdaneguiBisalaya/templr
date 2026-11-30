@@ -7,6 +7,7 @@
  * @module
  */
 
+import { recordAuditEvent, userActor } from '@templr/audit';
 import { db } from '@templr/database';
 import { apikey } from '@templr/database/schema';
 import { and, eq } from 'drizzle-orm';
@@ -15,7 +16,7 @@ import { auth } from '../authentication/auth';
 import { requireWorkspaceAccess } from '../authorization/workspace-access';
 import { type AuthResult, attempt, failure, success } from '../errors';
 import { type ApiKeyExpiration, apiKeyExpirationSchema, expiresInSeconds } from './expiration';
-import { type RateLimit, rateLimitSchema, toKeyFields } from './rate-limit';
+import { type RateLimit, rateLimitDetails, rateLimitSchema, toKeyFields } from './rate-limit';
 import { type ApiKeyScope, apiKeyScopeSchema, permissionsOf } from './scopes';
 import { readWorkspaceRateLimit } from './settings';
 
@@ -91,6 +92,13 @@ export async function createWorkspaceApiKey(userId: string, workspaceId: string,
 				userId,
 			},
 		});
+		await recordAuditEvent({
+			action: 'api_key.created',
+			actor: userActor(userId),
+			metadata: { expiresAt: created.expiresAt?.toISOString() ?? null, name: parsed.data.name, scope: parsed.data.scope },
+			resourceId: created.id,
+			workspaceId: access.data.workspaceId,
+		});
 		return success({
 			expiresAt: created.expiresAt,
 			id: created.id,
@@ -138,6 +146,13 @@ export async function setApiKeyRateLimit(userId: string, workspaceId: string, ke
 
 	try {
 		await auth.api.updateApiKey({ body: { ...toKeyFields(parsed.data), keyId: keyIdParsed.data, userId } });
+		await recordAuditEvent({
+			action: 'api_key.rate_limit_changed',
+			actor: userActor(userId),
+			metadata: rateLimitDetails(parsed.data),
+			resourceId: keyIdParsed.data,
+			workspaceId: access.data.workspaceId,
+		});
 		return success(parsed.data);
 	} catch (thrown) {
 		return failure('database_error', 'Could not update the API key.', thrown instanceof Error ? thrown : new Error('Could not update the API key.', { cause: thrown }));

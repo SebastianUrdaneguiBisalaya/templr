@@ -6,6 +6,7 @@
  * @module
  */
 
+import { recordAuditEvent, userActor } from '@templr/audit';
 import { db } from '@templr/database';
 import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, toPage } from '@templr/database/pagination';
 import { templates } from '@templr/database/schema';
@@ -58,7 +59,10 @@ export async function createTemplate(userId: string, workspaceId: string, input:
 			.values({ ...parsed.data, workspaceId: access.data.workspaceId })
 			.returning()
 	);
-	return fromRows(rows);
+	const created = fromRows(rows);
+	if (created.ok)
+		await recordAuditEvent({ action: 'template.created', actor: userActor(userId), metadata: { name: created.data.name }, resourceId: created.data.id, workspaceId: created.data.workspaceId });
+	return created;
 }
 
 /**
@@ -166,7 +170,17 @@ export async function updateTemplate(userId: string, workspaceId: string, templa
 			.where(and(eq(templates.workspaceId, access.data.workspaceId), eq(templates.id, id.data)))
 			.returning()
 	);
-	return fromRows(rows);
+	const updated = fromRows(rows);
+	if (updated.ok) {
+		await recordAuditEvent({
+			action: 'template.updated',
+			actor: userActor(userId),
+			metadata: { documentChanged: parsed.data.document !== undefined, name: updated.data.name },
+			resourceId: updated.data.id,
+			workspaceId: updated.data.workspaceId,
+		});
+	}
+	return updated;
 }
 
 /** The id of a deleted template. */
@@ -197,5 +211,7 @@ export async function deleteTemplate(userId: string, workspaceId: string, templa
 	);
 	if (!rows.ok) return rows;
 	const row = rows.data[0];
-	return row === undefined ? notFound() : success(row);
+	if (row === undefined) return notFound();
+	await recordAuditEvent({ action: 'template.deleted', actor: userActor(userId), resourceId: row.id, workspaceId: access.data.workspaceId });
+	return success(row);
 }
