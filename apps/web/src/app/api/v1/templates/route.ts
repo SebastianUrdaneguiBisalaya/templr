@@ -1,8 +1,8 @@
 import { requireApiKey } from '@templr/auth';
 import { readPublishedTemplates, readTemplates, templateListQuerySchema } from '@templr/templates';
 import { draftQuerySchema, searchParamsOf } from '@/lib/api/draft';
-import { withRequestLog } from '@/lib/api/request-log';
 import { errorResponse, invalidInputResponse } from '@/lib/api/responses';
+import { apiRoute, preflightRoute } from '@/lib/api/route';
 
 const listQuerySchema = templateListQuerySchema.extend(draftQuerySchema.shape);
 
@@ -13,7 +13,7 @@ const listQuerySchema = templateListQuerySchema.extend(draftQuerySchema.shape);
  * with `draft=true`, every template with its draft, most recently updated
  * first. Requires a `read` or `write` key.
  */
-export const GET = withRequestLog('/api/v1/templates', async (request: Request, _context: RouteContext<'/api/v1/templates'>, log) => {
+export const GET = apiRoute('/api/v1/templates', async (request: Request, _context: RouteContext<'/api/v1/templates'>, log) => {
 	const access = await requireApiKey(request.headers, { template: ['read'] });
 	if (!access.ok) return errorResponse(access.error);
 	log.workspaceId = access.data.workspaceId;
@@ -24,3 +24,6 @@ export const GET = withRequestLog('/api/v1/templates', async (request: Request, 
 	const page = query.data.draft ? await readTemplates(access.data.workspaceId, query.data) : await readPublishedTemplates(access.data.workspaceId, query.data);
 	return page.ok ? Response.json(page.data) : errorResponse(page.error);
 });
+
+/** Browser preflight; see `lib/api/cors.ts`. */
+export const OPTIONS = preflightRoute('/api/v1/templates', ['GET']);

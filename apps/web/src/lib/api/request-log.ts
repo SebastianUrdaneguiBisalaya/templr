@@ -6,6 +6,7 @@
  */
 
 import { type Logger, logger } from '@templr/logging';
+import { httpErrorResponse } from './responses';
 
 /** Request details a handler adds to its log entry once it knows them. */
 export interface RequestLog {
@@ -21,7 +22,8 @@ const apiLogger = logger.child({ module: 'api' });
 /**
  * Wraps a route handler so every request is logged once when it ends. 5xx
  * responses and thrown errors log at `error`, 4xx at `warn`, the rest at
- * `info`. Thrown errors are logged and rethrown.
+ * `info`. A thrown error is logged with its stack and answered with a JSON
+ * `500 internal_error`, so clients always get the API's error format.
  *
  * @param route - The route pattern, e.g. `/api/v1/templates/[id]`.
  * @param handler - The route handler.
@@ -42,7 +44,7 @@ export function withRequestLog<C>(route: string, handler: LoggedHandler<C>, log:
 			return response;
 		} catch (thrown) {
 			log.error({ ...entry(500), err: thrown }, 'request failed');
-			throw thrown;
+			return httpErrorResponse('internal_error', 'Unexpected error.');
 		}
 	};
 }
