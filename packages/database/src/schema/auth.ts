@@ -1,5 +1,5 @@
 import { relations, sql } from 'drizzle-orm';
-import { boolean, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const user = pgTable('user', {
 	id: uuid('id').default(sql`pg_catalog.gen_random_uuid()`).primaryKey(),
@@ -146,6 +146,13 @@ export const invitation = pgTable(
 	},
 	table => [index('invitation_organizationId_idx').on(table.organizationId), index('invitation_email_idx').on(table.email)]
 );
+
+export const rateLimit = pgTable('rate_limit', {
+	id: uuid('id').default(sql`pg_catalog.gen_random_uuid()`).primaryKey(),
+	key: text('key').notNull().unique(),
+	count: integer('count').notNull(),
+	lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
+});
 
 export const userRelations = relations(user, ({ many }) => ({
 	sessions: many(session),
