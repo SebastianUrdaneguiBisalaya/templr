@@ -1,0 +1,31 @@
+/**
+ * `@templr/assets`: images for templates, stored in the S3-compatible bucket
+ * each instance configures (`S3_*` variables). The server only signs
+ * uploads; files go from the client straight to the bucket and are served
+ * publicly, because email clients load them without credentials. Every
+ * error is returned as an {@link AssetsResult}; nothing is thrown.
+ *
+ * @example
+ * ```ts
+ * const upload = await createAssetUpload(userId, workspaceId, { contentType: 'image/png', sizeBytes: file.size });
+ * if (!upload.ok) return upload.error.code; // 'invalid_input' | 'forbidden' | 'storage_not_configured' ...
+ *
+ * const form = new FormData();
+ * for (const [name, value] of Object.entries(upload.data.upload.fields)) form.append(name, value);
+ * form.append('file', file);
+ * await fetch(upload.data.upload.url, { body: form, method: 'POST' });
+ *
+ * const asset = await confirmAssetUpload(userId, workspaceId, upload.data.assetId);
+ * // asset.data.url goes into the template
+ * ```
+ *
+ * @packageDocumentation
+ */
+
+export { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets, workspaceAssets } from './assets/manage';
+export type { AssetRecord, AssetRepository, NewAsset } from './assets/repository';
+export { assetKey, type CreateUploadInput, createUploadInputSchema, IMAGE_TYPES, type ImageContentType, MAX_ASSET_BYTES, UPLOAD_EXPIRES_IN_SECONDS } from './assets/schemas';
+export { type Asset, type AssetPage, type AssetService, type AssetServiceDeps, type AssetUpload, assetListQuerySchema, assetService } from './assets/service';
+export { AssetsError, type AssetsErrorCode, type AssetsResult } from './errors';
+export { readStorageConfig, type StorageConfig, type StorageEnvironment } from './storage/env';
+export { createS3Storage, type ObjectStorage, type PresignedUpload, type StoredObject, type UploadPolicy } from './storage/storage';

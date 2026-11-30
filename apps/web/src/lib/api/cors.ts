@@ -15,7 +15,7 @@
  * @module
  */
 
-import { API_KEY_HEADER } from '@templr/auth';
+import { API_KEY_HEADER } from '@templr/auth/api-keys/request';
 import { z } from 'zod';
 
 /** How long browsers may cache a preflight answer, in seconds. */

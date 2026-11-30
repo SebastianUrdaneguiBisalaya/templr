@@ -1,0 +1,171 @@
+import { describe, expect, test } from 'bun:test';
+import type { Page, PageQuery } from '@templr/database/pagination';
+import { type AssetsResult, failure, success } from '../errors';
+import type { ObjectStorage, StoredObject, UploadPolicy } from '../storage/storage';
+import type { AssetRecord, AssetRepository, NewAsset } from './repository';
+import { MAX_ASSET_BYTES } from './schemas';
+import { assetService } from './service';
+
+const WORKSPACE_ID = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
+const OTHER_WORKSPACE_ID = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
+const NOW = new Date('2026-11-30T12:00:00Z');
+
+/** An in-memory repository; like the real one, every lookup is filtered by workspace. */
+function memoryRepository(): AssetRepository & { readonly records: Map<string, AssetRecord> } {
+	const records = new Map<string, AssetRecord>();
+	const owned = (workspaceId: string, assetId: string) => {
+		const record = records.get(assetId);
+		return record?.workspaceId === workspaceId ? record : null;
+	};
+	return {
+		find: (workspaceId, assetId) => Promise.resolve(owned(workspaceId, assetId)),
+		insert: (asset: NewAsset) => {
+			const record: AssetRecord = { ...asset, createdAt: NOW, id: crypto.randomUUID(), status: 'pending' };
+			records.set(record.id, record);
+			return Promise.resolve(record);
+		},
+		listReady: (workspaceId, query: PageQuery): Promise<Page<AssetRecord>> => {
+			const items = [...records.values()].filter(record => record.workspaceId === workspaceId && record.status === 'ready').slice(0, query.limit);
+			return Promise.resolve({ items, nextCursor: null, total: items.length });
+		},
+		markReady: (workspaceId, assetId, sizeBytes) => {
+			const record = owned(workspaceId, assetId);
+			if (!record) return Promise.resolve(null);
+			const ready: AssetRecord = { ...record, sizeBytes, status: 'ready' };
+			records.set(assetId, ready);
+			return Promise.resolve(ready);
+		},
+		records,
+		remove: (workspaceId, assetId) => Promise.resolve(owned(workspaceId, assetId) !== null && records.delete(assetId)),
+	};
+}
+
+/** An in-memory bucket that records the signed policies. */
+function memoryStorage() {
+	const objects = new Map<string, StoredObject>();
+	const policies: UploadPolicy[] = [];
+	const storage: ObjectStorage = {
+		delete: key => {
+			objects.delete(key);
+			return Promise.resolve();
+		},
+		head: key => Promise.resolve(objects.get(key) ?? null),
+		presignUpload: policy => {
+			policies.push(policy);
+			return Promise.resolve({ fields: { key: policy.key }, url: 'https://bucket.example.com' });
+		},
+		publicUrl: key => `https://cdn.example.com/${key}`,
+	};
+	return { objects, policies, storage };
+}
+
+function setup(configured: AssetsResult<true> = success(true)) {
+	const repository = memoryRepository();
+	const bucket = memoryStorage();
+	const service = assetService({ now: () => NOW, repository, storage: () => (configured.ok ? success(bucket.storage) : configured) });
+	return { bucket, repository, service };
+}
+
+/** Starts an upload and puts the file in the bucket, as the browser would. */
+async function upload(context: ReturnType<typeof setup>, stored: StoredObject = { contentType: 'image/png', sizeBytes: 2048 }) {
+	const created = await context.service.createUpload(WORKSPACE_ID, { contentType: 'image/png', sizeBytes: 2048 });
+	if (!created.ok) throw created.error;
+	const key = context.bucket.policies.at(-1)?.key ?? '';
+	context.bucket.objects.set(key, stored);
+	return created.data;
+}
+
+describe('createUpload', () => {
+	test('signs an upload restricted to the key, the type and the declared size', async () => {
+		const context = setup();
+
+		const created = await context.service.createUpload(WORKSPACE_ID, { contentType: 'image/png', sizeBytes: 2048 });
+
+		expect(created.ok).toBe(true);
+		const [policy] = context.bucket.policies;
+		expect(policy).toMatchObject({ contentType: 'image/png', expiresInSeconds: 300, maxBytes: 2048 });
+		expect(policy?.key).toMatch(new RegExp(`^${WORKSPACE_ID}/[0-9a-f-]{36}\\.png$`));
+		expect(created.data?.url).toBe(`https://cdn.example.com/${policy?.key}`);
+		expect(created.data?.expiresAt).toEqual(new Date('2026-11-30T12:05:00Z'));
+		expect(context.repository.records.get(created.data?.assetId ?? '')).toMatchObject({ status: 'pending', workspaceId: WORKSPACE_ID });
+	});
+
+	test('rejects other types, empty files and files over the limit', async () => {
+		const { service } = setup();
+
+		for (const input of [
+			{ contentType: 'image/svg+xml', sizeBytes: 100 },
+			{ contentType: 'application/pdf', sizeBytes: 100 },
+			{ contentType: 'image/png', sizeBytes: 0 },
+			{ contentType: 'image/png', sizeBytes: MAX_ASSET_BYTES + 1 },
+		]) {
+			// The input type only lists valid types; clients may send anything.
+			expect((await Reflect.apply(service.createUpload, undefined, [WORKSPACE_ID, input])).error?.code).toBe('invalid_input');
+		}
+	});
+
+	test('reports a missing bucket configuration', async () => {
+		const { service } = setup(failure('storage_not_configured', 'Image uploads are not configured on this instance.'));
+
+		expect((await service.createUpload(WORKSPACE_ID, { contentType: 'image/png', sizeBytes: 10 })).error?.code).toBe('storage_not_configured');
+	});
+});
+
+describe('confirmUpload', () => {
+	test('marks the asset ready with the stored size', async () => {
+		const context = setup();
+		const created = await upload(context, { contentType: 'image/png', sizeBytes: 1500 });
+
+		const confirmed = await context.service.confirmUpload(WORKSPACE_ID, created.assetId);
+
+		expect(confirmed.data).toMatchObject({ id: created.assetId, sizeBytes: 1500, url: created.url });
+		expect((await context.service.confirmUpload(WORKSPACE_ID, created.assetId)).ok).toBe(true);
+	});
+
+	test('fails with upload_missing before the file is in the bucket', async () => {
+		const context = setup();
+		const created = await context.service.createUpload(WORKSPACE_ID, { contentType: 'image/png', sizeBytes: 10 });
+
+		expect((await context.service.confirmUpload(WORKSPACE_ID, created.data?.assetId ?? '')).error?.code).toBe('upload_missing');
+	});
+
+	test('deletes an object that does not match the declared image', async () => {
+		const context = setup();
+		const created = await upload(context, { contentType: 'text/html', sizeBytes: 100 });
+
+		expect((await context.service.confirmUpload(WORKSPACE_ID, created.assetId)).error?.code).toBe('invalid_input');
+		expect(context.bucket.objects.size).toBe(0);
+	});
+
+	test('returns not_found for assets of other workspaces and malformed ids', async () => {
+		const context = setup();
+		const created = await upload(context);
+
+		expect((await context.service.confirmUpload(OTHER_WORKSPACE_ID, created.assetId)).error?.code).toBe('not_found');
+		expect((await context.service.confirmUpload(WORKSPACE_ID, 'nope')).error?.code).toBe('not_found');
+	});
+});
+
+describe('list and remove', () => {
+	test('list only confirmed images of the workspace with their public URL', async () => {
+		const context = setup();
+		const created = await upload(context);
+		await context.service.createUpload(WORKSPACE_ID, { contentType: 'image/jpeg', sizeBytes: 10 });
+		await context.service.confirmUpload(WORKSPACE_ID, created.assetId);
+
+		const page = await context.service.list(WORKSPACE_ID, { limit: 20 });
+
+		expect(page.data?.items.map(asset => asset.url)).toEqual([created.url]);
+		expect((await context.service.list(OTHER_WORKSPACE_ID, { limit: 20 })).data?.items).toEqual([]);
+	});
+
+	test('remove deletes the object and the record, only in the owning workspace', async () => {
+		const context = setup();
+		const created = await upload(context);
+
+		expect((await context.service.remove(OTHER_WORKSPACE_ID, created.assetId)).error?.code).toBe('not_found');
+		expect(await context.service.remove(WORKSPACE_ID, created.assetId)).toEqual({ data: { id: created.assetId }, ok: true });
+		expect(context.bucket.objects.size).toBe(0);
+		expect(context.repository.records.size).toBe(0);
+	});
+});

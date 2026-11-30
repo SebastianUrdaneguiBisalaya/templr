@@ -1,0 +1,53 @@
+/**
+ * What may be uploaded: images that email clients display, up to a size limit.
+ *
+ * @module
+ */
+
+import { z } from 'zod';
+
+/**
+ * Image types email clients display, with their file extension. SVG is left
+ * out: most email clients do not render it and it can carry scripts.
+ */
+export const IMAGE_TYPES = {
+	'image/gif': 'gif',
+	'image/jpeg': 'jpg',
+	'image/png': 'png',
+	'image/webp': 'webp',
+} as const;
+
+/** An allowed image content type. */
+export type ImageContentType = keyof typeof IMAGE_TYPES;
+
+/** The largest image: 5 MiB. Email images should be much smaller. */
+export const MAX_ASSET_BYTES = 5 * 1024 * 1024;
+
+/** How long an upload URL stays valid. */
+export const UPLOAD_EXPIRES_IN_SECONDS = 5 * 60;
+
+const contentTypes = Object.keys(IMAGE_TYPES) as [ImageContentType, ...ImageContentType[]]; // Object.keys loses the literal keys; IMAGE_TYPES has at least one.
+
+export const createUploadInputSchema = z.object({
+	contentType: z.enum(contentTypes, { error: `The image must be one of: ${contentTypes.join(', ')}.` }),
+	sizeBytes: z
+		.number()
+		.int({ error: 'The size must be a whole number of bytes.' })
+		.min(1, { error: 'The file is empty.' })
+		.max(MAX_ASSET_BYTES, { error: `The image must be at most ${MAX_ASSET_BYTES / 1024 / 1024} MiB.` }),
+});
+
+/** The image about to be uploaded: its content type and size in bytes. */
+export type CreateUploadInput = z.input<typeof createUploadInputSchema>;
+
+/**
+ * The object key of a new asset: prefixed by its workspace, unguessable and
+ * with the type's extension, e.g. `<workspaceId>/<uuid>.png`.
+ *
+ * @param workspaceId - The owning workspace.
+ * @param contentType - The image type.
+ * @param id - The random part; a new UUID by default.
+ */
+export function assetKey(workspaceId: string, contentType: ImageContentType, id: string = crypto.randomUUID()): string {
+	return `${workspaceId}/${id}.${IMAGE_TYPES[contentType]}`;
+}
