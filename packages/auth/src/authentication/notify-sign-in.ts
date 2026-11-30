@@ -6,6 +6,7 @@
 
 import { db } from '@templr/database';
 import { user } from '@templr/database/schema';
+import { logger } from '@templr/logging';
 import { eq } from 'drizzle-orm';
 import { attempt } from '../errors';
 import { sendSignInNotificationEmail } from './emails';
@@ -30,7 +31,7 @@ export async function notifySignIn(session: CreatedSession): Promise<void> {
 		db.select({ createdAt: user.createdAt, email: user.email, name: user.name }).from(user).where(eq(user.id, session.userId)).limit(1)
 	);
 	if (!rows.ok) {
-		console.error('[auth] Failed to read the signed-in user:', rows.error.message, rows.error.cause);
+		logger.child({ module: 'auth' }).error({ err: rows.error }, 'Failed to read the signed-in user');
 		return;
 	}
 

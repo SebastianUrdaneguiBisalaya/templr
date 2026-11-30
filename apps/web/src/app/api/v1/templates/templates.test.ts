@@ -102,10 +102,11 @@ const render = await import('./[id]/render/route');
 
 const headers = (key?: string): HeadersInit => (key === undefined ? {} : { 'x-api-key': key });
 // Next.js builds the route context; the routes only read `params`, so tests pass just that.
+const listContext: RouteContext<'/api/v1/templates'> = { params: Promise.resolve({}) };
 const templateContext = (id: string): RouteContext<'/api/v1/templates/[id]'> => ({ params: Promise.resolve({ id }) });
 const renderContext = (id: string): RouteContext<'/api/v1/templates/[id]/render'> => ({ params: Promise.resolve({ id }) });
 
-const listTemplates = (key?: string, search = '') => list.GET(new Request(`http://localhost/api/v1/templates${search}`, { headers: headers(key) }));
+const listTemplates = (key?: string, search = '') => list.GET(new Request(`http://localhost/api/v1/templates${search}`, { headers: headers(key) }), listContext);
 const getTemplate = (key?: string, id = TEMPLATE_ID, search = '') => get.GET(new Request(`http://localhost/api/v1/templates/${id}${search}`, { headers: headers(key) }), templateContext(id));
 const renderTemplate = (key?: string, body?: string, id = TEMPLATE_ID, search = '') =>
 	render.POST(new Request(`http://localhost/api/v1/templates/${id}/render${search}`, { body, headers: headers(key), method: 'POST' }), renderContext(id));
