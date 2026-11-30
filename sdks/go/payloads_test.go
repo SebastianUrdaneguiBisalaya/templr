@@ -1,0 +1,117 @@
+package templr_test
+
+// Sample API responses, in the JSON shape the API sends; validated against the OpenAPI document.
+
+type object = map[string]any
+
+const (
+	templateID  = "2b0f3a0e-6a1c-4d43-9a57-1f1f6b7d5e01"
+	versionID   = "6d7c8b9a-0e1f-4a2b-8c3d-4e5f6a7b8c9d"
+	workspaceID = "9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d"
+	assetID     = "0c1d2e3f-4a5b-4c6d-8e7f-8a9b0c1d2e3f"
+)
+
+func documentPayload() object {
+	return object{
+		"type": "doc",
+		"content": []any{
+			object{
+				"type":  "paragraph",
+				"attrs": object{"align": "left", "spacing": nil},
+				"content": []any{
+					object{"type": "text", "text": "Hello "},
+					object{"type": "placeholder", "attrs": object{"key": "name", "fallback": "there"}},
+					object{"type": "text", "text": "!", "marks": []any{object{"type": "bold"}}},
+				},
+			},
+		},
+	}
+}
+
+func templateSummaryPayload() object {
+	return object{
+		"id": templateID, "workspaceId": workspaceID, "name": "Welcome",
+		"createdAt": "2026-11-01T10:00:00.000Z", "updatedAt": "2026-11-02T12:30:00.000Z",
+	}
+}
+
+func templatePayload() object {
+	t := templateSummaryPayload()
+	t["document"] = documentPayload()
+	return t
+}
+
+func templateVersionSummaryPayload() object {
+	return object{
+		"id": versionID, "templateId": templateID, "workspaceId": workspaceID, "name": "Welcome",
+		"version": 3, "publishedAt": "2026-11-03T08:15:00.000Z",
+	}
+}
+
+func templateVersionPayload() object {
+	v := templateVersionSummaryPayload()
+	v["document"] = documentPayload()
+	return v
+}
+
+func templateVersionSummaryPagePayload() object {
+	return object{"items": []any{templateVersionSummaryPayload()}, "nextCursor": "cursor-2", "total": 21}
+}
+
+func templateSummaryPagePayload() object {
+	return object{"items": []any{templateSummaryPayload()}, "nextCursor": nil, "total": 1}
+}
+
+func renderedTemplatePayload() object {
+	return object{"html": "<!DOCTYPE html><html><body>Hello Ada!</body></html>", "text": "Hello Ada!"}
+}
+
+func assetPayload() object {
+	return object{
+		"id": assetID, "workspaceId": workspaceID, "contentType": "image/png", "sizeBytes": 2048,
+		"url": "https://cdn.example.com/assets/logo.png", "createdAt": "2026-11-04T09:00:00.000Z",
+	}
+}
+
+func assetPagePayload() object {
+	return object{"items": []any{assetPayload()}, "nextCursor": nil, "total": 1}
+}
+
+func assetUploadPayload() object {
+	return object{
+		"assetId":   assetID,
+		"expiresAt": "2026-11-04T09:10:00.000Z",
+		"upload":    object{"url": "https://bucket.example.com/", "fields": object{"key": "assets/logo.png", "policy": "abc"}},
+		"url":       "https://cdn.example.com/assets/logo.png",
+	}
+}
+
+func deletedPayload() object {
+	return object{"id": assetID}
+}
+
+func errorPayload(code, message string, issues ...string) object {
+	if issues == nil {
+		issues = []string{}
+	}
+	return object{"error": object{"code": code, "message": message, "issues": issues}}
+}
+
+// samples has one sample per component schema of the OpenAPI document, by component name.
+func samples() map[string]object {
+	return map[string]object{
+		"Asset":                      assetPayload(),
+		"AssetPage":                  assetPagePayload(),
+		"AssetUpload":                assetUploadPayload(),
+		"Deleted":                    deletedPayload(),
+		"Error":                      errorPayload("validation_error", "Invalid body.", "values.name: expected string"),
+		"RenderedTemplate":           renderedTemplatePayload(),
+		"Template":                   templatePayload(),
+		"TemplateDocument":           documentPayload(),
+		"TemplateSummary":            templateSummaryPayload(),
+		"TemplateSummaryPage":        templateSummaryPagePayload(),
+		"TemplateVersion":            templateVersionPayload(),
+		"TemplateVersionSummary":     templateVersionSummaryPayload(),
+		"TemplateVersionSummaryPage": templateVersionSummaryPagePayload(),
+	}
+}

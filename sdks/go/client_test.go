@@ -1,0 +1,315 @@
+package templr_test
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"reflect"
+	"testing"
+	"time"
+
+	templr "github.com/SebastianUrdaneguiBisalaya/templr/sdks/go"
+)
+
+const templatePath = "/api/v1/templates/" + templateID
+
+var ctx = context.Background()
+
+func TestNewClientRejectsInvalidOptions(t *testing.T) {
+	cases := []struct{ apiKey, baseURL string }{
+		{" ", baseURL},
+		{apiKey, "templr.test"},
+		{apiKey, "ftp://templr.test"},
+		{apiKey, "/api"},
+		{apiKey, ""},
+	}
+	for _, c := range cases {
+		if _, err := templr.NewClient(c.apiKey, c.baseURL); !errors.Is(err, templr.ErrInvalidOptions) {
+			t.Errorf("NewClient(%q, %q) error = %v, want ErrInvalidOptions", c.apiKey, c.baseURL, err)
+		}
+	}
+}
+
+func TestStripsTheTrailingSlashAndKeepsAPathPrefix(t *testing.T) {
+	transport := &fakeTransport{replies: []reply{jsonReply(200, assetPagePayload())}}
+	client, err := templr.NewClient(apiKey, "https://example.com/templr/", templr.WithHTTPClient(&http.Client{Transport: transport}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Assets.List(ctx, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := transport.only(t).URL; got != "https://example.com/templr/api/v1/assets" {
+		t.Errorf("URL %s", got)
+	}
+}
+
+func TestSendsTheAPIKeyAndIdentifiesTheSDK(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, assetPagePayload()))
+	if _, err := client.Assets.List(ctx, nil); err != nil {
+		t.Fatal(err)
+	}
+	header := transport.only(t).Header
+	want := map[string]string{"X-Api-Key": apiKey, "Accept": "application/json", "User-Agent": "templr-go/" + templr.Version, "Content-Type": ""}
+	for name, value := range want {
+		if got := header.Get(name); got != value {
+			t.Errorf("header %s = %q, want %q", name, got, value)
+		}
+	}
+}
+
+func TestListsPublishedTemplates(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, templateVersionSummaryPagePayload()))
+	page, err := client.Templates.List(ctx, &templr.ListParams{Cursor: "cursor-1", Limit: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := transport.only(t).Query; !reflect.DeepEqual(got, map[string]string{"cursor": "cursor-1", "limit": "5"}) {
+		t.Errorf("query %v", got)
+	}
+	if page.Total != 21 || page.NextCursor != "cursor-2" || len(page.Items) != 1 {
+		t.Fatalf("page %+v", page)
+	}
+	item := page.Items[0]
+	if item.TemplateID != templateID || !item.PublishedAt.Equal(time.Date(2026, 11, 3, 8, 15, 0, 0, time.UTC)) {
+		t.Errorf("item %+v", item)
+	}
+}
+
+func TestListsDrafts(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, templateSummaryPagePayload()))
+	page, err := client.Templates.ListDrafts(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := transport.only(t).Query; !reflect.DeepEqual(got, map[string]string{"draft": "true"}) {
+		t.Errorf("query %v", got)
+	}
+	if page.NextCursor != "" || page.Items[0].Name != "Welcome" {
+		t.Errorf("page %+v", page)
+	}
+}
+
+func TestGetsThePublishedVersionWithItsDocument(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, templateVersionPayload()))
+	version, err := client.Templates.Get(ctx, templateID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request := transport.only(t); request.Path != templatePath || len(request.Query) != 0 {
+		t.Errorf("request %+v", request)
+	}
+	if version.Version != 3 || version.Document.Type != "doc" {
+		t.Errorf("version %+v", version)
+	}
+	paragraph := version.Document.Content[0]
+	if !reflect.DeepEqual(paragraph.Attrs, map[string]any{"align": "left", "spacing": nil}) {
+		t.Errorf("attrs %v", paragraph.Attrs)
+	}
+	if paragraph.Content[2].Marks[0].Type != "bold" {
+		t.Errorf("marks %v", paragraph.Content[2].Marks)
+	}
+}
+
+func TestGetsTheDraft(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, templatePayload()))
+	template, err := client.Templates.GetDraft(ctx, templateID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := transport.only(t).Query; !reflect.DeepEqual(got, map[string]string{"draft": "true"}) {
+		t.Errorf("query %v", got)
+	}
+	if template.ID != templateID || template.UpdatedAt.Year() != 2026 {
+		t.Errorf("template %+v", template)
+	}
+}
+
+func TestRendersWithValues(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, renderedTemplatePayload()))
+	email, err := client.Templates.Render(ctx, templateID, &templr.RenderParams{Values: map[string]string{"name": "Ada"}, Draft: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := transport.only(t)
+	if request.Method != http.MethodPost || request.Path != templatePath+"/render" {
+		t.Errorf("request %s %s", request.Method, request.Path)
+	}
+	if request.Body != `{"values":{"name":"Ada"}}` || request.Header.Get("Content-Type") != "application/json" {
+		t.Errorf("body %s, content type %s", request.Body, request.Header.Get("Content-Type"))
+	}
+	if !reflect.DeepEqual(request.Query, map[string]string{"draft": "true"}) {
+		t.Errorf("query %v", request.Query)
+	}
+	if email.Text != "Hello Ada!" {
+		t.Errorf("text %q", email.Text)
+	}
+}
+
+func TestEscapesIDsInThePath(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(404, errorPayload("not_found", "x")))
+	if _, err := client.Templates.Get(ctx, "../assets"); !errors.Is(err, templr.ErrNotFound) {
+		t.Fatalf("error %v", err)
+	}
+	if got := transport.only(t).Path; got != "/api/v1/templates/..%2Fassets" {
+		t.Errorf("path %s", got)
+	}
+}
+
+func TestIgnoresUnknownFields(t *testing.T) {
+	payload := templateVersionPayload()
+	payload["newField"] = 1
+	client, _ := clientWith(t, jsonReply(200, payload))
+	if _, err := client.Templates.Get(ctx, templateID); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestUploadFlow(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(201, assetUploadPayload()), jsonReply(200, assetPayload()))
+	upload, err := client.Assets.CreateUpload(ctx, templr.CreateUploadParams{ContentType: templr.ImagePNG, SizeBytes: 2048})
+	if err != nil {
+		t.Fatal(err)
+	}
+	asset, err := client.Assets.Confirm(ctx, upload.AssetID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	create, confirm := transport.requests[0], transport.requests[1]
+	if create.Body != `{"contentType":"image/png","sizeBytes":2048}` {
+		t.Errorf("create body %s", create.Body)
+	}
+	if confirm.Method != http.MethodPost || confirm.Path != "/api/v1/assets/"+assetID+"/confirm" || confirm.Body != "" {
+		t.Errorf("confirm %+v", confirm)
+	}
+	if upload.Upload.Fields["key"] != "assets/logo.png" || !upload.ExpiresAt.Equal(time.Date(2026, 11, 4, 9, 10, 0, 0, time.UTC)) {
+		t.Errorf("upload %+v", upload)
+	}
+	if asset.SizeBytes != 2048 {
+		t.Errorf("asset %+v", asset)
+	}
+}
+
+func TestListsAndDeletesAssets(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, assetPagePayload()), jsonReply(200, deletedPayload()))
+	page, err := client.Assets.List(ctx, nil)
+	if err != nil || page.Total != 1 {
+		t.Fatalf("page %+v, error %v", page, err)
+	}
+	deleted, err := client.Assets.Delete(ctx, assetID)
+	if err != nil || deleted.ID != assetID {
+		t.Fatalf("deleted %+v, error %v", deleted, err)
+	}
+	if transport.requests[1].Method != http.MethodDelete {
+		t.Errorf("method %s", transport.requests[1].Method)
+	}
+}
+
+func TestGetsTheOpenAPIDocument(t *testing.T) {
+	client, _ := clientWith(t, jsonReply(200, object{"openapi": "3.1.0"}))
+	document, err := client.GetOpenAPIDocument(ctx)
+	if err != nil || document["openapi"] != "3.1.0" {
+		t.Fatalf("document %v, error %v", document, err)
+	}
+}
+
+func TestMapsErrorStatuses(t *testing.T) {
+	cases := []struct {
+		status   int
+		code     string
+		sentinel error
+	}{
+		{400, "validation_error", templr.ErrBadRequest},
+		{401, "unauthorized", templr.ErrUnauthorized},
+		{403, "forbidden", templr.ErrForbidden},
+		{404, "not_found", templr.ErrNotFound},
+		{409, "upload_missing", templr.ErrConflict},
+		{413, "payload_too_large", templr.ErrPayloadTooLarge},
+		{429, "rate_limited", templr.ErrRateLimited},
+		{500, "render_failed", templr.ErrServer},
+		{503, "storage_not_configured", templr.ErrServer},
+	}
+	for _, c := range cases {
+		client, _ := clientWith(t, jsonReply(c.status, errorPayload(c.code, "Nope.", "a", "b")))
+		_, err := client.Templates.Get(ctx, templateID)
+		if !errors.Is(err, c.sentinel) {
+			t.Errorf("%d: error %v does not match %v", c.status, err, c.sentinel)
+		}
+		if c.sentinel != templr.ErrNotFound && errors.Is(err, templr.ErrNotFound) {
+			t.Errorf("%d: error matches ErrNotFound", c.status)
+		}
+		var apiErr *templr.APIError
+		if !errors.As(err, &apiErr) {
+			t.Fatalf("%d: error %T is not an APIError", c.status, err)
+		}
+		if apiErr.StatusCode != c.status || apiErr.Code != c.code || apiErr.Message != "Nope." || !reflect.DeepEqual(apiErr.Issues, []string{"a", "b"}) {
+			t.Errorf("%d: %+v", c.status, apiErr)
+		}
+	}
+}
+
+func TestRateLimitCarriesRetryAfter(t *testing.T) {
+	r := jsonReply(429, errorPayload("rate_limited", "Slow down."))
+	r.headers = map[string]string{"Retry-After": "12"}
+	client, _ := clientWith(t, r)
+	_, err := client.Templates.Get(ctx, templateID)
+	var apiErr *templr.APIError
+	if !errors.As(err, &apiErr) || apiErr.RetryAfter != 12*time.Second {
+		t.Fatalf("error %v", err)
+	}
+}
+
+func TestErrorWithoutATemplrBody(t *testing.T) {
+	client, _ := clientWith(t, reply{status: 502, body: "<html>Bad gateway</html>"})
+	_, err := client.Templates.Get(ctx, templateID)
+	var apiErr *templr.APIError
+	if !errors.As(err, &apiErr) || apiErr.Code != templr.CodeUnknownError || len(apiErr.Issues) != 0 || !errors.Is(err, templr.ErrServer) {
+		t.Fatalf("error %v", err)
+	}
+}
+
+func TestUnexpectedSuccessBody(t *testing.T) {
+	for _, body := range []string{`{"id":"only"}`, `ok`, `{"id":1}`} {
+		client, _ := clientWith(t, reply{status: 200, body: body})
+		_, err := client.Templates.Get(ctx, templateID)
+		var unexpected *templr.UnexpectedResponseError
+		if !errors.As(err, &unexpected) || unexpected.Code != templr.CodeUnexpectedResponse || unexpected.Body != body || unexpected.StatusCode != 200 {
+			t.Errorf("body %s: error %v", body, err)
+		}
+	}
+}
+
+func TestTimeout(t *testing.T) {
+	transport := &fakeTransport{roundTrip: func(req *http.Request) (*http.Response, error) {
+		<-req.Context().Done()
+		return nil, req.Context().Err()
+	}}
+	client, err := templr.NewClient(apiKey, baseURL, templr.WithHTTPClient(&http.Client{Transport: transport}), templr.WithTimeout(10*time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = client.Templates.Get(ctx, templateID)
+	var connErr *templr.ConnectionError
+	if !errors.As(err, &connErr) || !connErr.Timeout() || connErr.Code != templr.CodeTimeout {
+		t.Fatalf("error %v", err)
+	}
+}
+
+func TestCallerContextErrorsAreReturnedAsIs(t *testing.T) {
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	client, _ := clientWith(t, reply{err: errors.New("unreachable")})
+	if _, err := client.Templates.Get(canceled, templateID); !errors.Is(err, context.Canceled) {
+		t.Fatalf("error %v", err)
+	}
+}
+
+func TestConnectionError(t *testing.T) {
+	cause := errors.New("connection refused")
+	client, _ := clientWith(t, reply{err: cause})
+	_, err := client.Templates.Get(ctx, templateID)
+	var connErr *templr.ConnectionError
+	if !errors.As(err, &connErr) || connErr.Code != templr.CodeConnectionError || connErr.Timeout() || !errors.Is(err, cause) {
+		t.Fatalf("error %v", err)
+	}
+}

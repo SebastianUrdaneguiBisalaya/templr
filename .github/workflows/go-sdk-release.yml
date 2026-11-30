@@ -1,0 +1,89 @@
+# Releases the Go SDK (sdks/go).
+#
+# Runs only when a GitHub Release is published with a tag like `sdks/go/v1.2.3`;
+# pushes and releases of other SDKs never trigger it. Go has no package
+# registry: the tag itself is the release. This workflow checks the tagged
+# code, then asks the Go module proxy to fetch the new version so it is
+# available right away and shows up on pkg.go.dev. See sdks/go/RELEASING.md.
+#
+# Actions are pinned to full commit SHAs (with the version in a comment).
+name: Release Go SDK
+
+on:
+  release:
+    types: [ published ]
+
+permissions: {}
+
+concurrency:
+  group: go-sdk-release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check (Go ${{ matrix.go }})
+    if: startsWith(github.event.release.tag_name, 'sdks/go/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        # The minimum version in go.mod and the latest release.
+        go: [ "1.25.x", "1.27.x" ]
+    defaults:
+      run:
+        working-directory: sdks/go
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+
+      - name: Check that the tag matches the SDK version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          sdk_version="$(sed -n 's/^const Version = "\(.*\)"$/\1/p' version.go)"
+          tag_version="${TAG#sdks/go/v}"
+          if [ "$sdk_version" != "$tag_version" ]; then
+            echo "::error::Tag $TAG does not match Version $sdk_version in sdks/go/version.go"
+            exit 1
+          fi
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Staticcheck
+        if: matrix.go == '1.27.x'
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+
+      - name: Test
+        run: go test -race ./...
+
+  publish:
+    name: Publish to the Go module proxy
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+          cache: false
+
+      - name: Ask the module proxy to fetch the new version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          GOPROXY: https://proxy.golang.org
+        working-directory: ${{ runner.temp }}
+        run: go list -m -json "github.com/SebastianUrdaneguiBisalaya/templr/sdks/go@${TAG#sdks/go/}"

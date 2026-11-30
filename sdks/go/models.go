@@ -1,0 +1,231 @@
+package templr
+
+import (
+	"errors"
+	"fmt"
+	"time"
+)
+
+// ImageContentType is an image type the API accepts for uploads.
+type ImageContentType string
+
+// The image types the API accepts for uploads.
+const (
+	ImageGIF  ImageContentType = "image/gif"
+	ImageJPEG ImageContentType = "image/jpeg"
+	ImagePNG  ImageContentType = "image/png"
+	ImageWebP ImageContentType = "image/webp"
+)
+
+// Page is a page of a list.
+type Page[T any] struct {
+	// Items are the items of this page.
+	Items []T `json:"items"`
+	// NextCursor is the cursor of the next page; empty on the last page.
+	NextCursor string `json:"nextCursor"`
+	// Total is how many items the whole list has.
+	Total int `json:"total"`
+}
+
+// TemplateMark is a mark applied to text in a template document, e.g. bold or a link.
+type TemplateMark struct {
+	Type  string         `json:"type"`
+	Attrs map[string]any `json:"attrs,omitempty"`
+}
+
+// TemplateNode is a node of a template document, e.g. a paragraph, an image or a text run.
+type TemplateNode struct {
+	Type    string         `json:"type"`
+	Attrs   map[string]any `json:"attrs,omitempty"`
+	Content []TemplateNode `json:"content,omitempty"`
+	Marks   []TemplateMark `json:"marks,omitempty"`
+	Text    string         `json:"text,omitempty"`
+}
+
+// TemplateDocument is the editable document of a template.
+type TemplateDocument struct {
+	// Type is always "doc".
+	Type    string         `json:"type"`
+	Content []TemplateNode `json:"content"`
+}
+
+// TemplateSummary is a template without its document (the draft editors work on).
+type TemplateSummary struct {
+	ID          string    `json:"id"`
+	WorkspaceID string    `json:"workspaceId"`
+	Name        string    `json:"name"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
+// Template is a template with its draft document.
+type Template struct {
+	TemplateSummary
+	Document TemplateDocument `json:"document"`
+}
+
+// TemplateVersionSummary is a published version of a template, without its document.
+type TemplateVersionSummary struct {
+	ID          string    `json:"id"`
+	TemplateID  string    `json:"templateId"`
+	WorkspaceID string    `json:"workspaceId"`
+	Name        string    `json:"name"`
+	Version     int       `json:"version"`
+	PublishedAt time.Time `json:"publishedAt"`
+}
+
+// TemplateVersion is a published version of a template, with its document.
+type TemplateVersion struct {
+	TemplateVersionSummary
+	Document TemplateDocument `json:"document"`
+}
+
+// RenderedTemplate is a rendered email.
+type RenderedTemplate struct {
+	// HTML is the email HTML.
+	HTML string `json:"html"`
+	// Text is the plain text version of the email.
+	Text string `json:"text"`
+}
+
+// Asset is an uploaded image with its public URL.
+type Asset struct {
+	ID          string    `json:"id"`
+	WorkspaceID string    `json:"workspaceId"`
+	ContentType string    `json:"contentType"`
+	SizeBytes   int64     `json:"sizeBytes"`
+	URL         string    `json:"url"`
+	CreatedAt   time.Time `json:"createdAt"`
+}
+
+// PresignedUpload tells where and how to upload the file of a pending image
+// upload: send every entry of Fields, then the file as the last field, as
+// multipart/form-data to URL.
+type PresignedUpload struct {
+	URL    string            `json:"url"`
+	Fields map[string]string `json:"fields"`
+}
+
+// AssetUpload is a pending image upload.
+type AssetUpload struct {
+	// AssetID is the id of the image; confirm the upload with it.
+	AssetID string `json:"assetId"`
+	// ExpiresAt is the moment before which the file must be uploaded.
+	ExpiresAt time.Time `json:"expiresAt"`
+	// Upload tells where and how to upload the file.
+	Upload PresignedUpload `json:"upload"`
+	// URL is the public URL the image will have once confirmed.
+	URL string `json:"url"`
+}
+
+// Deleted is the id of a deleted resource.
+type Deleted struct {
+	ID string `json:"id"`
+}
+
+// OpenAPIDocument is the OpenAPI 3.1 document served by an instance.
+type OpenAPIDocument map[string]any
+
+// validator is implemented by every response type: it reports required
+// fields the API did not send, since encoding/json leaves them empty.
+type validator interface {
+	validate() error
+}
+
+func (d *TemplateDocument) validate() error {
+	if d.Type != "doc" {
+		return fmt.Errorf("document type %q is not \"doc\"", d.Type)
+	}
+	return validateNodes(d.Content)
+}
+
+func validateNodes(nodes []TemplateNode) error {
+	for i := range nodes {
+		if nodes[i].Type == "" {
+			return errors.New("a document node has no type")
+		}
+		for _, mark := range nodes[i].Marks {
+			if mark.Type == "" {
+				return errors.New("a document mark has no type")
+			}
+		}
+		if err := validateNodes(nodes[i].Content); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t *TemplateSummary) validate() error {
+	var m missingFields
+	m.check("id", t.ID == "")
+	m.check("workspaceId", t.WorkspaceID == "")
+	m.check("createdAt", t.CreatedAt.IsZero())
+	m.check("updatedAt", t.UpdatedAt.IsZero())
+	return m.err()
+}
+
+func (t *Template) validate() error {
+	return errors.Join(t.TemplateSummary.validate(), t.Document.validate())
+}
+
+func (v *TemplateVersionSummary) validate() error {
+	var m missingFields
+	m.check("id", v.ID == "")
+	m.check("templateId", v.TemplateID == "")
+	m.check("workspaceId", v.WorkspaceID == "")
+	m.check("version", v.Version < 1)
+	m.check("publishedAt", v.PublishedAt.IsZero())
+	return m.err()
+}
+
+func (v *TemplateVersion) validate() error {
+	return errors.Join(v.TemplateVersionSummary.validate(), v.Document.validate())
+}
+
+func (r *RenderedTemplate) validate() error {
+	var m missingFields
+	m.check("html", r.HTML == "")
+	return m.err()
+}
+
+func (a *Asset) validate() error {
+	var m missingFields
+	m.check("id", a.ID == "")
+	m.check("workspaceId", a.WorkspaceID == "")
+	m.check("contentType", a.ContentType == "")
+	m.check("url", a.URL == "")
+	m.check("createdAt", a.CreatedAt.IsZero())
+	return m.err()
+}
+
+func (u *AssetUpload) validate() error {
+	var m missingFields
+	m.check("assetId", u.AssetID == "")
+	m.check("expiresAt", u.ExpiresAt.IsZero())
+	m.check("upload.url", u.Upload.URL == "")
+	m.check("url", u.URL == "")
+	return m.err()
+}
+
+func (d *Deleted) validate() error {
+	var m missingFields
+	m.check("id", d.ID == "")
+	return m.err()
+}
+
+func (d *OpenAPIDocument) validate() error {
+	if len(*d) == 0 {
+		return errors.New("the document is empty")
+	}
+	return nil
+}
+
+func validatePage[T any](p *Page[T], item func(*T) error) error {
+	for i := range p.Items {
+		if err := item(&p.Items[i]); err != nil {
+			return fmt.Errorf("items[%d]: %w", i, err)
+		}
+	}
+	return nil
+}

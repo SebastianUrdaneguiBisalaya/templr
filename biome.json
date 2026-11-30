@@ -29,7 +29,8 @@
       "!**/.claude",
       "!packages/ui/src/components",
       "!apps/web/ui.json",
-      "!sdks/python/tests/openapi.json"
+      "!sdks/python/tests/openapi.json",
+      "!sdks/go/testdata/openapi.json"
     ]
   },
   "formatter": {
