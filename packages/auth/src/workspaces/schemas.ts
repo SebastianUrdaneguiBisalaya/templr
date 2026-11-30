@@ -5,7 +5,7 @@
  */
 
 import { z } from 'zod';
-import type { WorkspaceRole } from '../authorization/permissions';
+import { parseRoles, type WorkspaceRole } from '../authorization/permissions';
 
 /** The longest workspace name. */
 export const MAX_WORKSPACE_NAME_LENGTH = 64;
@@ -67,4 +67,23 @@ export function slugFor(name: string, suffix: string = crypto.randomUUID().slice
 		.slice(0, 40)
 		.replace(/-+$/, '');
 	return base === '' ? `workspace-${suffix}` : `${base}-${suffix}`;
+}
+
+/** A workspace the user belongs to, with their roles in it. */
+export interface UserWorkspace {
+	readonly createdAt: Date;
+	readonly id: string;
+	readonly name: string;
+	readonly roles: readonly WorkspaceRole[];
+	readonly slug: string;
+}
+
+/**
+ * Maps a membership row; unknown roles are dropped.
+ *
+ * @param row - The workspace and the member's stored role.
+ */
+export function toUserWorkspace(row: { readonly createdAt: Date; readonly id: string; readonly name: string; readonly role: string; readonly slug: string }): UserWorkspace {
+	const { createdAt, id, name, role, slug } = row;
+	return { createdAt, id, name, roles: parseRoles(role), slug };
 }

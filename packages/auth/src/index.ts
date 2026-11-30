@@ -65,7 +65,10 @@ export {
 	inviteMemberInputSchema,
 	MAX_WORKSPACE_NAME_LENGTH,
 	slugFor,
+	toUserWorkspace,
 	type UpdateWorkspaceInput,
+	type UserWorkspace,
 	updateWorkspaceInputSchema,
 	workspaceRoleSchema,
 } from './workspaces/schemas';
+export { listUserWorkspaces, setActiveWorkspace } from './workspaces/switch';

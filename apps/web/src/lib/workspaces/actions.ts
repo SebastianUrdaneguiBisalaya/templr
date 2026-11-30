@@ -46,3 +46,8 @@ export async function cancelInvitationAction(workspaceId: string, invitationId: 
 export async function acceptInvitationAction(invitationId: string): Promise<ActionResult<AcceptedInvitation>> {
 	return await workspacesForRequest.acceptInvitation(invitationId);
 }
+
+/** Switches the active workspace of the signed-in user's session. */
+export async function setActiveWorkspaceAction(workspaceId: string): Promise<ActionResult<Workspace>> {
+	return await workspacesForRequest.setActive(workspaceId);
+}

@@ -23,8 +23,10 @@ export type WorkspacesApi = Pick<
 	| 'createWorkspace'
 	| 'inviteWorkspaceMember'
 	| 'listWorkspaceInvitations'
+	| 'listUserWorkspaces'
 	| 'listWorkspaceMembers'
 	| 'removeWorkspaceMember'
+	| 'setActiveWorkspace'
 	| 'updateMemberRole'
 	| 'updateWorkspace'
 >;
@@ -72,12 +74,18 @@ export function workspaceOperations(deps: WorkspaceOperationsDeps) {
 		/** Lists the workspace's invitations. Owners and admins. */
 		listInvitations: (workspaceId: string) => read(workspaceArgs, { workspaceId }, (caller, args) => workspaces.listWorkspaceInvitations(caller, args.workspaceId)),
 
+		/** Lists every workspace the caller belongs to, by name, with their roles. For the workspace switcher. */
+		listMine: () => read(noArgs, {}, caller => workspaces.listUserWorkspaces(caller)),
+
 		/** Lists the workspace's members with their profiles. Any member. */
 		listMembers: (workspaceId: string) => read(workspaceArgs, { workspaceId }, (caller, args) => workspaces.listWorkspaceMembers(caller, args.workspaceId)),
 
 		/** Removes a member; the last owner cannot be removed. Owners and admins. */
 		removeMember: (workspaceId: string, memberId: string) =>
 			write(memberArgs, { memberId, workspaceId }, (caller, args) => workspaces.removeWorkspaceMember(caller, args.workspaceId, args.memberId)),
+
+		/** Makes a workspace the active one of the caller's session. Any member. */
+		setActive: (workspaceId: string) => write(workspaceArgs, { workspaceId }, (caller, args) => workspaces.setActiveWorkspace(caller, args.workspaceId)),
 
 		/** Renames the workspace or changes its slug. Owners and admins. */
 		update: (workspaceId: string, input: UpdateWorkspaceInput) => write(workspaceArgs, { workspaceId }, (caller, args) => workspaces.updateWorkspace(caller, args.workspaceId, input)),
