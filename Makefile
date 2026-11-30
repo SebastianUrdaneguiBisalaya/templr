@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev-web build test openapi-check typecheck lint format check auth-generate db-generate db-migrate db-studio up down logs dev-up dev-down clean
+.PHONY: help install dev-web build test openapi-check sdk-python-spec sdk-python-install sdk-python-check typecheck lint format check auth-generate db-generate db-migrate db-studio up down logs dev-up dev-down clean
 
 help: ## List available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -18,6 +18,15 @@ test: ## Run all tests (bun test)
 
 openapi-check: ## Validate the OpenAPI document against the OpenAPI 3.1 specification
 	bun test apps/web/src/lib/api/v1/openapi-spec.test.ts
+
+sdk-python-spec: ## Copy the OpenAPI document into the Python SDK contract tests
+	cd apps/web && bun -e "import { buildOpenApiDocument } from './src/lib/api/v1/openapi'; console.log(JSON.stringify(buildOpenApiDocument(), null, 2))" > ../../sdks/python/tests/openapi.json
+
+sdk-python-install: ## Create the Python SDK virtual environment (sdks/python/.venv)
+	cd sdks/python && uv sync --locked
+
+sdk-python-check: ## Lint, type-check and test the Python SDK
+	cd sdks/python && uv run --locked ruff check && uv run --locked ruff format --check && uv run --locked mypy && uv run --locked pytest
 
 typecheck: ## Type-check every workspace
 	bun run typecheck
