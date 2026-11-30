@@ -55,7 +55,7 @@
     "format": "biome format --write .",
     "lint": "biome check .",
     "prepare": "husky",
-    "test": "bun test --pass-with-no-tests",
+    "test": "bun test --pass-with-no-tests ./apps ./packages",
     "typecheck": "bun run --filter '@templr/*' typecheck"
   },
   "devDependencies": {

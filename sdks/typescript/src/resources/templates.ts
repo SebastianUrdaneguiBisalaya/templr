@@ -1,0 +1,100 @@
+/**
+ * The `templates` resource: list, get and render templates.
+ *
+ * @module
+ */
+
+import {
+	type Page,
+	pageSchema,
+	type RenderedTemplate,
+	renderedTemplateSchema,
+	type Template,
+	type TemplateSummary,
+	type TemplateVersion,
+	type TemplateVersionSummary,
+	templateSchema,
+	templateSummarySchema,
+	templateVersionSchema,
+	templateVersionSummarySchema,
+} from '../schemas.js';
+import { pathId, type Transport } from '../transport.js';
+
+/** Options of the list methods. */
+export interface ListOptions {
+	/** The `nextCursor` of the previous page; omit it for the first page. */
+	readonly cursor?: string;
+	/** Items per page, from 1 to 100 (the API defaults to 20). */
+	readonly limit?: number;
+}
+
+/** Options of {@link Templates.render}. */
+export interface RenderOptions {
+	/** Render the draft instead of the latest published version. */
+	readonly draft?: boolean;
+	/** Values for the placeholders, by key; missing keys use the placeholder's fallback. */
+	readonly values?: Readonly<Record<string, string>>;
+}
+
+const versionPage = pageSchema(templateVersionSummarySchema);
+const draftPage = pageSchema(templateSummarySchema);
+
+/**
+ * Templates of the workspace. Requires a `read` or `write` API key.
+ *
+ * By default the API serves the latest **published** version of each template;
+ * the `*Draft*` methods and `draft: true` serve the draft editors work on.
+ */
+export class Templates {
+	readonly #transport: Transport;
+
+	/** @internal */
+	constructor(transport: Transport) {
+		this.#transport = transport;
+	}
+
+	/** Lists the published templates, each with its latest version, most recently published first. */
+	list(options: ListOptions = {}): Promise<Page<TemplateVersionSummary>> {
+		return this.#transport.send({ method: 'GET', path: '/api/v1/templates', query: { cursor: options.cursor, limit: options.limit } }, versionPage);
+	}
+
+	/** Lists every template with its draft, most recently updated first. */
+	listDrafts(options: ListOptions = {}): Promise<Page<TemplateSummary>> {
+		return this.#transport.send({ method: 'GET', path: '/api/v1/templates', query: { cursor: options.cursor, draft: 'true', limit: options.limit } }, draftPage);
+	}
+
+	/**
+	 * Gets the latest published version of a template, with its document.
+	 *
+	 * @throws NotFoundError when the template does not exist or was never published.
+	 */
+	get(templateId: string): Promise<TemplateVersion> {
+		return this.#transport.send({ method: 'GET', path: `/api/v1/templates/${pathId(templateId)}` }, templateVersionSchema);
+	}
+
+	/**
+	 * Gets the draft of a template, with its document.
+	 *
+	 * @throws NotFoundError when the template does not exist.
+	 */
+	getDraft(templateId: string): Promise<Template> {
+		return this.#transport.send({ method: 'GET', path: `/api/v1/templates/${pathId(templateId)}`, query: { draft: 'true' } }, templateSchema);
+	}
+
+	/**
+	 * Renders a template to email HTML and plain text.
+	 *
+	 * @throws NotFoundError when the template does not exist, or was never published and `draft` is not set.
+	 */
+	render(templateId: string, options: RenderOptions = {}): Promise<RenderedTemplate> {
+		return this.#transport.send(
+			{
+				body: options.values ? { values: options.values } : {},
+				method: 'POST',
+				path: `/api/v1/templates/${pathId(templateId)}/render`,
+				query: { draft: options.draft ? 'true' : undefined },
+			},
+			renderedTemplateSchema
+		);
+	}
+}
