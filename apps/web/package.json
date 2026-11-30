@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@templr/auth": "workspace:*",
+    "@templr/database": "workspace:*",
     "@templr/i18n": "workspace:*",
     "@templr/templates": "workspace:*",
     "@templr/ui": "workspace:*",
