@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev-web build test openapi-check sdk-python-spec sdk-python-install sdk-python-check sdk-typescript-spec sdk-typescript-install sdk-typescript-check typecheck lint format check auth-generate db-generate db-migrate db-studio up down logs dev-up dev-down clean
+.PHONY: help install dev-web build test openapi-check sdk-python-spec sdk-python-install sdk-python-check sdk-typescript-spec sdk-typescript-install sdk-typescript-check sdk-go-spec sdk-go-check typecheck lint format check auth-generate db-generate db-migrate db-studio up down logs dev-up dev-down clean
 
 help: ## List available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -36,6 +36,12 @@ sdk-typescript-install: ## Install the TypeScript SDK dependencies (sdks/typescr
 
 sdk-typescript-check: ## Lint, type-check, test and build the TypeScript SDK
 	cd sdks/typescript && bun run check && bun run build
+
+sdk-go-spec: ## Copy the OpenAPI document into the Go SDK contract tests
+	cd apps/web && bun -e "import { buildOpenApiDocument } from './src/lib/api/v1/openapi'; console.log(JSON.stringify(buildOpenApiDocument(), null, 2))" > ../../sdks/go/testdata/openapi.json
+
+sdk-go-check: ## Format-check, vet, lint and test the Go SDK
+	cd sdks/go && test -z "$$(gofmt -l .)" && go vet ./... && go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./... && go test -race ./...
 
 typecheck: ## Type-check every workspace
 	bun run typecheck
