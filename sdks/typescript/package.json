@@ -1,0 +1,51 @@
+{
+  "name": "@templr/sdk",
+  "version": "0.1.0",
+  "description": "Official TypeScript SDK for the Templr REST API.",
+  "keywords": ["templr", "email", "email-templates", "react-email", "sdk", "api-client"],
+  "homepage": "https://github.com/SebastianUrdaneguiBisalaya/templr/tree/main/sdks/typescript#readme",
+  "bugs": "https://github.com/SebastianUrdaneguiBisalaya/templr/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SebastianUrdaneguiBisalaya/templr.git",
+    "directory": "sdks/typescript"
+  },
+  "license": "MIT",
+  "author": "Sebastian Marat Urdanegui Bisalaya",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "CHANGELOG.md"],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "check": "biome check . && tsc -p tsconfig.json && bun test",
+    "lint": "biome check .",
+    "prepack": "bun run build",
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/bun": "1.4.5",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
