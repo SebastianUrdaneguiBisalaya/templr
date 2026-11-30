@@ -93,7 +93,10 @@
       "name": "@templr/templates",
       "dependencies": {
         "@react-email/editor": "catalog:",
+        "@templr/auth": "workspace:*",
+        "@templr/database": "workspace:*",
         "@tiptap/core": "catalog:",
+        "drizzle-orm": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
         "react-email": "catalog:",
