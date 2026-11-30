@@ -5,6 +5,7 @@
  * @module
  */
 
+import { recordAuditEvent, userActor } from '@templr/audit';
 import { type AuthError, requireWorkspaceAccess, type WorkspacePermission } from '@templr/auth';
 import type { PageQuery } from '@templr/database/pagination';
 import { AssetsError, type AssetsErrorCode, type AssetsResult, success } from '../errors';
@@ -29,7 +30,7 @@ function configuredStorage(): AssetsResult<ObjectStorage> {
  * The assets service for callers that already authorized the workspace,
  * e.g. with `requireApiKey`. Filter by the authorized workspace id only.
  */
-export const workspaceAssets = assetService({ repository: databaseAssetRepository, storage: configuredStorage });
+export const workspaceAssets = assetService({ record: recordAuditEvent, repository: databaseAssetRepository, storage: configuredStorage });
 
 /** Members who can edit templates can upload and delete images; every member can list them. */
 const WRITE: WorkspacePermission = { template: ['update'] };
@@ -68,7 +69,7 @@ export async function createAssetUpload(userId: string, workspaceId: string, inp
  */
 export async function confirmAssetUpload(userId: string, workspaceId: string, assetId: string): Promise<AssetsResult<Asset>> {
 	const workspace = await authorize(userId, workspaceId, WRITE);
-	return workspace.ok ? await workspaceAssets.confirmUpload(workspace.data, assetId) : workspace;
+	return workspace.ok ? await workspaceAssets.confirmUpload(workspace.data, assetId, userActor(userId)) : workspace;
 }
 
 /**
@@ -92,5 +93,5 @@ export async function listAssets(userId: string, workspaceId: string, query: Pag
  */
 export async function deleteAsset(userId: string, workspaceId: string, assetId: string): Promise<AssetsResult<{ readonly id: string }>> {
 	const workspace = await authorize(userId, workspaceId, WRITE);
-	return workspace.ok ? await workspaceAssets.remove(workspace.data, assetId) : workspace;
+	return workspace.ok ? await workspaceAssets.remove(workspace.data, assetId, userActor(userId)) : workspace;
 }

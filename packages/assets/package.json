@@ -17,6 +17,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "catalog:",
     "@aws-sdk/s3-presigned-post": "catalog:",
+    "@templr/audit": "workspace:*",
     "@templr/auth": "workspace:*",
     "@templr/database": "workspace:*",
     "drizzle-orm": "catalog:",

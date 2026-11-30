@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@react-email/editor": "catalog:",
+    "@templr/audit": "workspace:*",
     "@templr/auth": "workspace:*",
     "@templr/database": "workspace:*",
     "@tiptap/core": "catalog:",

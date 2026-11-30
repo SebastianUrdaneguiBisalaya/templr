@@ -16,6 +16,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@templr/assets": "workspace:*",
+        "@templr/audit": "workspace:*",
         "@templr/auth": "workspace:*",
         "@templr/database": "workspace:*",
         "@templr/i18n": "workspace:*",
@@ -44,8 +45,21 @@
       "dependencies": {
         "@aws-sdk/client-s3": "catalog:",
         "@aws-sdk/s3-presigned-post": "catalog:",
+        "@templr/audit": "workspace:*",
         "@templr/auth": "workspace:*",
         "@templr/database": "workspace:*",
+        "drizzle-orm": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "packages/audit": {
+      "name": "@templr/audit",
+      "dependencies": {
+        "@templr/database": "workspace:*",
+        "@templr/logging": "workspace:*",
         "drizzle-orm": "catalog:",
         "zod": "catalog:",
       },
@@ -57,6 +71,7 @@
       "name": "@templr/auth",
       "dependencies": {
         "@better-auth/api-key": "catalog:",
+        "@templr/audit": "workspace:*",
         "@templr/database": "workspace:*",
         "@templr/logging": "workspace:*",
         "@templr/mailing": "workspace:*",
@@ -123,6 +138,7 @@
       "name": "@templr/templates",
       "dependencies": {
         "@react-email/editor": "catalog:",
+        "@templr/audit": "workspace:*",
         "@templr/auth": "workspace:*",
         "@templr/database": "workspace:*",
         "@tiptap/core": "catalog:",
@@ -675,6 +691,8 @@
     "@tailwindcss/turbopack": ["@tailwindcss/turbopack@4.3.5", "", { "dependencies": { "@alloc/quick-lru": "^5.2.0", "@tailwindcss/node": "4.3.5", "@tailwindcss/oxide": "4.3.5", "tailwindcss": "4.3.5" } }, "sha512-0f0rOTyz4yGtPzpSiIP3ppAaYtMnQbGnEsHPGK4Yy8wNbE4xZWlNPjWtD6oyXvQZTg2N0XF4BZEhfsgvJe889g=="],
 
     "@templr/assets": ["@templr/assets@workspace:packages/assets"],
+
+    "@templr/audit": ["@templr/audit@workspace:packages/audit"],
 
     "@templr/auth": ["@templr/auth@workspace:packages/auth"],
 

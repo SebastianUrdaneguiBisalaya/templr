@@ -7,6 +7,7 @@
  * @module
  */
 
+import { recordAuditEvent, userActor } from '@templr/audit';
 import { db } from '@templr/database';
 import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, pageOf, toPage } from '@templr/database/pagination';
 import { templates, templateVersions } from '@templr/database/schema';
@@ -84,7 +85,18 @@ export async function publishTemplate(userId: string, workspaceId: string, templ
 			return row === undefined ? failure(new TemplatesError('database_error', 'Could not publish the template.')) : toTemplateVersion(row);
 		})
 	);
-	return published.ok ? published.data : published;
+	if (!published.ok) return published;
+	if (published.data.ok) {
+		const version = published.data.data;
+		await recordAuditEvent({
+			action: 'template.published',
+			actor: userActor(userId),
+			metadata: { name: version.name, version: version.version },
+			resourceId: version.templateId,
+			workspaceId: version.workspaceId,
+		});
+	}
+	return published.data;
 }
 
 /**

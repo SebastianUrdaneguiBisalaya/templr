@@ -1,4 +1,5 @@
 import { workspaceAssets } from '@templr/assets';
+import { apiKeyActor } from '@templr/audit';
 import { requireApiKey } from '@templr/auth';
 import { errorResponse } from '@/lib/api/responses';
 import { apiRoute, preflightRoute } from '@/lib/api/route';
@@ -14,7 +15,7 @@ export const POST = apiRoute('/api/v1/assets/[id]/confirm', async (request: Requ
 	log.workspaceId = access.data.workspaceId;
 
 	const { id } = await context.params;
-	const asset = await workspaceAssets.confirmUpload(access.data.workspaceId, id);
+	const asset = await workspaceAssets.confirmUpload(access.data.workspaceId, id, apiKeyActor(access.data.keyId));
 	return asset.ok ? Response.json(asset.data) : errorResponse(asset.error);
 });
 

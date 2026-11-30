@@ -1,4 +1,5 @@
 export * from './assets';
+export * from './audit';
 export * from './auth';
 export * from './template-versions';
 export * from './templates';

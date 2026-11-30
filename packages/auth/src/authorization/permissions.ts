@@ -20,6 +20,7 @@ export const WORKSPACE_STATEMENTS = {
 	template: ['read', 'create', 'update', 'delete'],
 	/** Managing the workspace API keys (checked by the Better Auth API key plugin). */
 	apiKey: ['create', 'read', 'update', 'delete'],
+	auditLog: ['read'],
 } as const;
 
 /** The Better Auth access controller of workspaces. */
@@ -30,9 +31,9 @@ const API_KEY_ACTIONS = [...WORKSPACE_STATEMENTS.apiKey];
 
 /** The roles a workspace member can have, keyed by name. */
 export const WORKSPACE_ROLES = {
-	admin: accessControl.newRole({ ...adminAc.statements, apiKey: API_KEY_ACTIONS, template: TEMPLATE_ACTIONS }),
+	admin: accessControl.newRole({ ...adminAc.statements, apiKey: API_KEY_ACTIONS, auditLog: ['read'], template: TEMPLATE_ACTIONS }),
 	editor: accessControl.newRole({ template: TEMPLATE_ACTIONS }),
-	owner: accessControl.newRole({ ...ownerAc.statements, apiKey: API_KEY_ACTIONS, template: TEMPLATE_ACTIONS }),
+	owner: accessControl.newRole({ ...ownerAc.statements, apiKey: API_KEY_ACTIONS, auditLog: ['read'], template: TEMPLATE_ACTIONS }),
 	viewer: accessControl.newRole({ template: ['read'] }),
 };
 

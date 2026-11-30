@@ -10,6 +10,7 @@
  * @module
  */
 
+import { recordAuditEvent, userActor } from '@templr/audit';
 import { db } from '@templr/database';
 import { member as memberTable } from '@templr/database/schema';
 import { and, eq } from 'drizzle-orm';
@@ -186,7 +187,15 @@ export async function updateMemberRole(caller: WorkspaceCaller, workspaceId: str
 	const updated = await call('Could not change the role.', () =>
 		auth.api.updateMemberRole({ body: { memberId, organizationId: access.data.workspaceId, role: parsedRole.data }, headers: caller.headers })
 	);
-	return updated.ok ? success(parsedRole.data) : updated;
+	if (!updated.ok) return updated;
+	await recordAuditEvent({
+		action: 'member.role_changed',
+		actor: userActor(caller.userId),
+		metadata: { role: parsedRole.data, userId: target.data },
+		resourceId: memberId,
+		workspaceId: access.data.workspaceId,
+	});
+	return success(parsedRole.data);
 }
 
 /** The id of a removed membership. */
@@ -210,7 +219,9 @@ export async function removeWorkspaceMember(caller: WorkspaceCaller, workspaceId
 	if (!target.ok) return target;
 
 	const removed = await call('Could not remove the member.', () => auth.api.removeMember({ body: { memberIdOrEmail: memberId, organizationId: access.data.workspaceId }, headers: caller.headers }));
-	return removed.ok ? success({ id: memberId }) : removed;
+	if (!removed.ok) return removed;
+	await recordAuditEvent({ action: 'member.removed', actor: userActor(caller.userId), metadata: { userId: target.data }, resourceId: memberId, workspaceId: access.data.workspaceId });
+	return success({ id: memberId });
 }
 
 /** Maps a Better Auth invitation. */
@@ -237,7 +248,15 @@ export async function inviteWorkspaceMember(caller: WorkspaceCaller, workspaceId
 	const invited = await call('Could not send the invitation.', () =>
 		auth.api.createInvitation({ body: { email: parsed.data.email, organizationId: access.data.workspaceId, role: parsed.data.role }, headers: caller.headers })
 	);
-	return invited.ok ? success(toInvitation(invited.data)) : invited;
+	if (!invited.ok) return invited;
+	await recordAuditEvent({
+		action: 'invitation.sent',
+		actor: userActor(caller.userId),
+		metadata: { email: parsed.data.email, role: parsed.data.role },
+		resourceId: invited.data.id,
+		workspaceId: access.data.workspaceId,
+	});
+	return success(toInvitation(invited.data));
 }
 
 /**

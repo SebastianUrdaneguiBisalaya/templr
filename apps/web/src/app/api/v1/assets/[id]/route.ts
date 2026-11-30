@@ -1,4 +1,5 @@
 import { workspaceAssets } from '@templr/assets';
+import { apiKeyActor } from '@templr/audit';
 import { requireApiKey } from '@templr/auth';
 import { errorResponse } from '@/lib/api/responses';
 import { apiRoute, preflightRoute } from '@/lib/api/route';
@@ -14,7 +15,7 @@ export const DELETE = apiRoute('/api/v1/assets/[id]', async (request: Request, c
 	log.workspaceId = access.data.workspaceId;
 
 	const { id } = await context.params;
-	const deleted = await workspaceAssets.remove(access.data.workspaceId, id);
+	const deleted = await workspaceAssets.remove(access.data.workspaceId, id, apiKeyActor(access.data.keyId));
 	return deleted.ok ? Response.json(deleted.data) : errorResponse(deleted.error);
 });
 

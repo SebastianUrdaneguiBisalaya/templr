@@ -13,6 +13,7 @@ const MATRIX: readonly (readonly [WorkspacePermission, Readonly<Record<Workspace
 	[{ invitation: ['create', 'cancel'] }, { admin: true, editor: false, owner: true, viewer: false }],
 	[{ apiKey: ['create', 'read', 'update', 'delete'] }, { admin: true, editor: false, owner: true, viewer: false }],
 	[{ apiKey: ['read'] }, { admin: true, editor: false, owner: true, viewer: false }],
+	[{ auditLog: ['read'] }, { admin: true, editor: false, owner: true, viewer: false }],
 ];
 
 describe('can', () => {
