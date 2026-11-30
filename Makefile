@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev-web build test typecheck lint format check auth-generate db-generate db-migrate db-studio up down logs dev-up dev-down clean
+.PHONY: help install dev-web build test openapi-check typecheck lint format check auth-generate db-generate db-migrate db-studio up down logs dev-up dev-down clean
 
 help: ## List available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -15,6 +15,9 @@ build: ## Build every workspace
 
 test: ## Run all tests (bun test)
 	bun run test
+
+openapi-check: ## Validate the OpenAPI document against the OpenAPI 3.1 specification
+	bun test apps/web/src/lib/api/v1/openapi-spec.test.ts
 
 typecheck: ## Type-check every workspace
 	bun run typecheck
