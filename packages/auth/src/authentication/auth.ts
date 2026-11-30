@@ -28,6 +28,7 @@ import { API_KEY_HEADER, API_KEY_PREFIX } from '../api-keys/request';
 import { permissionsOf } from '../api-keys/scopes';
 import { INVITATION_EXPIRES_IN_SECONDS, invitationUrl } from '../authorization/invitation';
 import { accessControl, CREATOR_ROLE, WORKSPACE_ROLES } from '../authorization/permissions';
+import { DISABLED_AUTH_PATHS } from './disabled-paths';
 import { sendInvitationEmail, sendOtpEmail, sendWelcomeEmail } from './emails';
 import { env } from './env';
 import { notifySignIn } from './notify-sign-in';
@@ -58,12 +59,8 @@ export const auth = betterAuth({
 			},
 		},
 	},
-	/**
-	 * Keys are created and updated on the server only (`api-keys/manage.ts`):
-	 * the scope and the rate limit are server-only fields, and updating from the
-	 * client could extend the expiration, which is fixed at creation.
-	 */
-	disabledPaths: ['/api-key/create', '/api-key/update'],
+	/** API keys are managed on the server only; see `disabled-paths.ts`. */
+	disabledPaths: [...DISABLED_AUTH_PATHS],
 	plugins: [
 		apiKey({
 			apiKeyHeaders: API_KEY_HEADER,
