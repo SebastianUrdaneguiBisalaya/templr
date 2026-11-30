@@ -4,10 +4,13 @@
  * @module
  */
 
+import { logger } from '@templr/logging';
 import { Mailer, type MailingResult, type SentEmail } from '@templr/mailing';
 import { APIError } from 'better-auth/api';
 import { type InvitationDetails, invitationSubject, invitationText } from '../authorization/invitation';
 import { type SignInDetails, signInNotificationText } from './sign-in-notification';
+
+const log = logger.child({ module: 'auth' });
 
 /** Why a one-time code is being sent. */
 export type OtpPurpose = 'sign-in' | 'email-verification' | 'forget-password' | 'change-email';
@@ -38,7 +41,7 @@ function getMailer(): MailingResult<Mailer> {
 export async function sendOtpEmail(email: string, otp: string, purpose: OtpPurpose): Promise<void> {
 	const result = await send(email, OTP_SUBJECTS[purpose], `Your Templr code is ${otp}. It expires in 5 minutes.`);
 	if (!result.ok) {
-		console.error('[auth] Failed to send OTP email:', result.error.code, result.error.issues);
+		log.error({ code: result.error.code, issues: result.error.issues }, 'Failed to send OTP email');
 		throw new APIError('INTERNAL_SERVER_ERROR', { message: 'We could not send the verification code. Please try again.' });
 	}
 }
@@ -50,7 +53,7 @@ export async function sendOtpEmail(email: string, otp: string, purpose: OtpPurpo
  */
 export async function sendWelcomeEmail(user: { readonly email: string; readonly name: string }): Promise<void> {
 	const result = await send(user.email, 'Welcome to Templr', `Hi ${user.name}, welcome to Templr!`);
-	if (!result.ok) console.error('[auth] Failed to send welcome email:', result.error.code, result.error.issues);
+	if (!result.ok) log.error({ code: result.error.code, issues: result.error.issues }, 'Failed to send welcome email');
 }
 
 /**
@@ -61,7 +64,7 @@ export async function sendWelcomeEmail(user: { readonly email: string; readonly 
  */
 export async function sendSignInNotificationEmail(user: { readonly email: string; readonly name: string }, details: SignInDetails): Promise<void> {
 	const result = await send(user.email, 'New sign-in to your Templr account', signInNotificationText(user.name, details));
-	if (!result.ok) console.error('[auth] Failed to send sign-in notification email:', result.error.code, result.error.issues);
+	if (!result.ok) log.error({ code: result.error.code, issues: result.error.issues }, 'Failed to send sign-in notification email');
 }
 
 /**
@@ -74,7 +77,7 @@ export async function sendSignInNotificationEmail(user: { readonly email: string
 export async function sendInvitationEmail(email: string, details: InvitationDetails): Promise<void> {
 	const result = await send(email, invitationSubject(details), invitationText(details));
 	if (!result.ok) {
-		console.error('[auth] Failed to send invitation email:', result.error.code, result.error.issues);
+		log.error({ code: result.error.code, issues: result.error.issues }, 'Failed to send invitation email');
 		throw new APIError('INTERNAL_SERVER_ERROR', { message: 'We could not send the invitation. Please try again.' });
 	}
 }

@@ -1,6 +1,7 @@
 import { requireApiKey } from '@templr/auth';
 import { readPublishedVersion, readTemplate } from '@templr/templates';
 import { draftQuerySchema, searchParamsOf } from '@/lib/api/draft';
+import { withRequestLog } from '@/lib/api/request-log';
 import { errorResponse, invalidInputResponse } from '@/lib/api/responses';
 
 /**
@@ -10,9 +11,10 @@ import { errorResponse, invalidInputResponse } from '@/lib/api/responses';
  * other workspaces and malformed ids return 404. Requires a `read` or
  * `write` key.
  */
-export async function GET(request: Request, context: RouteContext<'/api/v1/templates/[id]'>): Promise<Response> {
+export const GET = withRequestLog('/api/v1/templates/[id]', async (request: Request, context: RouteContext<'/api/v1/templates/[id]'>, log) => {
 	const access = await requireApiKey(request.headers, { template: ['read'] });
 	if (!access.ok) return errorResponse(access.error);
+	log.workspaceId = access.data.workspaceId;
 
 	const query = draftQuerySchema.safeParse(searchParamsOf(request));
 	if (!query.success) return invalidInputResponse(query.error);
@@ -20,4 +22,4 @@ export async function GET(request: Request, context: RouteContext<'/api/v1/templ
 	const { id } = await context.params;
 	const template = query.data.draft ? await readTemplate(access.data.workspaceId, id) : await readPublishedVersion(access.data.workspaceId, id);
 	return template.ok ? Response.json(template.data) : errorResponse(template.error);
-}
+});

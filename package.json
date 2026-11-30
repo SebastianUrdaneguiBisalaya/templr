@@ -36,7 +36,8 @@
       "@better-auth/api-key": "1.7.27",
       "@react-email/editor": "1.8.12",
       "@tiptap/core": "3.35.1",
-      "react-email": "6.11.17"
+      "react-email": "6.11.17",
+      "pino": "10.4.0"
     }
   },
   "scripts": {

@@ -8,21 +8,23 @@
 
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { logger } from '@templr/logging';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { db, pool } from './index';
 
+const log = logger.child({ module: 'database' });
 const migrationsFolder = resolve(import.meta.dir, '../migrations');
 const journal = resolve(migrationsFolder, 'meta/_journal.json');
 
 try {
 	if (existsSync(journal)) {
 		await migrate(db, { migrationsFolder });
-		console.info('[database] Migrations applied.');
+		log.info('Migrations applied');
 	} else {
-		console.info('[database] No migrations to apply.');
+		log.info('No migrations to apply');
 	}
 } catch (thrown) {
-	console.error('[database] Failed to apply migrations:', thrown);
+	log.error({ err: thrown }, 'Failed to apply migrations');
 	process.exitCode = 1;
 } finally {
 	await pool.end();

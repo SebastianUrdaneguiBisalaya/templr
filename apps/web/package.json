@@ -15,6 +15,7 @@
     "@templr/auth": "workspace:*",
     "@templr/database": "workspace:*",
     "@templr/i18n": "workspace:*",
+    "@templr/logging": "workspace:*",
     "@templr/templates": "workspace:*",
     "@templr/ui": "workspace:*",
     "better-auth": "catalog:",

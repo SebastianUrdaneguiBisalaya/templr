@@ -1,0 +1,3 @@
+[test]
+# Silences the application logger unless LOG_LEVEL is set.
+preload = ["./test-setup.ts"]
