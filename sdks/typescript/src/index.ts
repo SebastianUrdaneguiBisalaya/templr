@@ -1,0 +1,54 @@
+/**
+ * Official TypeScript SDK for the Templr REST API.
+ *
+ * @example
+ * ```ts
+ * import { Templr } from '@templr/sdk';
+ *
+ * const templr = new Templr({ apiKey: process.env.TEMPLR_API_KEY ?? '', baseUrl: 'https://templr.example.com' });
+ * const email = await templr.templates.render(templateId, { values: { name: 'Ada' } });
+ * console.log(email.html);
+ * ```
+ *
+ * @module
+ */
+
+export { Templr, type TemplrOptions } from './client.js';
+export {
+	APIConnectionError,
+	APIError,
+	type APIErrorDetails,
+	APITimeoutError,
+	AuthenticationError,
+	BadRequestError,
+	ConflictError,
+	InternalServerError,
+	NotFoundError,
+	PayloadTooLargeError,
+	PermissionDeniedError,
+	RateLimitError,
+	TemplrError,
+	UnexpectedResponseError,
+} from './errors.js';
+export type { Assets, CreateUploadOptions } from './resources/assets.js';
+export type { ListOptions, RenderOptions, Templates } from './resources/templates.js';
+export type {
+	Asset,
+	AssetUpload,
+	Deleted,
+	ImageContentType,
+	JsonValue,
+	OpenApiDocument,
+	Page,
+	PresignedUpload,
+	RenderedTemplate,
+	Template,
+	TemplateDocument,
+	TemplateMark,
+	TemplateNode,
+	TemplateSummary,
+	TemplateVersion,
+	TemplateVersionSummary,
+} from './schemas.js';
+export type { Fetch } from './transport.js';
+export { VERSION } from './version.js';

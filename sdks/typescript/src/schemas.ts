@@ -1,0 +1,159 @@
+/**
+ * Zod schemas of the Templr REST API v1 responses, and the types inferred
+ * from them. Every response is validated before it reaches the caller.
+ * Unknown fields are dropped, so newer servers that add fields keep working
+ * with this SDK. Results are frozen. Timestamps become `Date` objects.
+ *
+ * @module
+ */
+
+import { z } from 'zod';
+
+/** A JSON value. */
+export type JsonValue = string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
+
+/** The image types the API accepts for uploads. */
+export type ImageContentType = 'image/gif' | 'image/jpeg' | 'image/png' | 'image/webp';
+
+const jsonValue: z.ZodType<JsonValue> = z.json();
+
+const timestamp = z.iso.datetime({ offset: true }).transform(value => new Date(value));
+
+const attrs = z.record(z.string(), jsonValue).readonly();
+
+/** A mark applied to text in a template document, e.g. bold or a link. */
+export interface TemplateMark {
+	readonly attrs?: Readonly<Record<string, JsonValue>> | undefined;
+	readonly type: string;
+}
+
+/** A node of a template document, e.g. a paragraph, an image or a text run. */
+export interface TemplateNode {
+	readonly attrs?: Readonly<Record<string, JsonValue>> | undefined;
+	readonly content?: readonly TemplateNode[] | undefined;
+	readonly marks?: readonly TemplateMark[] | undefined;
+	readonly text?: string | undefined;
+	readonly type: string;
+}
+
+/** The editable document of a template. */
+export interface TemplateDocument {
+	readonly content: readonly TemplateNode[];
+	readonly type: 'doc';
+}
+
+const templateMark: z.ZodType<TemplateMark> = z.object({ attrs: attrs.optional(), type: z.string() }).readonly();
+
+const templateNode: z.ZodType<TemplateNode> = z
+	.object({
+		attrs: attrs.optional(),
+		get content() {
+			return z.array(templateNode).readonly().optional();
+		},
+		marks: z.array(templateMark).readonly().optional(),
+		text: z.string().optional(),
+		type: z.string(),
+	})
+	.readonly();
+
+const templateDocument: z.ZodType<TemplateDocument> = z.object({ content: z.array(templateNode).readonly(), type: z.literal('doc') }).readonly();
+
+const templateSummaryShape = { createdAt: timestamp, id: z.string(), name: z.string(), updatedAt: timestamp, workspaceId: z.string() };
+
+const templateVersionSummaryShape = {
+	id: z.string(),
+	name: z.string(),
+	publishedAt: timestamp,
+	templateId: z.string(),
+	version: z.number().int(),
+	workspaceId: z.string(),
+};
+
+/** A template without its document (the draft editors work on). */
+export const templateSummarySchema = z.object(templateSummaryShape).readonly();
+
+/** A template with its draft document. */
+export const templateSchema = z.object({ ...templateSummaryShape, document: templateDocument }).readonly();
+
+/** A published version of a template, without its document. */
+export const templateVersionSummarySchema = z.object(templateVersionSummaryShape).readonly();
+
+/** A published version of a template, with its document. */
+export const templateVersionSchema = z.object({ ...templateVersionSummaryShape, document: templateDocument }).readonly();
+
+/** A rendered email: the HTML and its plain text version. */
+export const renderedTemplateSchema = z.object({ html: z.string(), text: z.string() }).readonly();
+
+/** An uploaded image with its public URL. */
+export const assetSchema = z.object({ contentType: z.string(), createdAt: timestamp, id: z.string(), sizeBytes: z.number().int(), url: z.string(), workspaceId: z.string() }).readonly();
+
+/** Where and how to upload the file of a pending image upload. */
+export const presignedUploadSchema = z.object({ fields: z.record(z.string(), z.string()).readonly(), url: z.string() }).readonly();
+
+/** A pending image upload. */
+export const assetUploadSchema = z.object({ assetId: z.string(), expiresAt: timestamp, upload: presignedUploadSchema, url: z.string() }).readonly();
+
+/** The id of a deleted resource. */
+export const deletedSchema = z.object({ id: z.string() }).readonly();
+
+/** The OpenAPI document served by an instance. */
+export const openApiDocumentSchema = z.record(z.string(), jsonValue).readonly();
+
+/**
+ * The schema of a page of a list.
+ *
+ * @param item - The schema of an item.
+ */
+export function pageSchema<Item extends z.ZodType>(item: Item) {
+	return z.object({ items: z.array(item).readonly(), nextCursor: z.string().nullable(), total: z.number().int() }).readonly();
+}
+
+/** The body of every error response. */
+export const errorBodySchema = z.object({ error: z.object({ code: z.string(), issues: z.array(z.string()), message: z.string() }) });
+
+/**
+ * A page of a list. Pass `nextCursor` as `cursor` to get the next page; it is
+ * `null` on the last page. `total` counts the whole list.
+ */
+export interface Page<Item> {
+	readonly items: readonly Item[];
+	readonly nextCursor: string | null;
+	readonly total: number;
+}
+
+/** A template without its document (the draft editors work on). */
+export type TemplateSummary = z.output<typeof templateSummarySchema>;
+
+/** A template with its draft document. */
+export type Template = z.output<typeof templateSchema>;
+
+/** A published version of a template, without its document. */
+export type TemplateVersionSummary = z.output<typeof templateVersionSummarySchema>;
+
+/** A published version of a template, with its document. */
+export type TemplateVersion = z.output<typeof templateVersionSchema>;
+
+/** A rendered email: `html` and its plain `text` version. */
+export type RenderedTemplate = z.output<typeof renderedTemplateSchema>;
+
+/** An uploaded image with its public URL. */
+export type Asset = z.output<typeof assetSchema>;
+
+/**
+ * Where and how to upload the file of a pending image upload: send every
+ * entry of `fields`, then the file as the last field, as `multipart/form-data`
+ * to `url`.
+ */
+export type PresignedUpload = z.output<typeof presignedUploadSchema>;
+
+/**
+ * A pending image upload: upload the file with `upload` before `expiresAt`,
+ * then confirm it with `assetId`. `url` is the public URL the image will have.
+ */
+export type AssetUpload = z.output<typeof assetUploadSchema>;
+
+/** The id of a deleted resource. */
+export type Deleted = z.output<typeof deletedSchema>;
+
+/** The OpenAPI 3.1 document served by an instance. */
+export type OpenApiDocument = z.output<typeof openApiDocumentSchema>;
