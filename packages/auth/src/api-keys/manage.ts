@@ -2,8 +2,7 @@
  * Creating workspace API keys and changing their rate limit. The scope and
  * the rate limit are server-only fields in Better Auth, so keys are created
  * here; the client create and update endpoints are disabled. Listing and
- * revoking use the Better Auth endpoints (`apiKey.list`, `apiKey.delete`),
- * which check the caller's `apiKey` permissions in the workspace.
+ * revoking are in `list.ts`.
  *
  * @module
  */
