@@ -52,11 +52,12 @@ describe('withRequestLog', () => {
 		expect(entries.map(entry => entry.level)).toEqual([40, 50]);
 	});
 
-	test('logs and rethrows errors thrown by the handler', async () => {
+	test('logs errors thrown by the handler and answers 500 internal_error', async () => {
 		const { entries, log } = capture();
-		const handler = withRequestLog('/a', () => Promise.reject(new Error('boom')), log);
+		const response = await withRequestLog('/a', () => Promise.reject(new Error('boom')), log)(request(), undefined);
 
-		await expect(handler(request(), undefined)).rejects.toThrow('boom');
+		expect(response.status).toBe(500);
+		expect(await response.json()).toEqual({ error: { code: 'internal_error', issues: [], message: 'Something went wrong. Try again later.' } });
 		expect(entries[0]).toMatchObject({ level: 50, status: 500 });
 	});
 });

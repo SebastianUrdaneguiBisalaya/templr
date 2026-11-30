@@ -1,8 +1,8 @@
 import { requireApiKey } from '@templr/auth';
 import { readPublishedVersion, readTemplate } from '@templr/templates';
 import { draftQuerySchema, searchParamsOf } from '@/lib/api/draft';
-import { withRequestLog } from '@/lib/api/request-log';
 import { errorResponse, invalidInputResponse } from '@/lib/api/responses';
+import { apiRoute, preflightRoute } from '@/lib/api/route';
 
 /**
  * `GET /api/v1/templates/:id?draft`: returns a template of the API key's
@@ -11,7 +11,7 @@ import { errorResponse, invalidInputResponse } from '@/lib/api/responses';
  * other workspaces and malformed ids return 404. Requires a `read` or
  * `write` key.
  */
-export const GET = withRequestLog('/api/v1/templates/[id]', async (request: Request, context: RouteContext<'/api/v1/templates/[id]'>, log) => {
+export const GET = apiRoute('/api/v1/templates/[id]', async (request: Request, context: RouteContext<'/api/v1/templates/[id]'>, log) => {
 	const access = await requireApiKey(request.headers, { template: ['read'] });
 	if (!access.ok) return errorResponse(access.error);
 	log.workspaceId = access.data.workspaceId;
@@ -23,3 +23,6 @@ export const GET = withRequestLog('/api/v1/templates/[id]', async (request: Requ
 	const template = query.data.draft ? await readTemplate(access.data.workspaceId, id) : await readPublishedVersion(access.data.workspaceId, id);
 	return template.ok ? Response.json(template.data) : errorResponse(template.error);
 });
+
+/** Browser preflight; see `lib/api/cors.ts`. */
+export const OPTIONS = preflightRoute('/api/v1/templates/[id]', ['GET']);

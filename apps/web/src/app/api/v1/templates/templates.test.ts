@@ -231,4 +231,10 @@ describe('POST /api/v1/templates/:id/render', () => {
 	test('returns 404 for a template of another workspace', async () => {
 		expect((await renderTemplate('other-workspace-key', '{}')).status).toBe(404);
 	});
+
+	test('rejects a body over 1 MiB with 413 payload_too_large', async () => {
+		const response = await renderTemplate('read-key', JSON.stringify({ values: { name: 'x'.repeat(1024 * 1024) } }));
+		expect(response.status).toBe(413);
+		expect(await response.json()).toMatchObject({ error: { code: 'payload_too_large', issues: [] } });
+	});
 });
