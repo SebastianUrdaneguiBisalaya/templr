@@ -5,13 +5,38 @@ import type { WorkspacePermission } from '@templr/auth/permissions';
 const WORKSPACE_ID = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
 const OTHER_WORKSPACE_ID = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const TEMPLATE_ID = '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70';
+const UNPUBLISHED_ID = '1f2e3d4c-5b6a-4978-8a6b-5c4d3e2f1a0b';
 
-const template = {
+const greeting = (word: string) => ({
+	content: [
+		{
+			content: [
+				{ text: `${word} `, type: 'text' },
+				{ attrs: { fallback: 'friend', key: 'name' }, type: 'variable' },
+			],
+			type: 'paragraph',
+		},
+	],
+	type: 'doc' as const,
+});
+
+/** The drafts say "Hi"; the published version says "Hello", so tests can tell which one was served. */
+const draft = (id: string) => ({
 	createdAt: new Date('2026-11-30T00:00:00Z'),
-	document: { content: [{ content: [{ attrs: { fallback: 'friend', key: 'name' }, type: 'variable' }], type: 'paragraph' }], type: 'doc' as const },
-	id: TEMPLATE_ID,
-	name: 'Welcome',
+	document: greeting('Hi'),
+	id,
+	name: 'Welcome draft',
 	updatedAt: new Date('2026-11-30T00:00:00Z'),
+	workspaceId: WORKSPACE_ID,
+});
+const drafts = [draft(TEMPLATE_ID), draft(UNPUBLISHED_ID)];
+const published = {
+	document: greeting('Hello'),
+	id: '5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d',
+	name: 'Welcome',
+	publishedAt: new Date('2026-11-30T00:00:00Z'),
+	templateId: TEMPLATE_ID,
+	version: 2,
 	workspaceId: WORKSPACE_ID,
 };
 
@@ -44,14 +69,31 @@ mock.module('@templr/database', () => ({ db: {} }));
 const actual = await import('@templr/templates');
 const notFound = () => ({ error: new actual.TemplatesError('not_found', 'Template not found.'), ok: false });
 
-// The templates are read from the database; tests replace the reads with an in-memory template.
+const findDraft = (workspaceId: string, templateId: string) => drafts.find(item => item.workspaceId === workspaceId && item.id === templateId);
+const findPublished = (workspaceId: string, templateId: string) => (published.workspaceId === workspaceId && published.templateId === templateId ? published : undefined);
+const pageOf = <T>(items: readonly T[]) => ({ data: { items, nextCursor: null, total: items.length }, ok: true });
+
+// The templates and their versions are read from the database; tests replace the reads with in-memory data.
 mock.module('@templr/templates', () => ({
 	...actual,
-	readTemplate: (workspaceId: string, templateId: string) => Promise.resolve(workspaceId === WORKSPACE_ID && templateId === TEMPLATE_ID ? { data: template, ok: true } : notFound()),
-	readTemplates: (workspaceId: string) =>
-		Promise.resolve({ data: { items: workspaceId === WORKSPACE_ID ? [template] : [], nextCursor: null, total: workspaceId === WORKSPACE_ID ? 1 : 0 }, ok: true }),
-	renderStoredTemplate: async (workspaceId: string, templateId: string, values?: Record<string, string>) =>
-		workspaceId === WORKSPACE_ID && templateId === TEMPLATE_ID ? await actual.renderTemplate({ document: template.document, values }) : notFound(),
+	readPublishedTemplates: (workspaceId: string) => Promise.resolve(pageOf(workspaceId === WORKSPACE_ID ? [published] : [])),
+	readPublishedVersion: (workspaceId: string, templateId: string) => {
+		const found = findPublished(workspaceId, templateId);
+		return Promise.resolve(found === undefined ? notFound() : { data: found, ok: true });
+	},
+	readTemplate: (workspaceId: string, templateId: string) => {
+		const found = findDraft(workspaceId, templateId);
+		return Promise.resolve(found === undefined ? notFound() : { data: found, ok: true });
+	},
+	readTemplates: (workspaceId: string) => Promise.resolve(pageOf(drafts.filter(item => item.workspaceId === workspaceId))),
+	renderDraftTemplate: async (workspaceId: string, templateId: string, values?: Record<string, string>) => {
+		const found = findDraft(workspaceId, templateId);
+		return found === undefined ? notFound() : await actual.renderTemplate({ document: found.document, values });
+	},
+	renderPublishedTemplate: async (workspaceId: string, templateId: string, values?: Record<string, string>) => {
+		const found = findPublished(workspaceId, templateId);
+		return found === undefined ? notFound() : await actual.renderTemplate({ document: found.document, values });
+	},
 }));
 
 const list = await import('./route');
@@ -64,9 +106,9 @@ const templateContext = (id: string): RouteContext<'/api/v1/templates/[id]'> => 
 const renderContext = (id: string): RouteContext<'/api/v1/templates/[id]/render'> => ({ params: Promise.resolve({ id }) });
 
 const listTemplates = (key?: string, search = '') => list.GET(new Request(`http://localhost/api/v1/templates${search}`, { headers: headers(key) }));
-const getTemplate = (key?: string, id = TEMPLATE_ID) => get.GET(new Request(`http://localhost/api/v1/templates/${id}`, { headers: headers(key) }), templateContext(id));
-const renderTemplate = (key?: string, body?: string, id = TEMPLATE_ID) =>
-	render.POST(new Request(`http://localhost/api/v1/templates/${id}/render`, { body, headers: headers(key), method: 'POST' }), renderContext(id));
+const getTemplate = (key?: string, id = TEMPLATE_ID, search = '') => get.GET(new Request(`http://localhost/api/v1/templates/${id}${search}`, { headers: headers(key) }), templateContext(id));
+const renderTemplate = (key?: string, body?: string, id = TEMPLATE_ID, search = '') =>
+	render.POST(new Request(`http://localhost/api/v1/templates/${id}/render${search}`, { body, headers: headers(key), method: 'POST' }), renderContext(id));
 
 describe('authentication', () => {
 	test('every endpoint rejects requests without an api key with 401', async () => {
@@ -101,55 +143,83 @@ describe('rate limits', () => {
 });
 
 describe('GET /api/v1/templates', () => {
-	test('lists the templates of the key workspace', async () => {
+	test('lists only published templates with their latest version by default', async () => {
 		const response = await listTemplates('read-key');
 		expect(response.status).toBe(200);
 		const body = await response.json();
 		expect(body.total).toBe(1);
-		expect(body.items[0].id).toBe(TEMPLATE_ID);
+		expect(body.items[0].templateId).toBe(TEMPLATE_ID);
+		expect(body.items[0].version).toBe(2);
 	});
 
-	test('rejects an invalid limit with 400', async () => {
+	test('lists every draft with draft=true', async () => {
+		const body = await (await listTemplates('read-key', '?draft=true')).json();
+		expect(body.total).toBe(2);
+		expect(body.items.map((item: { id: string }) => item.id)).toEqual([TEMPLATE_ID, UNPUBLISHED_ID]);
+	});
+
+	test('lists nothing for another workspace', async () => {
+		expect((await (await listTemplates('other-workspace-key')).json()).total).toBe(0);
+	});
+
+	test('rejects an invalid limit, cursor or draft flag with 400', async () => {
 		const response = await listTemplates('read-key', '?limit=0');
 		expect(response.status).toBe(400);
 		expect((await response.json()).error.code).toBe('invalid_input');
-	});
-
-	test('rejects a malformed cursor with 400', async () => {
 		expect((await listTemplates('read-key', '?cursor=nope')).status).toBe(400);
+		expect((await listTemplates('read-key', '?draft=maybe')).status).toBe(400);
 	});
 });
 
 describe('GET /api/v1/templates/:id', () => {
-	test('returns a template of the key workspace', async () => {
+	test('returns the latest published version by default', async () => {
 		const response = await getTemplate('read-key');
 		expect(response.status).toBe(200);
-		expect((await response.json()).document.type).toBe('doc');
+		const body = await response.json();
+		expect(body.version).toBe(2);
+		expect(body.document).toEqual(greeting('Hello'));
+	});
+
+	test('returns the draft with draft=true', async () => {
+		const body = await (await getTemplate('read-key', TEMPLATE_ID, '?draft=true')).json();
+		expect(body.document).toEqual(greeting('Hi'));
+	});
+
+	test('returns 404 for a template that was never published, unless draft=true', async () => {
+		expect((await getTemplate('read-key', UNPUBLISHED_ID)).status).toBe(404);
+		expect((await getTemplate('read-key', UNPUBLISHED_ID, '?draft=true')).status).toBe(200);
 	});
 
 	test('returns 404 for a template of another workspace', async () => {
 		const response = await getTemplate('other-workspace-key');
 		expect(response.status).toBe(404);
 		expect((await response.json()).error.code).toBe('not_found');
-	});
-
-	test('returns 404 for a missing template', async () => {
-		expect((await getTemplate('read-key', OTHER_WORKSPACE_ID)).status).toBe(404);
+		expect((await getTemplate('other-workspace-key', TEMPLATE_ID, '?draft=true')).status).toBe(404);
 	});
 });
 
 describe('POST /api/v1/templates/:id/render', () => {
-	test('renders html and text with the given values', async () => {
+	test('renders the latest published version with the given values', async () => {
 		const response = await renderTemplate('read-key', JSON.stringify({ values: { name: 'Jane' } }));
 		expect(response.status).toBe(200);
 		const body = await response.json();
 		expect(body.html).toStartWith('<!DOCTYPE html');
-		expect(body.text).toContain('Jane');
+		expect(body.text).toContain('Hello Jane');
+		expect(body.text).not.toContain('Hi Jane');
+	});
+
+	test('renders the draft with draft=true', async () => {
+		const body = await (await renderTemplate('read-key', JSON.stringify({ values: { name: 'Jane' } }), TEMPLATE_ID, '?draft=true')).json();
+		expect(body.text).toContain('Hi Jane');
 	});
 
 	test('uses the fallback without a body', async () => {
 		const response = await renderTemplate('read-key');
-		expect((await response.json()).text).toContain('friend');
+		expect((await response.json()).text).toContain('Hello friend');
+	});
+
+	test('returns 404 for a template that was never published', async () => {
+		expect((await renderTemplate('read-key', '{}', UNPUBLISHED_ID)).status).toBe(404);
 	});
 
 	test('rejects invalid values and invalid json with 400', async () => {

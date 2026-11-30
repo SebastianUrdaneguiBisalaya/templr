@@ -47,6 +47,16 @@ export {
 export { type TemplateDocument, type TemplateNode, templateDocumentSchema, templateMarkSchema, templateNodeSchema } from './render/document';
 export { createTemplateExtensions, createVariableNode, ImageNode } from './render/extensions';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
-export { renderStoredTemplate, renderWorkspaceTemplate } from './render/stored';
+export { renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate } from './render/stored';
 export { parseTemplateValues, type TemplateValues, templateValuesSchema } from './render/values';
 export type { TemplatesFailure, TemplatesResult, TemplatesSuccess } from './types';
+export {
+	nextVersionNumber,
+	type TemplateVersion,
+	type TemplateVersionListQuery,
+	type TemplateVersionSummary,
+	templateVersionListQuerySchema,
+	toTemplateVersion,
+	versionCursorSchema,
+} from './versions/schemas';
+export { listTemplateVersions, publishTemplate, readPublishedTemplates, readPublishedVersion } from './versions/versions';
