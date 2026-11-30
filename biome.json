@@ -28,7 +28,8 @@
       "!**/.agents",
       "!**/.claude",
       "!packages/ui/src/components",
-      "!apps/web/ui.json"
+      "!apps/web/ui.json",
+      "!sdks/python/tests/openapi.json"
     ]
   },
   "formatter": {

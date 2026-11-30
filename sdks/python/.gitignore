@@ -1,0 +1,10 @@
+# Local environment and caches (everything stays inside sdks/python)
+.venv/
+.uv-cache/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+
+# Build output
+dist/
