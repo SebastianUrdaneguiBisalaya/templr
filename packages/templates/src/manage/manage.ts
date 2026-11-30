@@ -1,0 +1,184 @@
+/**
+ * Create, read, list, update and delete templates. Every operation checks
+ * the caller's workspace access first, then filters every query by
+ * `workspaceId`; templates of other workspaces are reported as `not_found`.
+ *
+ * @module
+ */
+
+import { requireWorkspaceAccess, type WorkspaceAccess } from '@templr/auth';
+import { db } from '@templr/database';
+import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, toPage } from '@templr/database/pagination';
+import { templates } from '@templr/database/schema';
+import { and, count, desc, eq } from 'drizzle-orm';
+import { attempt, failure, success, TemplatesError } from '../errors';
+import type { TemplatesResult } from '../types';
+import { fromAuthError, TEMPLATE_PERMISSIONS, type TemplateOperation } from './permissions';
+import { type CreateTemplateInput, parseCreateInput, parseTemplateId, parseUpdateInput, type Template, type TemplateRow, type TemplateSummary, toTemplate, type UpdateTemplateInput } from './schemas';
+
+const summaryColumns = {
+	createdAt: templates.createdAt,
+	id: templates.id,
+	name: templates.name,
+	updatedAt: templates.updatedAt,
+	workspaceId: templates.workspaceId,
+};
+
+const notFound = () => failure(new TemplatesError('not_found', 'Template not found.'));
+
+async function authorize(userId: string, workspaceId: string, operation: TemplateOperation): Promise<TemplatesResult<WorkspaceAccess>> {
+	const access = await requireWorkspaceAccess(userId, workspaceId, TEMPLATE_PERMISSIONS[operation]);
+	return access.ok ? success(access.data) : failure(fromAuthError(access.error));
+}
+
+function fromRows(rows: TemplatesResult<readonly TemplateRow[]>): TemplatesResult<Template> {
+	if (!rows.ok) return rows;
+	const row = rows.data[0];
+	return row === undefined ? notFound() : toTemplate(row);
+}
+
+/**
+ * Creates a template. Requires `template:create` (`viewer` gets `forbidden`).
+ *
+ * @param userId - The session user's id; never from the client.
+ * @param workspaceId - The workspace from the request.
+ * @param input - The name and document of the template.
+ * @returns The new template, an access error, `invalid_input` or `invalid_document`.
+ *
+ * @example
+ * ```ts
+ * const result = await createTemplate(session.data.user.id, params.workspaceId, { document, name: 'Welcome' });
+ * if (!result.ok) return toResponse(result.error);
+ * ```
+ */
+export async function createTemplate(userId: string, workspaceId: string, input: CreateTemplateInput): Promise<TemplatesResult<Template>> {
+	const access = await authorize(userId, workspaceId, 'create');
+	if (!access.ok) return access;
+
+	const parsed = parseCreateInput(input);
+	if (!parsed.ok) return parsed;
+
+	const rows = await attempt('Could not create the template.', () =>
+		db
+			.insert(templates)
+			.values({ ...parsed.data, workspaceId: access.data.workspaceId })
+			.returning()
+	);
+	return fromRows(rows);
+}
+
+/**
+ * Reads a template with its document. Requires `template:read`.
+ *
+ * @param userId - The session user's id; never from the client.
+ * @param workspaceId - The workspace from the request.
+ * @param templateId - The template from the request.
+ * @returns The template, or `not_found` when it does not exist or belongs to another workspace.
+ */
+export async function getTemplate(userId: string, workspaceId: string, templateId: string): Promise<TemplatesResult<Template>> {
+	const access = await authorize(userId, workspaceId, 'get');
+	if (!access.ok) return access;
+
+	const id = parseTemplateId(templateId);
+	if (!id.ok) return id;
+
+	const rows = await attempt('Could not read the template.', () =>
+		db
+			.select()
+			.from(templates)
+			.where(and(eq(templates.workspaceId, access.data.workspaceId), eq(templates.id, id.data)))
+			.limit(1)
+	);
+	return fromRows(rows);
+}
+
+/**
+ * Lists the templates of a workspace without their documents, most recently
+ * updated first. Requires `template:read`.
+ *
+ * @param userId - The session user's id; never from the client.
+ * @param workspaceId - The workspace from the request.
+ * @param query - The parsed `cursor` and `limit` (`pageQuerySchema`).
+ */
+export async function listTemplates(userId: string, workspaceId: string, query: PageQuery): Promise<TemplatesResult<Page<TemplateSummary>>> {
+	const access = await authorize(userId, workspaceId, 'list');
+	if (!access.ok) return access;
+
+	const filters = eq(templates.workspaceId, access.data.workspaceId);
+	const result = await attempt('Could not list the templates.', () =>
+		Promise.all([
+			db
+				.select({ ...summaryColumns, cursorAt: cursorTimestamp(templates.updatedAt) })
+				.from(templates)
+				.where(and(filters, query.cursor ? afterCursor(templates.updatedAt, templates.id, query.cursor) : undefined))
+				.orderBy(desc(templates.updatedAt), desc(templates.id))
+				.limit(query.limit + 1),
+			db.select({ total: count() }).from(templates).where(filters),
+		])
+	);
+	if (!result.ok) return result;
+
+	const [rows, counted] = result.data;
+	return success(toPage(rows, query.limit, countOf(counted)));
+}
+
+/**
+ * Updates the name, the document or both. Requires `template:update`
+ * (`viewer` gets `forbidden`).
+ *
+ * @param userId - The session user's id; never from the client.
+ * @param workspaceId - The workspace from the request.
+ * @param templateId - The template from the request.
+ * @param input - The fields to change; at least one.
+ * @returns The updated template, an access error, `not_found`, `invalid_input` or `invalid_document`.
+ */
+export async function updateTemplate(userId: string, workspaceId: string, templateId: string, input: UpdateTemplateInput): Promise<TemplatesResult<Template>> {
+	const access = await authorize(userId, workspaceId, 'update');
+	if (!access.ok) return access;
+
+	const id = parseTemplateId(templateId);
+	if (!id.ok) return id;
+
+	const parsed = parseUpdateInput(input);
+	if (!parsed.ok) return parsed;
+
+	const rows = await attempt('Could not update the template.', () =>
+		db
+			.update(templates)
+			.set(parsed.data)
+			.where(and(eq(templates.workspaceId, access.data.workspaceId), eq(templates.id, id.data)))
+			.returning()
+	);
+	return fromRows(rows);
+}
+
+/** The id of a deleted template. */
+export interface DeletedTemplate {
+	readonly id: string;
+}
+
+/**
+ * Deletes a template. Requires `template:delete` (`viewer` gets `forbidden`).
+ *
+ * @param userId - The session user's id; never from the client.
+ * @param workspaceId - The workspace from the request.
+ * @param templateId - The template from the request.
+ * @returns The deleted id, an access error or `not_found`.
+ */
+export async function deleteTemplate(userId: string, workspaceId: string, templateId: string): Promise<TemplatesResult<DeletedTemplate>> {
+	const access = await authorize(userId, workspaceId, 'delete');
+	if (!access.ok) return access;
+
+	const id = parseTemplateId(templateId);
+	if (!id.ok) return id;
+
+	const rows = await attempt('Could not delete the template.', () =>
+		db
+			.delete(templates)
+			.where(and(eq(templates.workspaceId, access.data.workspaceId), eq(templates.id, id.data)))
+			.returning({ id: templates.id })
+	);
+	if (!rows.ok) return rows;
+	const row = rows.data[0];
+	return row === undefined ? notFound() : success(row);
+}

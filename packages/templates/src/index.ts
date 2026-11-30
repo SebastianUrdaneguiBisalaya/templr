@@ -2,11 +2,15 @@
  * `@templr/templates`: the email templates domain of Templr. Template
  * documents are the TipTap JSON produced by `@react-email/editor`, rendered to
  * email HTML and plain text on the server, without a browser. Every error is
- * returned as a {@link TemplatesResult}; nothing is thrown.
+ * returned as a {@link TemplatesResult}; nothing is thrown. Templates are
+ * stored per workspace; every operation checks the caller's workspace access.
  *
  * @example
  * ```ts
- * import { renderTemplate } from '@templr/templates';
+ * const created = await createTemplate(session.data.user.id, params.workspaceId, { document, name: 'Welcome' });
+ * if (!created.ok) return toResponse(created.error); // 404 / 403 / 400
+ *
+ * import { createTemplate, renderTemplate } from '@templr/templates';
  *
  * const result = await renderTemplate({ document, values: { name: 'Jane' } });
  * if (!result.ok) return console.error(result.error.code, result.error.issues);
@@ -17,6 +21,26 @@
  */
 
 export { TemplatesError, type TemplatesErrorCode, type TemplatesErrorOptions } from './errors';
+export {
+	createTemplate,
+	type DeletedTemplate,
+	deleteTemplate,
+	getTemplate,
+	listTemplates,
+	updateTemplate,
+} from './manage/manage';
+export { fromAuthError, TEMPLATE_PERMISSIONS, type TemplateOperation } from './manage/permissions';
+export {
+	type CreateTemplateInput,
+	createTemplateInputSchema,
+	MAX_TEMPLATE_NAME_LENGTH,
+	type Template,
+	type TemplateSummary,
+	templateIdSchema,
+	templateNameSchema,
+	type UpdateTemplateInput,
+	updateTemplateInputSchema,
+} from './manage/schemas';
 export { type TemplateDocument, type TemplateNode, templateDocumentSchema, templateMarkSchema, templateNodeSchema } from './render/document';
 export { createTemplateExtensions, createVariableNode, ImageNode, type TemplateValues } from './render/extensions';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';

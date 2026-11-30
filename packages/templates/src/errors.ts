@@ -5,7 +5,7 @@
  */
 
 import type { z } from 'zod';
-import type { TemplatesFailure, TemplatesSuccess } from './types';
+import type { TemplatesFailure, TemplatesResult, TemplatesSuccess } from './types';
 
 /** A single issue reported by Zod. */
 type ZodIssue = z.ZodError['issues'][number];
@@ -13,10 +13,14 @@ type ZodIssue = z.ZodError['issues'][number];
 /**
  * Machine-readable error categories:
  *
- * - `invalid_document`: the template document is malformed or does not match the editor schema.
+ * - `invalid_document`: the template document is malformed or does not match the editor schema (400).
+ * - `invalid_input`: any other input is invalid, e.g. an empty name (400).
+ * - `not_found`: the template or workspace does not exist, or the caller cannot access it (404).
+ * - `forbidden`: the caller is a member but their role lacks the permission (403).
  * - `render_failed`: the document is valid but could not be rendered to email HTML.
+ * - `database_error`: the database query failed.
  */
-export type TemplatesErrorCode = 'invalid_document' | 'render_failed';
+export type TemplatesErrorCode = 'invalid_document' | 'invalid_input' | 'not_found' | 'forbidden' | 'render_failed' | 'database_error';
 
 /** Optional details attached to a {@link TemplatesError}. */
 export interface TemplatesErrorOptions {
@@ -72,6 +76,20 @@ export function success<T>(data: T): TemplatesSuccess<T> {
  */
 export function failure(error: TemplatesError): TemplatesFailure {
 	return { error, ok: false };
+}
+
+/**
+ * Runs a database call, returning any thrown exception as a `database_error`.
+ *
+ * @param message - The error message when the call throws.
+ * @param operation - The database call.
+ */
+export async function attempt<T>(message: string, operation: () => Promise<T>): Promise<TemplatesResult<T>> {
+	try {
+		return success(await operation());
+	} catch (thrown) {
+		return failure(new TemplatesError('database_error', message, { cause: thrown instanceof Error ? thrown : new Error(message, { cause: thrown }) }));
+	}
 }
 
 /**

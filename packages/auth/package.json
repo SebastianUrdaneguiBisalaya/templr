@@ -9,7 +9,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./client": "./src/authentication/client.ts"
+    "./client": "./src/authentication/client.ts",
+    "./errors": "./src/errors.ts",
+    "./permissions": "./src/authorization/permissions.ts"
   },
   "scripts": {
     "auth:generate": "auth generate --config src/authentication/auth.ts --output ../database/src/schema/auth.ts --yes && bun scripts/normalize-schema.ts ../database/src/schema/auth.ts && biome check --write ../database/src/schema/auth.ts",
