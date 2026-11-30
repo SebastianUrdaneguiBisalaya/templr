@@ -1,0 +1,92 @@
+/** Sample API responses, in the JSON shape the API sends; validated against the OpenAPI document. */
+
+import type { JsonValue } from '../src/schemas.js';
+
+export const TEMPLATE_ID = '2b0f3a0e-6a1c-4d43-9a57-1f1f6b7d5e01';
+export const VERSION_ID = '6d7c8b9a-0e1f-4a2b-8c3d-4e5f6a7b8c9d';
+export const WORKSPACE_ID = '9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d';
+export const ASSET_ID = '0c1d2e3f-4a5b-4c6d-8e7f-8a9b0c1d2e3f';
+
+export const DOCUMENT = {
+	content: [
+		{
+			attrs: { align: 'left', spacing: null },
+			content: [
+				{ text: 'Hello ', type: 'text' },
+				{ attrs: { fallback: 'there', key: 'name' }, type: 'placeholder' },
+				{ marks: [{ type: 'bold' }], text: '!', type: 'text' },
+			],
+			type: 'paragraph',
+		},
+	],
+	type: 'doc',
+} satisfies JsonValue;
+
+export const TEMPLATE_SUMMARY = {
+	createdAt: '2026-11-01T10:00:00.000Z',
+	id: TEMPLATE_ID,
+	name: 'Welcome',
+	updatedAt: '2026-11-02T12:30:00.000Z',
+	workspaceId: WORKSPACE_ID,
+} satisfies JsonValue;
+
+export const TEMPLATE = { ...TEMPLATE_SUMMARY, document: DOCUMENT } satisfies JsonValue;
+
+export const TEMPLATE_VERSION_SUMMARY = {
+	id: VERSION_ID,
+	name: 'Welcome',
+	publishedAt: '2026-11-03T08:15:00.000Z',
+	templateId: TEMPLATE_ID,
+	version: 3,
+	workspaceId: WORKSPACE_ID,
+} satisfies JsonValue;
+
+export const TEMPLATE_VERSION = { ...TEMPLATE_VERSION_SUMMARY, document: DOCUMENT } satisfies JsonValue;
+
+export const TEMPLATE_VERSION_SUMMARY_PAGE = { items: [TEMPLATE_VERSION_SUMMARY], nextCursor: 'cursor-2', total: 21 } satisfies JsonValue;
+
+export const TEMPLATE_SUMMARY_PAGE = { items: [TEMPLATE_SUMMARY], nextCursor: null, total: 1 } satisfies JsonValue;
+
+export const RENDERED_TEMPLATE = { html: '<!DOCTYPE html><html><body>Hello Ada!</body></html>', text: 'Hello Ada!' } satisfies JsonValue;
+
+export const ASSET = {
+	contentType: 'image/png',
+	createdAt: '2026-11-04T09:00:00.000Z',
+	id: ASSET_ID,
+	sizeBytes: 2048,
+	url: 'https://cdn.example.com/assets/logo.png',
+	workspaceId: WORKSPACE_ID,
+} satisfies JsonValue;
+
+export const ASSET_PAGE = { items: [ASSET], nextCursor: null, total: 1 } satisfies JsonValue;
+
+export const ASSET_UPLOAD = {
+	assetId: ASSET_ID,
+	expiresAt: '2026-11-04T09:10:00.000Z',
+	upload: { fields: { key: 'assets/logo.png', policy: 'abc' }, url: 'https://bucket.example.com/' },
+	url: 'https://cdn.example.com/assets/logo.png',
+} satisfies JsonValue;
+
+export const DELETED = { id: ASSET_ID } satisfies JsonValue;
+
+/** An error response body. */
+export function errorBody(code: string, message: string, issues: readonly string[] = []): JsonValue {
+	return { error: { code, issues, message } };
+}
+
+/** One sample per component schema of the OpenAPI document, by component name. */
+export const SAMPLES: Readonly<Record<string, JsonValue>> = {
+	Asset: ASSET,
+	AssetPage: ASSET_PAGE,
+	AssetUpload: ASSET_UPLOAD,
+	Deleted: DELETED,
+	Error: errorBody('validation_error', 'Invalid body.', ['values.name: expected string']),
+	RenderedTemplate: RENDERED_TEMPLATE,
+	Template: TEMPLATE,
+	TemplateDocument: DOCUMENT,
+	TemplateSummary: TEMPLATE_SUMMARY,
+	TemplateSummaryPage: TEMPLATE_SUMMARY_PAGE,
+	TemplateVersion: TEMPLATE_VERSION,
+	TemplateVersionSummary: TEMPLATE_VERSION_SUMMARY,
+	TemplateVersionSummaryPage: TEMPLATE_VERSION_SUMMARY_PAGE,
+};
