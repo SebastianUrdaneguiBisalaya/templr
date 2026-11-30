@@ -1,0 +1,93 @@
+"""Sample API responses, in the JSON shape the API sends; validated against the OpenAPI document."""
+
+from pydantic import JsonValue
+
+TEMPLATE_ID = "2b0f3a0e-6a1c-4d43-9a57-1f1f6b7d5e01"
+VERSION_ID = "6d7c8b9a-0e1f-4a2b-8c3d-4e5f6a7b8c9d"
+WORKSPACE_ID = "9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d"
+ASSET_ID = "0c1d2e3f-4a5b-4c6d-8e7f-8a9b0c1d2e3f"
+
+DOCUMENT: JsonValue = {
+    "type": "doc",
+    "content": [
+        {
+            "type": "paragraph",
+            "attrs": {"align": "left", "spacing": None},
+            "content": [
+                {"type": "text", "text": "Hello "},
+                {"type": "placeholder", "attrs": {"key": "name", "fallback": "there"}},
+                {"type": "text", "text": "!", "marks": [{"type": "bold"}]},
+            ],
+        }
+    ],
+}
+
+TEMPLATE_SUMMARY: dict[str, JsonValue] = {
+    "id": TEMPLATE_ID,
+    "workspaceId": WORKSPACE_ID,
+    "name": "Welcome",
+    "createdAt": "2026-11-01T10:00:00.000Z",
+    "updatedAt": "2026-11-02T12:30:00.000Z",
+}
+
+TEMPLATE: JsonValue = {**TEMPLATE_SUMMARY, "document": DOCUMENT}
+
+TEMPLATE_VERSION_SUMMARY: dict[str, JsonValue] = {
+    "id": VERSION_ID,
+    "templateId": TEMPLATE_ID,
+    "workspaceId": WORKSPACE_ID,
+    "name": "Welcome",
+    "version": 3,
+    "publishedAt": "2026-11-03T08:15:00.000Z",
+}
+
+TEMPLATE_VERSION: JsonValue = {**TEMPLATE_VERSION_SUMMARY, "document": DOCUMENT}
+
+TEMPLATE_VERSION_SUMMARY_PAGE: JsonValue = {"items": [TEMPLATE_VERSION_SUMMARY], "nextCursor": "cursor-2", "total": 21}
+
+TEMPLATE_SUMMARY_PAGE: JsonValue = {"items": [TEMPLATE_SUMMARY], "nextCursor": None, "total": 1}
+
+RENDERED_TEMPLATE: JsonValue = {"html": "<!DOCTYPE html><html><body>Hello Ada!</body></html>", "text": "Hello Ada!"}
+
+ASSET: JsonValue = {
+    "id": ASSET_ID,
+    "workspaceId": WORKSPACE_ID,
+    "contentType": "image/png",
+    "sizeBytes": 2048,
+    "url": "https://cdn.example.com/assets/logo.png",
+    "createdAt": "2026-11-04T09:00:00.000Z",
+}
+
+ASSET_PAGE: JsonValue = {"items": [ASSET], "nextCursor": None, "total": 1}
+
+ASSET_UPLOAD: JsonValue = {
+    "assetId": ASSET_ID,
+    "expiresAt": "2026-11-04T09:10:00.000Z",
+    "upload": {"url": "https://bucket.example.com/", "fields": {"key": "assets/logo.png", "policy": "abc"}},
+    "url": "https://cdn.example.com/assets/logo.png",
+}
+
+DELETED: JsonValue = {"id": ASSET_ID}
+
+
+def error_body(code: str, message: str, issues: list[str] | None = None) -> JsonValue:
+    """An error response body."""
+    return {"error": {"code": code, "message": message, "issues": list(issues or [])}}
+
+
+SAMPLES: dict[str, JsonValue] = {
+    "Asset": ASSET,
+    "AssetPage": ASSET_PAGE,
+    "AssetUpload": ASSET_UPLOAD,
+    "Deleted": DELETED,
+    "Error": error_body("validation_error", "Invalid body.", ["values.name: expected string"]),
+    "RenderedTemplate": RENDERED_TEMPLATE,
+    "Template": TEMPLATE,
+    "TemplateDocument": DOCUMENT,
+    "TemplateSummary": TEMPLATE_SUMMARY,
+    "TemplateSummaryPage": TEMPLATE_SUMMARY_PAGE,
+    "TemplateVersion": TEMPLATE_VERSION,
+    "TemplateVersionSummary": TEMPLATE_VERSION_SUMMARY,
+    "TemplateVersionSummaryPage": TEMPLATE_VERSION_SUMMARY_PAGE,
+}
+"""One sample per component schema of the OpenAPI document, by component name."""
