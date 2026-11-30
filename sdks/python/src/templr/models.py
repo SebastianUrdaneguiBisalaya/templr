@@ -1,0 +1,177 @@
+"""Typed models of the Templr REST API v1 responses.
+
+Fields use ``snake_case`` in Python and are read from the ``camelCase`` JSON of
+the API. Unknown fields are ignored, so newer servers that add fields keep
+working with this SDK. Models are immutable.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Generic, Literal, TypeVar
+
+from pydantic import BaseModel, ConfigDict, JsonValue
+from pydantic.alias_generators import to_camel
+
+ImageContentType = Literal["image/gif", "image/jpeg", "image/png", "image/webp"]
+"""The image types the API accepts for uploads."""
+
+ItemT = TypeVar("ItemT", bound=BaseModel)
+
+
+class TemplrModel(BaseModel):
+    """Base class of every API model."""
+
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        validate_by_alias=True,
+        validate_by_name=True,
+        frozen=True,
+        extra="ignore",
+    )
+
+
+class Page(TemplrModel, Generic[ItemT]):
+    """A page of a list.
+
+    Attributes:
+        items: The items of this page.
+        next_cursor: Pass it as ``cursor`` to get the next page; ``None`` on the last page.
+        total: How many items the whole list has.
+    """
+
+    items: list[ItemT]
+    next_cursor: str | None
+    total: int
+
+
+class TemplateMark(TemplrModel):
+    """A mark applied to text in a template document, e.g. bold or a link."""
+
+    type: str
+    attrs: dict[str, JsonValue] | None = None
+
+
+class TemplateNode(TemplrModel):
+    """A node of a template document, e.g. a paragraph, an image or a text run."""
+
+    type: str
+    attrs: dict[str, JsonValue] | None = None
+    content: list[TemplateNode] | None = None
+    marks: list[TemplateMark] | None = None
+    text: str | None = None
+
+
+class TemplateDocument(TemplrModel):
+    """The editable document of a template."""
+
+    type: Literal["doc"]
+    content: list[TemplateNode]
+
+
+class TemplateSummary(TemplrModel):
+    """A template without its document (the draft editors work on)."""
+
+    id: str
+    workspace_id: str
+    name: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class Template(TemplateSummary):
+    """A template with its draft document."""
+
+    document: TemplateDocument
+
+
+class TemplateVersionSummary(TemplrModel):
+    """A published version of a template, without its document."""
+
+    id: str
+    template_id: str
+    workspace_id: str
+    name: str
+    version: int
+    published_at: datetime
+
+
+class TemplateVersion(TemplateVersionSummary):
+    """A published version of a template, with its document."""
+
+    document: TemplateDocument
+
+
+class RenderedTemplate(TemplrModel):
+    """A rendered email.
+
+    Attributes:
+        html: The email HTML.
+        text: The plain text version of the email.
+    """
+
+    html: str
+    text: str
+
+
+class Asset(TemplrModel):
+    """An uploaded image with its public URL."""
+
+    id: str
+    workspace_id: str
+    content_type: str
+    size_bytes: int
+    url: str
+    created_at: datetime
+
+
+class PresignedUpload(TemplrModel):
+    """Where and how to upload the file of a pending image upload.
+
+    Send every entry of ``fields``, then the file as the last field, as
+    ``multipart/form-data`` to ``url``.
+    """
+
+    url: str
+    fields: dict[str, str]
+
+
+class AssetUpload(TemplrModel):
+    """A pending image upload.
+
+    Attributes:
+        asset_id: The id of the image; confirm the upload with it.
+        expires_at: Upload the file before this moment.
+        upload: Where and how to upload the file.
+        url: The public URL the image will have once confirmed.
+    """
+
+    asset_id: str
+    expires_at: datetime
+    upload: PresignedUpload
+    url: str
+
+
+class Deleted(TemplrModel):
+    """The id of a deleted resource."""
+
+    id: str
+
+
+__all__ = [
+    "Asset",
+    "AssetUpload",
+    "Deleted",
+    "ImageContentType",
+    "Page",
+    "PresignedUpload",
+    "RenderedTemplate",
+    "Template",
+    "TemplateDocument",
+    "TemplateMark",
+    "TemplateNode",
+    "TemplateSummary",
+    "TemplateVersion",
+    "TemplateVersionSummary",
+    "TemplrModel",
+]
