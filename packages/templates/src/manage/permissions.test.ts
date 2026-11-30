@@ -3,7 +3,7 @@ import { AuthError } from '@templr/auth/errors';
 import { can, type WorkspaceRole } from '@templr/auth/permissions';
 import { fromAuthError, TEMPLATE_PERMISSIONS, type TemplateOperation } from './permissions';
 
-const OPERATIONS: readonly TemplateOperation[] = ['create', 'delete', 'get', 'list', 'update'];
+const OPERATIONS: readonly TemplateOperation[] = ['create', 'delete', 'get', 'list', 'listVersions', 'publish', 'update'];
 const WRITERS: readonly WorkspaceRole[] = ['owner', 'admin', 'editor'];
 
 describe('TEMPLATE_PERMISSIONS', () => {
@@ -11,9 +11,11 @@ describe('TEMPLATE_PERMISSIONS', () => {
 		for (const operation of OPERATIONS) expect(can([role], TEMPLATE_PERMISSIONS[operation])).toBeTrue();
 	});
 
-	test('viewer may only get and list', () => {
+	test('viewer may only get, list and list versions', () => {
 		expect(can(['viewer'], TEMPLATE_PERMISSIONS.get)).toBeTrue();
 		expect(can(['viewer'], TEMPLATE_PERMISSIONS.list)).toBeTrue();
+		expect(can(['viewer'], TEMPLATE_PERMISSIONS.listVersions)).toBeTrue();
+		expect(can(['viewer'], TEMPLATE_PERMISSIONS.publish)).toBeFalse();
 		expect(can(['viewer'], TEMPLATE_PERMISSIONS.create)).toBeFalse();
 		expect(can(['viewer'], TEMPLATE_PERMISSIONS.update)).toBeFalse();
 		expect(can(['viewer'], TEMPLATE_PERMISSIONS.delete)).toBeFalse();

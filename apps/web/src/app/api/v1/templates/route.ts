@@ -1,19 +1,24 @@
 import { requireApiKey } from '@templr/auth';
-import { readTemplates, templateListQuerySchema } from '@templr/templates';
+import { readPublishedTemplates, readTemplates, templateListQuerySchema } from '@templr/templates';
+import { draftQuerySchema, searchParamsOf } from '@/lib/api/draft';
 import { errorResponse, invalidInputResponse } from '@/lib/api/responses';
 
+const listQuerySchema = templateListQuerySchema.extend(draftQuerySchema.shape);
+
 /**
- * `GET /api/v1/templates?cursor&limit`: lists the templates of the API key's
- * workspace, most recently updated first, without their documents. Requires
- * a `read` or `write` key.
+ * `GET /api/v1/templates?cursor&limit&draft`: lists the templates of the API
+ * key's workspace without their documents. By default only published
+ * templates, each with its latest version, most recently published first;
+ * with `draft=true`, every template with its draft, most recently updated
+ * first. Requires a `read` or `write` key.
  */
 export async function GET(request: Request): Promise<Response> {
 	const access = await requireApiKey(request.headers, { template: ['read'] });
 	if (!access.ok) return errorResponse(access.error);
 
-	const query = templateListQuerySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
+	const query = listQuerySchema.safeParse(searchParamsOf(request));
 	if (!query.success) return invalidInputResponse(query.error);
 
-	const page = await readTemplates(access.data.workspaceId, query.data);
+	const page = query.data.draft ? await readTemplates(access.data.workspaceId, query.data) : await readPublishedTemplates(access.data.workspaceId, query.data);
 	return page.ok ? Response.json(page.data) : errorResponse(page.error);
 }

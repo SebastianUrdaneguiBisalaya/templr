@@ -6,14 +6,13 @@
  * @module
  */
 
-import { requireWorkspaceAccess, type WorkspaceAccess } from '@templr/auth';
 import { db } from '@templr/database';
 import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, pageQuerySchema, toPage } from '@templr/database/pagination';
 import { templates } from '@templr/database/schema';
 import { and, count, desc, eq } from 'drizzle-orm';
 import { attempt, failure, success, TemplatesError } from '../errors';
 import type { TemplatesResult } from '../types';
-import { fromAuthError, TEMPLATE_PERMISSIONS, type TemplateOperation } from './permissions';
+import { authorize } from './access';
 import { type CreateTemplateInput, parseCreateInput, parseTemplateId, parseUpdateInput, type Template, type TemplateRow, type TemplateSummary, toTemplate, type UpdateTemplateInput } from './schemas';
 
 const summaryColumns = {
@@ -25,11 +24,6 @@ const summaryColumns = {
 };
 
 const notFound = () => failure(new TemplatesError('not_found', 'Template not found.'));
-
-async function authorize(userId: string, workspaceId: string, operation: TemplateOperation): Promise<TemplatesResult<WorkspaceAccess>> {
-	const access = await requireWorkspaceAccess(userId, workspaceId, TEMPLATE_PERMISSIONS[operation]);
-	return access.ok ? success(access.data) : failure(fromAuthError(access.error));
-}
 
 function fromRows(rows: TemplatesResult<readonly TemplateRow[]>): TemplatesResult<Template> {
 	if (!rows.ok) return rows;

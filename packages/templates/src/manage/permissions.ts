@@ -11,17 +11,20 @@ import type { WorkspacePermission } from '@templr/auth/permissions';
 import { TemplatesError } from '../errors';
 
 /** A template operation. */
-export type TemplateOperation = 'create' | 'delete' | 'get' | 'list' | 'update';
+export type TemplateOperation = 'create' | 'delete' | 'get' | 'list' | 'listVersions' | 'publish' | 'update';
 
 /**
  * The permission each operation requires: `owner`, `admin` and `editor` may
- * do everything; `viewer` may only `get` and `list`.
+ * do everything; `viewer` may only `get`, `list` and `listVersions`.
+ * Publishing requires `update`: whoever can edit a draft can publish it.
  */
 export const TEMPLATE_PERMISSIONS: Readonly<Record<TemplateOperation, WorkspacePermission>> = {
 	create: { template: ['create'] },
 	delete: { template: ['delete'] },
 	get: { template: ['read'] },
 	list: { template: ['read'] },
+	listVersions: { template: ['read'] },
+	publish: { template: ['update'] },
 	update: { template: ['update'] },
 };
 

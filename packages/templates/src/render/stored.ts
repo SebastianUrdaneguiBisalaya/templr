@@ -7,11 +7,13 @@
 import type { z } from 'zod';
 import { getTemplate, readTemplate } from '../manage/manage';
 import type { TemplatesResult } from '../types';
+import { readPublishedVersion } from '../versions/versions';
 import { type RenderedTemplate, renderTemplate } from './render';
 import type { templateValuesSchema } from './values';
 
 /**
- * Renders a stored template of a workspace to email HTML and plain text.
+ * Renders the draft of a stored template of a workspace to email HTML and
+ * plain text, e.g. for previews in the editor.
  * Requires `template:read`, so every role, `viewer` included, may render.
  *
  * @param userId - The session user's id; never from the client.
@@ -34,7 +36,7 @@ export async function renderWorkspaceTemplate(userId: string, workspaceId: strin
 }
 
 /**
- * Renders a stored template like {@link renderWorkspaceTemplate}, without
+ * Renders the draft of a stored template like {@link renderWorkspaceTemplate}, without
  * checking access. Callers must have authorized the workspace already, e.g.
  * with `requireApiKey`, whose `workspaceId` is safe to pass here.
  *
@@ -42,8 +44,25 @@ export async function renderWorkspaceTemplate(userId: string, workspaceId: strin
  * @param templateId - The template from the request.
  * @param values - Values for the template placeholders, by key.
  */
-export async function renderStoredTemplate(workspaceId: string, templateId: string, values?: z.input<typeof templateValuesSchema>): Promise<TemplatesResult<RenderedTemplate>> {
+export async function renderDraftTemplate(workspaceId: string, templateId: string, values?: z.input<typeof templateValuesSchema>): Promise<TemplatesResult<RenderedTemplate>> {
 	const template = await readTemplate(workspaceId, templateId);
 	if (!template.ok) return template;
 	return await renderTemplate({ document: template.data.document, values });
+}
+
+/**
+ * Renders the latest published version of a template, without checking
+ * access. This is what API consumers get, so drafts in progress never reach
+ * them. Callers must have authorized the workspace already, e.g. with
+ * `requireApiKey`.
+ *
+ * @param workspaceId - An authorized workspace id.
+ * @param templateId - The template from the request.
+ * @param values - Values for the template placeholders, by key.
+ * @returns The HTML and text, or `not_found` when the template was never published.
+ */
+export async function renderPublishedTemplate(workspaceId: string, templateId: string, values?: z.input<typeof templateValuesSchema>): Promise<TemplatesResult<RenderedTemplate>> {
+	const version = await readPublishedVersion(workspaceId, templateId);
+	if (!version.ok) return version;
+	return await renderTemplate({ document: version.data.document, values });
 }
