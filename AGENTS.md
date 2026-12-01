@@ -71,7 +71,7 @@ packages/<name>/
 ## Tests
 
 - Use `bun test`.
-- Test `packages/*` and anything relevant to the application; not every file needs tests.
+- Tests only live in `packages/*` and the SDKs; never test the frontend (pages, components, `features/`). Not every file needs tests.
 - Tests are fully local: no network, no third-party APIs.
 
 ## Way of working
