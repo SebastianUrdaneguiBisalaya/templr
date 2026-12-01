@@ -12,7 +12,15 @@
 	--color-foreground: var(--foreground);
 	--font-sans: var(--font-sans);
 	--font-mono: var(--font-geist-mono);
-	--font-heading: var(--font-heading);
+	--font-heading: var(--font-sans);
+	--color-highlight: var(--highlight);
+	--color-highlight-foreground: var(--highlight-foreground);
+	/* Soft, low shadows: surfaces are separated by borders, not depth. */
+	--shadow-xs: 0 1px 1px 0 oklch(0 0 0 / 0.03);
+	--shadow-sm: 0 1px 2px 0 oklch(0 0 0 / 0.04);
+	--shadow-md: 0 2px 6px -1px oklch(0 0 0 / 0.06);
+	--shadow-lg: 0 8px 16px -4px oklch(0 0 0 / 0.08);
+	--shadow-xl: 0 12px 24px -6px oklch(0 0 0 / 0.1);
 	--color-sidebar-ring: var(--sidebar-ring);
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -69,13 +77,16 @@
 	--destructive: oklch(0.577 0.245 27.325);
 	--border: oklch(0.922 0 0);
 	--input: oklch(0.922 0 0);
-	--ring: oklch(0.708 0 0);
+	--ring: var(--highlight);
+	/* The one color accent (shadcn's --accent is the gray hover surface): focus ring, selection, links, active items. */
+	--highlight: oklch(0.56 0.19 258);
+	--highlight-foreground: oklch(0.985 0 0);
 	--chart-1: oklch(0.87 0 0);
 	--chart-2: oklch(0.556 0 0);
 	--chart-3: oklch(0.439 0 0);
 	--chart-4: oklch(0.371 0 0);
 	--chart-5: oklch(0.269 0 0);
-	--radius: 0.625rem;
+	--radius: 0.5rem;
 	--sidebar: oklch(0.985 0 0);
 	--sidebar-foreground: oklch(0.145 0 0);
 	--sidebar-primary: oklch(0.205 0 0);
@@ -83,7 +94,7 @@
 	--sidebar-accent: oklch(0.97 0 0);
 	--sidebar-accent-foreground: oklch(0.205 0 0);
 	--sidebar-border: oklch(0.922 0 0);
-	--sidebar-ring: oklch(0.708 0 0);
+	--sidebar-ring: var(--highlight);
 }
 
 .dark {
@@ -104,7 +115,9 @@
 	--destructive: oklch(0.704 0.191 22.216);
 	--border: oklch(1 0 0 / 10%);
 	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.556 0 0);
+	--ring: var(--highlight);
+	--highlight: oklch(0.65 0.17 258);
+	--highlight-foreground: oklch(0.145 0 0);
 	--chart-1: oklch(0.87 0 0);
 	--chart-2: oklch(0.556 0 0);
 	--chart-3: oklch(0.439 0 0);
@@ -112,12 +125,12 @@
 	--chart-5: oklch(0.269 0 0);
 	--sidebar: oklch(0.205 0 0);
 	--sidebar-foreground: oklch(0.985 0 0);
-	--sidebar-primary: oklch(0.488 0.243 264.376);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
+	--sidebar-primary: oklch(0.922 0 0);
+	--sidebar-primary-foreground: oklch(0.205 0 0);
 	--sidebar-accent: oklch(0.269 0 0);
 	--sidebar-accent-foreground: oklch(0.985 0 0);
 	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.556 0 0);
+	--sidebar-ring: var(--highlight);
 }
 
 @layer base {
@@ -129,6 +142,9 @@
 	}
 	html {
 		@apply font-sans;
+	}
+	::selection {
+		background-color: color-mix(in oklch, var(--highlight) 25%, transparent);
 	}
 	/* Tailwind resets buttons to the default cursor; every enabled button gets the pointer. */
 	button:not(:disabled),
