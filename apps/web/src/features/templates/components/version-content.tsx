@@ -24,7 +24,7 @@ interface VersionContentProps {
 export async function VersionContent({ params }: VersionContentProps) {
 	const { id, version } = await params;
 	const workspace = (await getActiveWorkspace())?.active;
-	// Without workspaces the layout shows an empty state instead of the page.
+	// Without workspaces the page's `WorkspaceGate` shows an empty state instead.
 	if (!workspace) return null;
 
 	const found = await templatesForRequest.getVersion(workspace.id, id, version);

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { ApiKeysContent } from '@/features/api-keys/components/api-keys-content';
+import { WorkspaceGate } from '@/features/dashboard/components/workspace-gate';
 import { getT } from '@/lib/i18n';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,7 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function ApiKeysPage() {
 	return (
 		<Suspense>
-			<ApiKeysContent />
+			<WorkspaceGate>
+				<ApiKeysContent />
+			</WorkspaceGate>
 		</Suspense>
 	);
 }

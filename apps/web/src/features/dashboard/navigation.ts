@@ -18,6 +18,8 @@ export interface NavItem {
 	readonly label: 'apiKeys' | 'assets' | 'dashboard' | 'members' | 'settings' | 'templates';
 	/** Shown only to roles with this permission in the active workspace; everyone otherwise. */
 	readonly permission?: AppPermission;
+	/** Shown to everyone while the user has no workspace, whatever {@link permission} says. */
+	readonly visibleWithoutWorkspace?: boolean;
 }
 
 /** The main navigation, in sidebar order. */
@@ -27,8 +29,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
 	{ href: '/assets', icon: ImageIcon, label: 'assets' },
 	{ href: '/api-keys', icon: KeyRoundIcon, label: 'apiKeys', permission: { action: 'read', resource: 'apiKey' } },
 	{ href: '/members', icon: UsersIcon, label: 'members' },
-	{ href: '/settings', icon: SettingsIcon, label: 'settings', permission: { action: 'update', resource: 'organization' } },
+	{ href: '/settings', icon: SettingsIcon, label: 'settings', permission: { action: 'update', resource: 'organization' }, visibleWithoutWorkspace: true },
 ];
+
+/**
+ * The permission that shows `item`, or none to always show it.
+ *
+ * @param item - A navigation item.
+ * @param hasWorkspace - Whether the user has an active workspace.
+ */
+export function navPermission(item: NavItem, hasWorkspace: boolean): AppPermission | undefined {
+	return !hasWorkspace && item.visibleWithoutWorkspace ? undefined : item.permission;
+}
 
 /**
  * `pathname` without its locale prefix: `/es/templates/1` → `/templates/1`.

@@ -22,7 +22,7 @@ export async function ApiKeysContent() {
 	const t = await getT();
 	const locale = await getLocale();
 	const workspace = (await getActiveWorkspace())?.active;
-	// Without workspaces the layout shows an empty state instead of the page.
+	// Without workspaces the page's `WorkspaceGate` shows an empty state instead.
 	if (!workspace) return null;
 
 	if (!can(workspace.roles, { apiKey: ['read'] })) {

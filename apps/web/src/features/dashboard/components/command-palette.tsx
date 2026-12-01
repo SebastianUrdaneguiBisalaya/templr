@@ -8,17 +8,22 @@ import { SearchIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PermissionGate } from '@/features/permissions/permission-gate';
-import { NAV_ITEMS } from '../navigation';
+import { NAV_ITEMS, navPermission } from '../navigation';
 import { HotkeyHint } from './hotkey-hint';
 
 /** The shortcut that opens the palette. */
 export const COMMAND_PALETTE_HOTKEY = 'mod+k';
 
+interface CommandPaletteProps {
+	/** Whether the user has an active workspace. */
+	readonly hasWorkspace: boolean;
+}
+
 /**
  * The sidebar entry that opens the command palette, and the palette itself:
  * quick navigation to the platform pages. Opens on click or with `⌘K` / `Ctrl+K`.
  */
-export function CommandPalette() {
+export function CommandPalette({ hasWorkspace }: CommandPaletteProps) {
 	const { t } = useTranslation();
 	const router = useRouter();
 	const [open, setOpen] = useState(false);
@@ -51,7 +56,7 @@ export function CommandPalette() {
 						<CommandEmpty>{t('dashboard.commandPalette.empty')}</CommandEmpty>
 						<CommandGroup heading={t('dashboard.commandPalette.navigation')}>
 							{NAV_ITEMS.map(item => (
-								<PermissionGate key={item.href} permission={item.permission}>
+								<PermissionGate key={item.href} permission={navPermission(item, hasWorkspace)}>
 									<CommandItem onSelect={() => go(item.href)} value={t(`dashboard.nav.${item.label}`)}>
 										<item.icon />
 										<span>{t(`dashboard.nav.${item.label}`)}</span>
