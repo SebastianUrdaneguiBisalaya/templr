@@ -26,6 +26,8 @@
         "@templr/logging": "workspace:*",
         "@templr/templates": "workspace:*",
         "@templr/ui": "workspace:*",
+        "@useguardrail/core": "catalog:",
+        "@useguardrail/react": "catalog:",
         "@usehotkeys/core": "catalog:",
         "@usehotkeys/react": "catalog:",
         "better-auth": "catalog:",
@@ -225,6 +227,8 @@
     "@types/pg": "8.23.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@useguardrail/core": "0.1.0",
+    "@useguardrail/react": "0.1.0",
     "@usehotkeys/core": "0.1.0",
     "@usehotkeys/react": "0.1.1",
     "auth": "1.7.27",
@@ -902,6 +906,10 @@
     "@typescript/typescript-win32-x64": ["@typescript/typescript-win32-x64@7.0.2", "", { "os": "win32", "cpu": "x64" }, "sha512-0BQ3HkAHHlKLSp1qRvf3SUhGpGsDuhB/jgFw75guyqbxJqEaS0Cw/VFO8i2nHglJUzQCRtMMR/IBAKE3ETMC4g=="],
 
     "@ungap/structured-clone": ["@ungap/structured-clone@1.4.0", "", {}, "sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ=="],
+
+    "@useguardrail/core": ["@useguardrail/core@0.1.0", "", {}, "sha512-c67y7gcqpt+NvzMVZXvd6g629LL3xFKHhoYFBPi/pJGE+nEwo9/72v1SczJgPKIjohOMxC1lldNZORklPUw1mw=="],
+
+    "@useguardrail/react": ["@useguardrail/react@0.1.0", "", { "peerDependencies": { "@useguardrail/core": "^0.1.0", "react": ">=18.0.0" } }, "sha512-KA6WVJJ4buESuusu8wntjUWlDTRbmn22fe7zrnvdrkfQMIicfZnN2J8VL6x9PbwoH5J/70a6yPNiTvu47RECfw=="],
 
     "@usehotkeys/core": ["@usehotkeys/core@0.1.0", "", {}, "sha512-JY2uU39HKpgBCFCmFm3QYlHtWcqOPcotCByutZgJARy/CX7Y0L3dd5XBkJwWgBzisOT401HHLXd53xMaJisRjA=="],
 
