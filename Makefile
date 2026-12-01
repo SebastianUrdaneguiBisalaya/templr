@@ -17,10 +17,10 @@ test: ## Run all tests (bun test)
 	bun run test
 
 openapi-check: ## Validate the OpenAPI document against the OpenAPI 3.1 specification
-	bun test apps/web/src/lib/api/v1/openapi-spec.test.ts
+	bun test packages/api/src/v1/openapi-spec.test.ts
 
 sdk-python-spec: ## Copy the OpenAPI document into the Python SDK contract tests
-	cd apps/web && bun -e "import { buildOpenApiDocument } from './src/lib/api/v1/openapi'; console.log(JSON.stringify(buildOpenApiDocument(), null, 2))" > ../../sdks/python/tests/openapi.json
+	cd packages/api && bun -e "import { buildOpenApiDocument } from './src/v1/openapi'; console.log(JSON.stringify(buildOpenApiDocument(), null, 2))" > ../../sdks/python/tests/openapi.json
 
 sdk-python-install: ## Create the Python SDK virtual environment (sdks/python/.venv)
 	cd sdks/python && uv sync --locked
@@ -29,7 +29,7 @@ sdk-python-check: ## Lint, type-check and test the Python SDK
 	cd sdks/python && uv run --locked ruff check && uv run --locked ruff format --check && uv run --locked mypy && uv run --locked pytest
 
 sdk-typescript-spec: ## Copy the OpenAPI document into the TypeScript SDK contract tests
-	cd apps/web && bun -e "import { buildOpenApiDocument } from './src/lib/api/v1/openapi'; console.log(JSON.stringify(buildOpenApiDocument(), null, 2))" > ../../sdks/typescript/tests/openapi.json
+	cd packages/api && bun -e "import { buildOpenApiDocument } from './src/v1/openapi'; console.log(JSON.stringify(buildOpenApiDocument(), null, 2))" > ../../sdks/typescript/tests/openapi.json
 
 sdk-typescript-install: ## Install the TypeScript SDK dependencies (sdks/typescript/node_modules)
 	cd sdks/typescript && bun install --frozen-lockfile
@@ -38,7 +38,7 @@ sdk-typescript-check: ## Lint, type-check, test and build the TypeScript SDK
 	cd sdks/typescript && bun run check && bun run build
 
 sdk-go-spec: ## Copy the OpenAPI document into the Go SDK contract tests
-	cd apps/web && bun -e "import { buildOpenApiDocument } from './src/lib/api/v1/openapi'; console.log(JSON.stringify(buildOpenApiDocument(), null, 2))" > ../../sdks/go/testdata/openapi.json
+	cd packages/api && bun -e "import { buildOpenApiDocument } from './src/v1/openapi'; console.log(JSON.stringify(buildOpenApiDocument(), null, 2))" > ../../sdks/go/testdata/openapi.json
 
 sdk-go-check: ## Format-check, vet, lint and test the Go SDK
 	cd sdks/go && test -z "$$(gofmt -l .)" && go vet ./... && go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./... && go test -race ./...
