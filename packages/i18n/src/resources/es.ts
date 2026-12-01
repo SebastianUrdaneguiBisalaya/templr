@@ -130,6 +130,7 @@ export const es: Translation = {
 		loadFailed: 'No pudimos cargar las plantillas. Inténtalo de nuevo.',
 		total_one: '{{count}} plantilla',
 		total_other: '{{count}} plantillas',
+		pagination: 'Páginas de plantillas',
 		firstPage: 'Primera página',
 		nextPage: 'Página siguiente',
 		columns: {

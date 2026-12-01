@@ -128,6 +128,7 @@ export const en = {
 		loadFailed: 'We could not load the templates. Please try again.',
 		total_one: '{{count}} template',
 		total_other: '{{count}} templates',
+		pagination: 'Template pages',
 		firstPage: 'First page',
 		nextPage: 'Next page',
 		columns: {

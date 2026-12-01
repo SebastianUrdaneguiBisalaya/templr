@@ -1,6 +1,6 @@
 import { Badge } from '@templr/ui/components/badge';
-import { Button } from '@templr/ui/components/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@templr/ui/components/empty';
+import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@templr/ui/components/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@templr/ui/components/table';
 import { FileTextIcon, SearchXIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -94,18 +94,22 @@ export async function TemplatesContent({ searchParams }: TemplatesContentProps) 
 					</Table>
 					<div className='flex items-center justify-between gap-4 text-sm text-muted-foreground'>
 						<span>{t('templates.total', { count: page.data.total })}</span>
-						<div className='flex gap-2'>
-							{cursor && (
-								<Button render={<Link href={templatesListPath({ q })} />} size='sm' variant='outline'>
-									{t('templates.firstPage')}
-								</Button>
-							)}
-							{page.data.nextCursor && (
-								<Button render={<Link href={templatesListPath({ cursor: page.data.nextCursor, q })} />} size='sm' variant='outline'>
-									{t('templates.nextPage')}
-								</Button>
-							)}
-						</div>
+						{(cursor || page.data.nextCursor) && (
+							<Pagination aria-label={t('templates.pagination')} className='mx-0 w-auto'>
+								<PaginationContent>
+									{cursor && (
+										<PaginationItem>
+											<PaginationPrevious aria-label={t('templates.firstPage')} href={templatesListPath({ q })} text={t('templates.firstPage')} />
+										</PaginationItem>
+									)}
+									{page.data.nextCursor && (
+										<PaginationItem>
+											<PaginationNext aria-label={t('templates.nextPage')} href={templatesListPath({ cursor: page.data.nextCursor, q })} text={t('templates.nextPage')} />
+										</PaginationItem>
+									)}
+								</PaginationContent>
+							</Pagination>
+						)}
 					</div>
 				</>
 			)}
