@@ -7,6 +7,6 @@
 
 /** The legal pages. */
 export const LEGAL_PATHS = {
-	privacy: '/privacy',
-	terms: '/terms',
+	privacy: '/privacy-policy',
+	terms: '/terms-and-conditions',
 } as const;
