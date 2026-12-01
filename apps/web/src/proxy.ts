@@ -40,6 +40,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-	/** Pages only: skips API routes, Next.js internals and files such as `favicon.ico`. */
-	matcher: ['/((?!api|_next|.*\\..*).*)'],
+	/**
+	 * Pages only: skips API routes (`/api` and `/api/...`, not pages such as
+	 * `/api-keys`), Next.js internals and files such as `favicon.ico`.
+	 */
+	matcher: ['/((?!api/|api$|_next|.*\\..*).*)'],
 };
