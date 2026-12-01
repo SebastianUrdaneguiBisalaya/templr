@@ -13,11 +13,17 @@ interface Crumb {
 	readonly label: string;
 }
 
-/** The header of every protected page, with breadcrumbs built from the URL; a page can relabel or hide segments (`BreadcrumbLabels`). */
+/**
+ * The breadcrumbs of nested pages (e.g. a template), built from the URL; a
+ * page can relabel or hide segments (`BreadcrumbLabels`). Top-level pages
+ * render nothing: their title already names them.
+ */
 export function PageHeader() {
 	const { t } = useTranslation();
 	const segments = withoutLocale(usePathname()).split('/').filter(Boolean);
 	const labels = useBreadcrumbLabels();
+
+	if (segments.length < 2) return null;
 
 	const crumbs: Crumb[] = segments.flatMap((segment, index) => {
 		const href = `/${segments.slice(0, index + 1).join('/')}`;
@@ -28,7 +34,7 @@ export function PageHeader() {
 	});
 
 	return (
-		<header className='flex h-12 shrink-0 items-center border-b px-4'>
+		<header className='flex h-12 shrink-0 items-center px-4'>
 			<Breadcrumb>
 				<BreadcrumbList>
 					{crumbs.map((crumb, index) => (
