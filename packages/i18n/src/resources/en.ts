@@ -293,6 +293,7 @@ export const en = {
 			expirationFixed: 'The expiration cannot be changed or renewed later.',
 			neverWarning: 'Keys that never expire stay valid until you revoke them.',
 			date: 'Expires on',
+			datePlaceholder: 'Pick a date',
 			dateInvalid: 'Choose a date between tomorrow and one year from now.',
 			submit: 'Create key',
 			failed: 'We could not create the key. Please try again.',

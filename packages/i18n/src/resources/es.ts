@@ -295,6 +295,7 @@ export const es: Translation = {
 			expirationFixed: 'La caducidad no se puede cambiar ni renovar después.',
 			neverWarning: 'Las keys que nunca caducan siguen válidas hasta que las revoques.',
 			date: 'Caduca el',
+			datePlaceholder: 'Elige una fecha',
 			dateInvalid: 'Elige una fecha entre mañana y dentro de un año.',
 			submit: 'Crear key',
 			failed: 'No pudimos crear la key. Inténtalo de nuevo.',

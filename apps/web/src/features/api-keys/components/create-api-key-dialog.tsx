@@ -7,7 +7,6 @@ import { Alert, AlertDescription } from '@templr/ui/components/alert';
 import { Button } from '@templr/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@templr/ui/components/dialog';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@templr/ui/components/field';
-import { Input } from '@templr/ui/components/input';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@templr/ui/components/input-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@templr/ui/components/select';
 import { toast } from '@templr/ui/components/toast';
@@ -16,7 +15,8 @@ import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { TextField } from '@/features/forms/text-field';
 import { createApiKeyAction } from '@/lib/api-keys/actions';
-import { type CreateApiKeyValues, createApiKeySchema, EXPIRATION_CHOICES, maxExpirationDate, minExpirationDate, toExpiration } from '../schemas';
+import { type CreateApiKeyValues, createApiKeySchema, EXPIRATION_CHOICES, toExpiration } from '../schemas';
+import { ExpirationDatePicker } from './expiration-date-picker';
 
 /** The values of a fresh form: read-only keys that expire in 90 days. */
 const DEFAULT_VALUES: CreateApiKeyValues = { date: '', expiration: '90', name: '', scope: 'read' };
@@ -149,7 +149,7 @@ export function CreateApiKeyDialog({ workspaceId }: CreateApiKeyDialogProps) {
 											render={({ field, fieldState }) => (
 												<Field data-invalid={fieldState.invalid}>
 													<FieldLabel htmlFor='api-key-date'>{t('apiKeys.form.date')}</FieldLabel>
-													<Input {...field} aria-invalid={fieldState.invalid} id='api-key-date' max={maxExpirationDate()} min={minExpirationDate()} required type='date' />
+													<ExpirationDatePicker id='api-key-date' invalid={fieldState.invalid} onChange={field.onChange} value={field.value} />
 													{fieldState.invalid && <FieldError errors={[fieldState.error]} />}
 												</Field>
 											)}

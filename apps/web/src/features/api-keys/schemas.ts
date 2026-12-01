@@ -29,11 +29,23 @@ export const RATE_LIMIT_WINDOWS = [
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** A date input value (`YYYY-MM-DD`) of the local day `days` from today. */
-export function dateInputValue(days: number, today: Date = new Date()): string {
-	const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
+/** The form value (`YYYY-MM-DD`) of the local day of `date`. */
+export function toDateValue(date: Date): string {
 	const pad = (value: number) => String(value).padStart(2, '0');
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** The local midnight of a form value (`YYYY-MM-DD`), or `null` when it is not a date. */
+export function fromDateValue(value: string): Date | null {
+	const [year, month, day] = value.split('-').map(Number);
+	if (!year || !month || !day) return null;
+	const date = new Date(year, month - 1, day);
+	return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** The form value (`YYYY-MM-DD`) of the local day `days` from today. */
+export function dateInputValue(days: number, today: Date = new Date()): string {
+	return toDateValue(new Date(today.getFullYear(), today.getMonth(), today.getDate() + days));
 }
 
 /** The earliest custom expiration date: tomorrow, so the key lives at least one day. */
@@ -42,12 +54,10 @@ export const minExpirationDate = () => dateInputValue(1);
 /** The latest custom expiration date: within the 365 days the server allows. */
 export const maxExpirationDate = () => dateInputValue(364);
 
-/** The end of the local day of a date input value, or `null` when it is not a date. */
+/** The end of the local day of a form value, or `null` when it is not a date. */
 function endOfDay(value: string): Date | null {
-	const [year, month, day] = value.split('-').map(Number);
-	if (!year || !month || !day) return null;
-	const date = new Date(year, month - 1, day, 23, 59, 59);
-	return Number.isNaN(date.getTime()) ? null : date;
+	const date = fromDateValue(value);
+	return date === null ? null : new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59);
 }
 
 /** The expiration of the create key input, from the form's choice and date. */
