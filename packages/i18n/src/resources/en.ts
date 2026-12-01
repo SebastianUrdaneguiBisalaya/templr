@@ -37,6 +37,7 @@ export const en = {
 		signIn: {
 			title: 'Sign in',
 			description: 'Welcome back to Templr.',
+			legal: 'By continuing, you agree to the <terms>Terms and Conditions</terms> and the <privacy>Privacy Policy</privacy>.',
 			noAccount: 'No account yet?',
 			signUpLink: 'Sign up',
 		},

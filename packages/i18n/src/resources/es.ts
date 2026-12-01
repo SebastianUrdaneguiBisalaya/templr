@@ -39,6 +39,7 @@ export const es: Translation = {
 		signIn: {
 			title: 'Iniciar sesión',
 			description: 'Bienvenido de nuevo a Templr.',
+			legal: 'Al continuar, aceptas los <terms>Términos y condiciones</terms> y la <privacy>Política de privacidad</privacy>.',
 			noAccount: '¿Aún no tienes cuenta?',
 			signUpLink: 'Regístrate',
 		},

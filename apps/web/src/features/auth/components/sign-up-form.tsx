@@ -29,7 +29,7 @@ export function SignUpForm() {
 				<Button className='w-full' disabled={form.formState.isSubmitting} type='submit'>
 					{t('auth.sendCode')}
 				</Button>
-				<LegalNotice />
+				<LegalNotice page='signUp' />
 			</FieldGroup>
 		</form>
 	);
