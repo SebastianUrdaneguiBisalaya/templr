@@ -31,7 +31,7 @@ export async function TemplatesContent({ searchParams }: TemplatesContentProps) 
 	const q = readTextParam(params.q);
 	const cursor = readTextParam(params.cursor);
 	const workspace = (await getActiveWorkspace())?.active;
-	// Without workspaces the layout shows an empty state instead of the page.
+	// Without workspaces the page's `WorkspaceGate` shows an empty state instead.
 	if (!workspace) return null;
 
 	const page = await templatesForRequest.browse(workspace.id, { cursor, q });

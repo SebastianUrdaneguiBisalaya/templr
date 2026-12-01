@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { WorkspaceGate } from '@/features/dashboard/components/workspace-gate';
 import { VersionContent } from '@/features/templates/components/version-content';
 import { getT } from '@/lib/i18n';
 
@@ -12,7 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function TemplateVersionPage({ params }: PageProps<'/[lang]/templates/[id]/versions/[version]'>) {
 	return (
 		<Suspense>
-			<VersionContent params={params} />
+			<WorkspaceGate>
+				<VersionContent params={params} />
+			</WorkspaceGate>
 		</Suspense>
 	);
 }

@@ -21,7 +21,7 @@ interface TemplateEditorContentProps {
 export async function TemplateEditorContent({ params }: TemplateEditorContentProps) {
 	const { id } = await params;
 	const workspace = (await getActiveWorkspace())?.active;
-	// Without workspaces the layout shows an empty state instead of the page.
+	// Without workspaces the page's `WorkspaceGate` shows an empty state instead.
 	if (!workspace) return null;
 
 	const template = await templatesForRequest.get(workspace.id, id);

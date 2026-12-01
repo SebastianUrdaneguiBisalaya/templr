@@ -9,8 +9,8 @@ interface EnsureActiveWorkspaceProps {
 }
 
 /**
- * Saves the first workspace as the session's active one. The layout already
- * renders with it; this persists the choice through a Server Action, since a
+ * Saves the first workspace as the session's active one. The sidebar and the
+ * pages already render with it; this persists the choice through a Server Action, since a
  * Server Component cannot change the session cookie while rendering.
  */
 export function EnsureActiveWorkspace({ workspaceId }: EnsureActiveWorkspaceProps) {

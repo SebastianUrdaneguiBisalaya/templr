@@ -24,7 +24,7 @@ export async function MembersContent() {
 	const locale = await getLocale();
 	const session = await getSession();
 	const workspace = (await getActiveWorkspace())?.active;
-	// Without workspaces the layout shows an empty state instead of the page.
+	// Without workspaces the page's `WorkspaceGate` shows an empty state instead.
 	if (!workspace || !session.ok) return null;
 
 	const isOwner = workspace.roles.includes('owner');

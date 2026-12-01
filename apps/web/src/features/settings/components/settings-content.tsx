@@ -25,7 +25,7 @@ export async function SettingsContent({ searchParams }: SettingsContentProps) {
 	const t = await getT();
 	const cursor = readTextParam((await searchParams).cursor);
 	const workspace = (await getActiveWorkspace())?.active;
-	// Without workspaces the layout shows an empty state instead of the page.
+	// Without workspaces the page's `WorkspaceGate` shows an empty state instead.
 	if (!workspace) return null;
 
 	const canUpdate = can(workspace.roles, { organization: ['update'] });

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { WorkspaceGate } from '@/features/dashboard/components/workspace-gate';
 import { TemplatesContent } from '@/features/templates/components/templates-content';
 import { getT } from '@/lib/i18n';
 
@@ -12,7 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function TemplatesPage({ searchParams }: PageProps<'/[lang]/templates'>) {
 	return (
 		<Suspense>
-			<TemplatesContent searchParams={searchParams} />
+			<WorkspaceGate>
+				<TemplatesContent searchParams={searchParams} />
+			</WorkspaceGate>
 		</Suspense>
 	);
 }
