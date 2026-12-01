@@ -143,6 +143,11 @@
 	html {
 		@apply font-sans;
 	}
+	/* Labels of required fields get a red asterisk: every form marks its required inputs with `required`. */
+	[data-slot="field"]:has(:is(input, textarea, select)[required]) [data-slot="field-label"]::after {
+		content: "*";
+		color: var(--destructive);
+	}
 	::selection {
 		background-color: color-mix(in oklch, var(--highlight) 25%, transparent);
 	}

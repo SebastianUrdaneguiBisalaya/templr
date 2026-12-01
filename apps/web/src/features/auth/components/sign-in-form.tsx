@@ -6,10 +6,10 @@ import { Button } from '@templr/ui/components/button';
 import { FieldGroup, FieldSeparator } from '@templr/ui/components/field';
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
+import { TextField } from '@/features/forms/text-field';
 import { type SignInValues, signInSchema } from '../schemas';
 import { GoogleButton } from './google-button';
 import { LegalNotice } from './legal-notice';
-import { TextField } from './text-field';
 import { useSendCode } from './use-send-code';
 
 /** Sign in with an emailed code or with Google. */
