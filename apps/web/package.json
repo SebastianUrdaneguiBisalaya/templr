@@ -12,6 +12,8 @@
     "typecheck": "next typegen && tsc --noEmit --incremental false"
   },
   "dependencies": {
+    "@hookform/resolvers": "catalog:",
+    "@ridemountainpig/svgl-react": "catalog:",
     "@templr/assets": "workspace:*",
     "@templr/audit": "workspace:*",
     "@templr/auth": "workspace:*",
@@ -25,6 +27,7 @@
     "next-themes": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

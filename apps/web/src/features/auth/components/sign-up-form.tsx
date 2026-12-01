@@ -1,0 +1,36 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from '@templr/i18n/react';
+import { Button } from '@templr/ui/components/button';
+import { FieldGroup, FieldSeparator } from '@templr/ui/components/field';
+import { useMemo } from 'react';
+import { useForm } from 'react-hook-form';
+import { type SignUpValues, signUpSchema } from '../schemas';
+import { GoogleButton } from './google-button';
+import { LegalNotice } from './legal-notice';
+import { TextField } from './text-field';
+import { useSendCode } from './use-send-code';
+
+/** Create an account with an emailed code (the account exists once the code is verified) or with Google. */
+export function SignUpForm() {
+	const { t } = useTranslation();
+	const sendCode = useSendCode();
+	const schema = useMemo(() => signUpSchema(t), [t]);
+	const form = useForm<SignUpValues>({ defaultValues: { email: '', name: '' }, resolver: zodResolver(schema) });
+
+	return (
+		<form noValidate onSubmit={form.handleSubmit(({ email, name }) => sendCode(email, name))}>
+			<FieldGroup>
+				<GoogleButton />
+				<FieldSeparator>{t('auth.or')}</FieldSeparator>
+				<TextField autoComplete='name' control={form.control} label={t('auth.fields.name')} name='name' placeholder={t('auth.fields.namePlaceholder')} />
+				<TextField autoComplete='email' control={form.control} label={t('auth.fields.email')} name='email' placeholder={t('auth.fields.emailPlaceholder')} type='email' />
+				<Button className='w-full' disabled={form.formState.isSubmitting} type='submit'>
+					{t('auth.sendCode')}
+				</Button>
+				<LegalNotice page='signUp' />
+			</FieldGroup>
+		</form>
+	);
+}

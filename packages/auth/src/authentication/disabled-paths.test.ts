@@ -3,7 +3,11 @@ import { DISABLED_AUTH_PATHS } from './disabled-paths';
 
 describe('DISABLED_AUTH_PATHS', () => {
 	test('turns off every API key client endpoint that manages keys', () => {
-		expect([...DISABLED_AUTH_PATHS].sort()).toEqual(['/api-key/create', '/api-key/delete', '/api-key/list', '/api-key/update']);
+		expect(DISABLED_AUTH_PATHS).toEqual(expect.arrayContaining(['/api-key/create', '/api-key/delete', '/api-key/list', '/api-key/update']));
+	});
+
+	test('turns off password resets, since there are no passwords', () => {
+		expect(DISABLED_AUTH_PATHS).toEqual(expect.arrayContaining(['/email-otp/request-password-reset', '/email-otp/reset-password', '/forget-password/email-otp']));
 	});
 
 	test('keeps verification available to the server', () => {

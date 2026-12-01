@@ -17,7 +17,7 @@ Rules for any agent working in this repository.
 - Next.js app in `apps/web`: frontend and backend (API route handlers).
 - Logic lives in `packages/*`, one package per domain, one folder per feature inside a package.
 - `apps/*` only wires packages together; no business logic there.
-- Auth: Better Auth (`packages/auth`), Google and email OTP sign-in; workspaces use its organization plugin.
+- Auth: Better Auth (`packages/auth`), sign-in with an email OTP code or Google, no passwords; an account keeps the method that created it (no account linking); workspaces use its organization plugin.
 - Database: PostgreSQL only, Drizzle ORM and migrations (`packages/database`).
 - Internal mailing: `packages/mailing`.
 - Translations (English and Spanish): `packages/i18n`.
@@ -29,6 +29,7 @@ Rules for any agent working in this repository.
 apps/web/src/
   app/[lang]/     pages, localized by the proxy
   app/api/        route handlers
+  features/<name>/  UI of one feature: components, form schemas, paths
   lib/            app-level wiring (auth client, session, i18n)
   proxy.ts        locale rewrite and session redirect
 packages/<name>/
@@ -70,7 +71,7 @@ packages/<name>/
 ## Tests
 
 - Use `bun test`.
-- Test `packages/*` and anything relevant to the application; not every file needs tests.
+- Tests only live in `packages/*` and the SDKs; never test the frontend (pages, components, `features/`). Not every file needs tests.
 - Tests are fully local: no network, no third-party APIs.
 
 ## Way of working

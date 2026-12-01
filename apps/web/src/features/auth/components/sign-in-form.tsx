@@ -1,0 +1,35 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from '@templr/i18n/react';
+import { Button } from '@templr/ui/components/button';
+import { FieldGroup, FieldSeparator } from '@templr/ui/components/field';
+import { useMemo } from 'react';
+import { useForm } from 'react-hook-form';
+import { type SignInValues, signInSchema } from '../schemas';
+import { GoogleButton } from './google-button';
+import { LegalNotice } from './legal-notice';
+import { TextField } from './text-field';
+import { useSendCode } from './use-send-code';
+
+/** Sign in with an emailed code or with Google. */
+export function SignInForm() {
+	const { t } = useTranslation();
+	const sendCode = useSendCode();
+	const schema = useMemo(() => signInSchema(t), [t]);
+	const form = useForm<SignInValues>({ defaultValues: { email: '' }, resolver: zodResolver(schema) });
+
+	return (
+		<form noValidate onSubmit={form.handleSubmit(({ email }) => sendCode(email))}>
+			<FieldGroup>
+				<GoogleButton />
+				<FieldSeparator>{t('auth.or')}</FieldSeparator>
+				<TextField autoComplete='email' control={form.control} label={t('auth.fields.email')} name='email' placeholder={t('auth.fields.emailPlaceholder')} type='email' />
+				<Button className='w-full' disabled={form.formState.isSubmitting} type='submit'>
+					{t('auth.sendCode')}
+				</Button>
+				<LegalNotice page='signIn' />
+			</FieldGroup>
+		</form>
+	);
+}
