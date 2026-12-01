@@ -12,7 +12,7 @@
     "./api-keys/request": "./src/api-keys/request.ts",
     "./client": "./src/authentication/client.ts",
     "./errors": "./src/errors.ts",
-    "./password": "./src/authentication/password.ts",
+    "./sign-in-methods": "./src/authentication/sign-in-methods.ts",
     "./permissions": "./src/authorization/permissions.ts",
     "./workspaces/schemas": "./src/workspaces/schemas.ts"
   },

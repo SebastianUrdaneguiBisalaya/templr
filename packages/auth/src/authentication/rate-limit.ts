@@ -14,7 +14,7 @@ export interface AuthRateLimitRule {
 	readonly window: number;
 }
 
-/** Every auth endpoint not listed in {@link OTP_RATE_LIMITS} or {@link PASSWORD_RATE_LIMITS}: 100 requests per minute. */
+/** Every auth endpoint not listed in {@link OTP_RATE_LIMITS}: 100 requests per minute. */
 export const DEFAULT_AUTH_RATE_LIMIT: AuthRateLimitRule = { max: 100, window: 60 };
 
 /**
@@ -29,21 +29,9 @@ export const OTP_RATE_LIMITS = {
 	'/sign-in/email-otp': { max: 5, window: 300 },
 } as const satisfies Readonly<Record<string, AuthRateLimitRule>>;
 
-/**
- * The email and password endpoints, stricter than {@link DEFAULT_AUTH_RATE_LIMIT}:
- * signing in is limited to slow down password guessing, signing up and
- * requesting a reset send emails, and resetting checks a one-time code.
- */
-export const PASSWORD_RATE_LIMITS = {
-	'/email-otp/request-password-reset': { max: 3, window: 60 },
-	'/email-otp/reset-password': { max: 5, window: 300 },
-	'/sign-in/email': { max: 10, window: 300 },
-	'/sign-up/email': { max: 3, window: 60 },
-} as const satisfies Readonly<Record<string, AuthRateLimitRule>>;
-
 /** The `rateLimit` option of the Better Auth configuration. */
 export const authRateLimit = {
-	customRules: { ...OTP_RATE_LIMITS, ...PASSWORD_RATE_LIMITS },
+	customRules: OTP_RATE_LIMITS,
 	/** Enabled in every environment, not only in production (Better Auth's default). */
 	enabled: true,
 	max: DEFAULT_AUTH_RATE_LIMIT.max,
