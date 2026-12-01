@@ -64,6 +64,28 @@ export const es: Translation = {
 	},
 	dashboard: {
 		title: 'Inicio',
+		nav: {
+			apiKeys: 'API keys',
+			assets: 'Assets',
+			dashboard: 'Inicio',
+			members: 'Miembros',
+			settings: 'Ajustes',
+			templates: 'Plantillas',
+		},
+		commandPalette: {
+			trigger: 'Buscar',
+			title: 'Paleta de comandos',
+			description: 'Busca una página para ir a ella.',
+			placeholder: 'Escribe el nombre de una página…',
+			empty: 'Sin resultados.',
+			navigation: 'Navegación',
+		},
+		workspace: {
+			label: 'Workspace',
+			select: 'Selecciona un workspace',
+			none: 'Sin workspace',
+			switchFailed: 'No pudimos cambiar de workspace. Inténtalo de nuevo.',
+		},
 	},
 	legal: {
 		terms: { title: 'Términos y condiciones' },

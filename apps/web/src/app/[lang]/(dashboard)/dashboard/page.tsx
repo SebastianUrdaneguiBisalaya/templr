@@ -8,5 +8,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Empty for now: the first page of the platform, where users land after signing in. */
 export default function DashboardPage() {
-	return <main className='flex-1' />;
+	return <div className='flex-1 p-4' />;
 }

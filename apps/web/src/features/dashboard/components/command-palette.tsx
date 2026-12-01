@@ -1,0 +1,64 @@
+'use client';
+
+import { useTranslation } from '@templr/i18n/react';
+import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@templr/ui/components/command';
+import { SidebarMenuButton, SidebarMenuItem } from '@templr/ui/components/sidebar';
+import { useHotkeys } from '@usehotkeys/react';
+import { SearchIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { NAV_ITEMS } from '../navigation';
+import { HotkeyHint } from './hotkey-hint';
+
+/** The shortcut that opens the palette. */
+export const COMMAND_PALETTE_HOTKEY = 'mod+k';
+
+/**
+ * The sidebar entry that opens the command palette, and the palette itself:
+ * quick navigation to the platform pages. Opens on click or with `⌘K` / `Ctrl+K`.
+ */
+export function CommandPalette() {
+	const { t } = useTranslation();
+	const router = useRouter();
+	const [open, setOpen] = useState(false);
+
+	useHotkeys(
+		COMMAND_PALETTE_HOTKEY,
+		event => {
+			event.preventDefault();
+			setOpen(current => !current);
+		},
+		{ ignoreInputs: false, label: t('dashboard.commandPalette.title') }
+	);
+
+	function go(href: string) {
+		setOpen(false);
+		router.push(href);
+	}
+
+	return (
+		<SidebarMenuItem>
+			<SidebarMenuButton onClick={() => setOpen(true)} tooltip={t('dashboard.commandPalette.trigger')}>
+				<SearchIcon />
+				<span>{t('dashboard.commandPalette.trigger')}</span>
+				<HotkeyHint className='ml-auto group-data-[collapsible=icon]:hidden' combo={COMMAND_PALETTE_HOTKEY} />
+			</SidebarMenuButton>
+			<CommandDialog description={t('dashboard.commandPalette.description')} onOpenChange={setOpen} open={open} title={t('dashboard.commandPalette.title')}>
+				<Command>
+					<CommandInput placeholder={t('dashboard.commandPalette.placeholder')} />
+					<CommandList>
+						<CommandEmpty>{t('dashboard.commandPalette.empty')}</CommandEmpty>
+						<CommandGroup heading={t('dashboard.commandPalette.navigation')}>
+							{NAV_ITEMS.map(item => (
+								<CommandItem key={item.href} onSelect={() => go(item.href)} value={t(`dashboard.nav.${item.label}`)}>
+									<item.icon />
+									<span>{t(`dashboard.nav.${item.label}`)}</span>
+								</CommandItem>
+							))}
+						</CommandGroup>
+					</CommandList>
+				</Command>
+			</CommandDialog>
+		</SidebarMenuItem>
+	);
+}
