@@ -7,6 +7,7 @@ import { useHotkeys } from '@usehotkeys/react';
 import { SearchIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { PermissionGate } from '@/features/permissions/permission-gate';
 import { NAV_ITEMS } from '../navigation';
 import { HotkeyHint } from './hotkey-hint';
 
@@ -50,10 +51,12 @@ export function CommandPalette() {
 						<CommandEmpty>{t('dashboard.commandPalette.empty')}</CommandEmpty>
 						<CommandGroup heading={t('dashboard.commandPalette.navigation')}>
 							{NAV_ITEMS.map(item => (
-								<CommandItem key={item.href} onSelect={() => go(item.href)} value={t(`dashboard.nav.${item.label}`)}>
-									<item.icon />
-									<span>{t(`dashboard.nav.${item.label}`)}</span>
-								</CommandItem>
+								<PermissionGate key={item.href} permission={item.permission}>
+									<CommandItem onSelect={() => go(item.href)} value={t(`dashboard.nav.${item.label}`)}>
+										<item.icon />
+										<span>{t(`dashboard.nav.${item.label}`)}</span>
+									</CommandItem>
+								</PermissionGate>
 							))}
 						</CommandGroup>
 					</CommandList>
