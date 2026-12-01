@@ -12,9 +12,9 @@ export const es: Translation = {
 		fields: {
 			code: 'Código',
 			email: 'Email',
-			emailPlaceholder: 'tu@ejemplo.com',
+			emailPlaceholder: 'john.doe@example.com',
 			name: 'Nombre',
-			namePlaceholder: 'Ada Lovelace',
+			namePlaceholder: 'John Doe',
 		},
 		validation: {
 			codeInvalid: 'Ingresa el código de {{length}} dígitos.',

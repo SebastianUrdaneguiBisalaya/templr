@@ -1,9 +1,6 @@
 import type { Metadata } from 'next';
-import { AuthCard } from '@/features/auth/components/auth-card';
-import { BackToSignIn } from '@/features/auth/components/back-to-sign-in';
-import { MissingEmail } from '@/features/auth/components/missing-email';
-import { VerifyForm } from '@/features/auth/components/verify-form';
-import { readEmailParam, readNameParam } from '@/features/auth/schemas';
+import { Suspense } from 'react';
+import { VerifyContent } from '@/features/auth/components/verify-content';
 import { getT } from '@/lib/i18n';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,14 +8,10 @@ export async function generateMetadata(): Promise<Metadata> {
 	return { title: t('auth.verify.title') };
 }
 
-export default async function VerifyPage({ searchParams }: PageProps<'/[lang]/auth/verify'>) {
-	const t = await getT();
-	const params = await searchParams;
-	const email = readEmailParam(params.email);
-	if (!email) return <MissingEmail />;
+export default function VerifyPage({ searchParams }: PageProps<'/[lang]/auth/verify'>) {
 	return (
-		<AuthCard description={t('auth.verify.description', { email })} footer={<BackToSignIn label={t('auth.backToSignIn')} />} title={t('auth.verify.title')}>
-			<VerifyForm email={email} name={readNameParam(params.name)} />
-		</AuthCard>
+		<Suspense>
+			<VerifyContent searchParams={searchParams} />
+		</Suspense>
 	);
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AuthCard } from '@/features/auth/components/auth-card';
+import { AuthSection } from '@/features/auth/components/auth-section';
 import { SignUpForm } from '@/features/auth/components/sign-up-form';
 import { AUTH_PATHS } from '@/features/auth/paths';
 import { getT } from '@/lib/i18n';
@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SignUpPage() {
 	const t = await getT();
 	return (
-		<AuthCard
+		<AuthSection
 			description={t('auth.signUp.description')}
 			footer={
 				<>
@@ -26,6 +26,6 @@ export default async function SignUpPage() {
 			title={t('auth.signUp.title')}
 		>
 			<SignUpForm />
-		</AuthCard>
+		</AuthSection>
 	);
 }

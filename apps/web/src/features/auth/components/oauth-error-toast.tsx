@@ -2,22 +2,24 @@
 
 import { useTranslation } from '@templr/i18n/react';
 import { toast } from '@templr/ui/components/toast';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { oauthErrorMessage } from '../errors';
+import { readErrorParam } from '../schemas';
 
-interface OAuthErrorToastProps {
-	/** The `error` Better Auth added to the URL after a failed Google sign-in. */
-	readonly error: string;
-}
-
-/** Shows why Google sign-in failed, once, and removes the error from the URL. */
-export function OAuthErrorToast({ error }: OAuthErrorToastProps) {
+/**
+ * Shows why Google sign-in failed (the `error` Better Auth adds to the URL),
+ * once, and removes it from the URL. It reads the search params, so render it
+ * inside `<Suspense>`.
+ */
+export function OAuthErrorToast() {
 	const { t } = useTranslation();
 	const router = useRouter();
 	const pathname = usePathname();
+	const error = readErrorParam(useSearchParams().get('error') ?? undefined);
 
 	useEffect(() => {
+		if (!error) return;
 		toast.add({ title: oauthErrorMessage(error, t), type: 'error' });
 		router.replace(pathname);
 	}, [error, pathname, router, t]);

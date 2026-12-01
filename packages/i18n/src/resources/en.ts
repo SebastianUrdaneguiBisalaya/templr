@@ -10,9 +10,9 @@ export const en = {
 		fields: {
 			code: 'Code',
 			email: 'Email',
-			emailPlaceholder: 'you@example.com',
+			emailPlaceholder: 'john.doe@example.com',
 			name: 'Name',
-			namePlaceholder: 'Ada Lovelace',
+			namePlaceholder: 'John Doe',
 		},
 		validation: {
 			codeInvalid: 'Enter the {{length}}-digit code.',

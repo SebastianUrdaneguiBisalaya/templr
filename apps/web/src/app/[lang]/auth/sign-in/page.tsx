@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AuthCard } from '@/features/auth/components/auth-card';
+import { Suspense } from 'react';
+import { AuthSection } from '@/features/auth/components/auth-section';
 import { OAuthErrorToast } from '@/features/auth/components/oauth-error-toast';
 import { SignInForm } from '@/features/auth/components/sign-in-form';
 import { AUTH_PATHS } from '@/features/auth/paths';
-import { readErrorParam } from '@/features/auth/schemas';
 import { getT } from '@/lib/i18n';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,11 +12,10 @@ export async function generateMetadata(): Promise<Metadata> {
 	return { title: t('auth.signIn.title') };
 }
 
-export default async function SignInPage({ searchParams }: PageProps<'/[lang]/auth/sign-in'>) {
+export default async function SignInPage() {
 	const t = await getT();
-	const error = readErrorParam((await searchParams).error);
 	return (
-		<AuthCard
+		<AuthSection
 			description={t('auth.signIn.description')}
 			footer={
 				<>
@@ -29,7 +28,9 @@ export default async function SignInPage({ searchParams }: PageProps<'/[lang]/au
 			title={t('auth.signIn.title')}
 		>
 			<SignInForm />
-			{error && <OAuthErrorToast error={error} />}
-		</AuthCard>
+			<Suspense>
+				<OAuthErrorToast />
+			</Suspense>
+		</AuthSection>
 	);
 }
