@@ -38,6 +38,9 @@ export const templateDocumentSchema = z.object({
 	type: z.literal('doc'),
 });
 
+/** The document of a new template: one empty paragraph (a document needs at least one node). */
+export const BLANK_TEMPLATE_DOCUMENT = { content: [{ type: 'paragraph' }], type: 'doc' } as const satisfies z.input<typeof templateDocumentSchema>;
+
 /** A node of a template document. */
 export type TemplateNode = z.output<typeof templateNodeSchema>;
 

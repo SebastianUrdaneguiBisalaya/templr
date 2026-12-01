@@ -20,6 +20,8 @@
  * @packageDocumentation
  */
 
+export { browseTemplates } from './browse/browse';
+export { MAX_TEMPLATE_SEARCH_LENGTH, namePattern, type TemplateBrowseQuery, type TemplateListItem, templateBrowseQuerySchema } from './browse/schemas';
 export { TemplatesError, type TemplatesErrorCode, type TemplatesErrorOptions } from './errors';
 export {
 	createTemplate,
@@ -44,7 +46,7 @@ export {
 	type UpdateTemplateInput,
 	updateTemplateInputSchema,
 } from './manage/schemas';
-export { type TemplateDocument, type TemplateNode, templateDocumentSchema, templateMarkSchema, templateNodeSchema } from './render/document';
+export { BLANK_TEMPLATE_DOCUMENT, type TemplateDocument, type TemplateNode, templateDocumentSchema, templateMarkSchema, templateNodeSchema } from './render/document';
 export { createTemplateExtensions, createVariableNode, ImageNode } from './render/extensions';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
 export { renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate } from './render/stored';
