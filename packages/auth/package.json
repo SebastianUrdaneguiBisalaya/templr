@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./api-keys/request": "./src/api-keys/request.ts",
+    "./api-keys/schemas": "./src/api-keys/schemas.ts",
     "./client": "./src/authentication/client.ts",
     "./errors": "./src/errors.ts",
     "./invitation": "./src/authorization/invitation.ts",
