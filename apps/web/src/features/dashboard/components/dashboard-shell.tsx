@@ -7,7 +7,7 @@ import { WorkspaceAuthorization } from '@/features/permissions/workspace-authori
 import { useCurrentUser } from '@/lib/current-user';
 import type { WorkspaceOption } from '../workspaces';
 import { AppSidebar } from './app-sidebar';
-import { BreadcrumbTitleProvider } from './breadcrumb-title';
+import { BreadcrumbLabelsProvider } from './breadcrumb-labels';
 import { EnsureActiveWorkspace } from './ensure-active-workspace';
 import { NoWorkspace } from './no-workspace';
 import { PageHeader } from './page-header';
@@ -36,10 +36,10 @@ export function DashboardShell({ activeWorkspaceId, children, persistActive, rol
 			<SidebarProvider>
 				<AppSidebar activeWorkspaceId={activeWorkspaceId} workspaces={workspaces} />
 				<SidebarInset>
-					<BreadcrumbTitleProvider>
+					<BreadcrumbLabelsProvider>
 						<PageHeader />
 						{workspaces.length === 0 ? <NoWorkspace /> : children}
-					</BreadcrumbTitleProvider>
+					</BreadcrumbLabelsProvider>
 				</SidebarInset>
 			</SidebarProvider>
 			{persistActive && activeWorkspaceId && <EnsureActiveWorkspace workspaceId={activeWorkspaceId} />}

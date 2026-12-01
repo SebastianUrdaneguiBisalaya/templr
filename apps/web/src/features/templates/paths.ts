@@ -18,6 +18,16 @@ export function templatePath(id: string): string {
 }
 
 /**
+ * A published version of the template `id`.
+ *
+ * @param id - The template id.
+ * @param version - The version number.
+ */
+export function versionPath(id: string, version: number): string {
+	return `${templatePath(id)}/versions/${version}`;
+}
+
+/**
  * The template list with a search text and a page cursor; empty values are left out.
  *
  * @param query - The search text `q` and the page `cursor`.

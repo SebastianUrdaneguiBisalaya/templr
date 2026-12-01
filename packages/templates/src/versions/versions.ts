@@ -16,7 +16,7 @@ import { attempt, failure, success, TemplatesError } from '../errors';
 import { authorize } from '../manage/access';
 import { parseTemplateId, toTemplate } from '../manage/schemas';
 import type { TemplatesResult } from '../types';
-import { nextVersionNumber, type TemplateVersion, type TemplateVersionListQuery, type TemplateVersionSummary, toTemplateVersion } from './schemas';
+import { nextVersionNumber, type TemplateVersion, type TemplateVersionListQuery, type TemplateVersionSummary, templateVersionNumberSchema, toTemplateVersion } from './schemas';
 
 const versionSummaryColumns = {
 	id: templateVersions.id,
@@ -28,6 +28,7 @@ const versionSummaryColumns = {
 };
 
 const templateNotFound = () => failure(new TemplatesError('not_found', 'Template not found.'));
+const versionNotFound = () => failure(new TemplatesError('not_found', 'Template version not found.'));
 const notPublished = () => failure(new TemplatesError('not_found', 'Template not found or not published.'));
 
 /**
@@ -142,6 +143,36 @@ export async function listTemplateVersions(userId: string, workspaceId: string, 
 
 	const [rows, counted] = result.data;
 	return success(pageOf(rows, query.limit, row => ({ version: row.version }), countOf(counted)));
+}
+
+/**
+ * Reads one published version of a template with its document. Any member may
+ * read (`viewer` included).
+ *
+ * @param userId - The session user's id; never from the client.
+ * @param workspaceId - The workspace from the request.
+ * @param templateId - The template from the request.
+ * @param version - The version number from the request, e.g. `3` or `'3'`.
+ * @returns The version, or `not_found` when the template or the version does not exist or belongs to another workspace.
+ */
+export async function getTemplateVersion(userId: string, workspaceId: string, templateId: string, version: number | string): Promise<TemplatesResult<TemplateVersion>> {
+	const access = await authorize(userId, workspaceId, 'listVersions');
+	if (!access.ok) return access;
+
+	const id = parseTemplateId(templateId);
+	const number = templateVersionNumberSchema.safeParse(version);
+	if (!id.ok || !number.success) return versionNotFound();
+
+	const rows = await attempt('Could not read the template version.', () =>
+		db
+			.select()
+			.from(templateVersions)
+			.where(and(eq(templateVersions.workspaceId, access.data.workspaceId), eq(templateVersions.templateId, id.data), eq(templateVersions.version, number.data)))
+			.limit(1)
+	);
+	if (!rows.ok) return rows;
+	const row = rows.data[0];
+	return row === undefined ? versionNotFound() : toTemplateVersion(row);
 }
 
 /**

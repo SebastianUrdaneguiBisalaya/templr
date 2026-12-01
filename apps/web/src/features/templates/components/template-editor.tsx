@@ -16,6 +16,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
 import { useCan } from '@/features/permissions/schema';
 import { updateTemplateAction } from '@/lib/templates/actions';
+import { PublishButton } from './publish-button';
+import { VersionHistory, type VersionItem } from './version-history';
 
 /** How long to wait after the last change before saving the draft. */
 const AUTOSAVE_DELAY_MS = 1500;
@@ -30,6 +32,10 @@ interface TemplateEditorProps {
 	readonly document: TemplateDocument;
 	readonly name: string;
 	readonly templateId: string;
+	/** Every published version, across all pages. */
+	readonly totalVersions: number;
+	/** The latest published versions, newest first. */
+	readonly versions: readonly VersionItem[];
 	readonly workspaceId: string;
 }
 
@@ -39,7 +45,7 @@ interface TemplateEditorProps {
  * after typing stops, or right away with `⌘S` / `Ctrl+S`. Roles that cannot
  * update templates see it read-only.
  */
-export function TemplateEditor({ document, name, templateId, workspaceId }: TemplateEditorProps) {
+export function TemplateEditor({ document, name, templateId, totalVersions, versions, workspaceId }: TemplateEditorProps) {
 	const { t } = useTranslation();
 	const canEdit = useCan('update', { id: templateId, type: 'template' });
 	const [status, setStatus] = useState<SaveStatus>('saved');
@@ -47,25 +53,30 @@ export function TemplateEditor({ document, name, templateId, workspaceId }: Temp
 	const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 	const extensions = useMemo(() => [...createTemplateExtensions(), EmailTheming.configure({ theme: 'basic' })], []);
 
-	const save = useCallback(async () => {
+	/** Saves the draft; resolves to whether it is saved. */
+	const save = useCallback(async (): Promise<boolean> => {
 		clearTimeout(timer.current);
 		const editor = editorRef.current;
-		if (!editor) return;
+		if (!editor) return false;
 		const parsed = templateDocumentSchema.safeParse(editor.getJSON());
 		if (!parsed.success) {
 			setStatus('error');
 			toast.add({ title: t('templates.editor.invalid'), type: 'error' });
-			return;
+			return false;
 		}
 		setStatus('saving');
 		const saved = await updateTemplateAction(workspaceId, templateId, { document: parsed.data });
 		if (!saved.ok) {
 			setStatus('error');
 			toast.add({ title: t('templates.editor.saveFailed'), type: 'error' });
-			return;
+			return false;
 		}
 		setStatus('saved');
+		return true;
 	}, [t, templateId, workspaceId]);
+
+	/** Saves pending changes before publishing; nothing to do when the draft is already saved. */
+	const saveBeforePublish = useCallback(() => (status === 'saved' ? Promise.resolve(true) : save()), [save, status]);
 
 	function onUpdate() {
 		if (!canEdit) return;
@@ -98,6 +109,7 @@ export function TemplateEditor({ document, name, templateId, workspaceId }: Temp
 			<div className='flex items-center justify-between gap-4 border-b px-4 py-2'>
 				<h1 className='truncate font-heading text-base font-medium'>{name}</h1>
 				<div className='flex items-center gap-3'>
+					<VersionHistory templateId={templateId} total={totalVersions} versions={versions} />
 					{canEdit ? (
 						<>
 							<span className='text-xs text-muted-foreground' role='status'>
@@ -107,6 +119,7 @@ export function TemplateEditor({ document, name, templateId, workspaceId }: Temp
 								{t('templates.editor.save')}
 								<HotkeyHint combo={SAVE_HOTKEY} />
 							</Button>
+							<PublishButton saveDraft={saveBeforePublish} templateId={templateId} workspaceId={workspaceId} />
 						</>
 					) : (
 						<Badge variant='outline'>{t('templates.editor.readOnly')}</Badge>

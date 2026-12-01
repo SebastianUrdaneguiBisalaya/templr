@@ -15,6 +15,9 @@ import type { TemplatesResult } from '../types';
 /** The cursor of a version list: the version number of the last row. */
 export const versionCursorSchema = z.object({ version: z.number().int().positive() });
 
+/** A version number from the request, e.g. the `3` of `/versions/3`. */
+export const templateVersionNumberSchema = z.coerce.number().int().positive();
+
 /** The `cursor` and `limit` search params of a version list, newest version first. */
 export const templateVersionListQuerySchema = cursorQuerySchema(versionCursorSchema);
 

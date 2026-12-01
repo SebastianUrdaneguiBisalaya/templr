@@ -6,24 +6,25 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment } from 'react';
 import { NAV_ITEMS, withoutLocale } from '../navigation';
-import { useBreadcrumbTitle } from './breadcrumb-title';
+import { useBreadcrumbLabels } from './breadcrumb-labels';
 
 interface Crumb {
 	readonly href: string;
 	readonly label: string;
 }
 
-/** The header of every protected page, with breadcrumbs built from the URL; a page can name the last one (`BreadcrumbTitle`). */
+/** The header of every protected page, with breadcrumbs built from the URL; a page can relabel or hide segments (`BreadcrumbLabels`). */
 export function PageHeader() {
 	const { t } = useTranslation();
 	const segments = withoutLocale(usePathname()).split('/').filter(Boolean);
-	const pageTitle = useBreadcrumbTitle();
+	const labels = useBreadcrumbLabels();
 
-	const crumbs: Crumb[] = segments.map((segment, index) => {
+	const crumbs: Crumb[] = segments.flatMap((segment, index) => {
 		const href = `/${segments.slice(0, index + 1).join('/')}`;
 		const item = NAV_ITEMS.find(nav => nav.href === href);
-		const isLast = index === segments.length - 1;
-		return { href, label: item ? t(`dashboard.nav.${item.label}`) : isLast && pageTitle ? pageTitle : decodeURIComponent(segment) };
+		if (item) return [{ href, label: t(`dashboard.nav.${item.label}`) }];
+		const label = Object.hasOwn(labels, segment) ? labels[segment] : decodeURIComponent(segment);
+		return label === null || label === undefined ? [] : [{ href, label }];
 	});
 
 	return (

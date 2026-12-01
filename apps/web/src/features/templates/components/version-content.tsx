@@ -1,0 +1,57 @@
+import { Button } from '@templr/ui/components/button';
+import { ArrowLeftIcon } from 'lucide-react';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { BreadcrumbLabels } from '@/features/dashboard/components/breadcrumb-labels';
+import { getLocale, getT } from '@/lib/i18n';
+import { templatesForRequest } from '@/lib/templates/server';
+import { getActiveWorkspace } from '@/lib/workspaces/active';
+import { templatePath } from '../paths';
+import { TemplateDocumentViewer } from './template-document-viewer';
+
+interface VersionContentProps {
+	/** The route params: the template id and the version number. */
+	readonly params: Promise<{ readonly id: string; readonly version: string }>;
+}
+
+/**
+ * A published version of a template of the active workspace, read-only.
+ * Unknown templates or versions, and other workspaces, are a 404. It reads the
+ * request, so the page renders it inside `<Suspense>`.
+ */
+export async function VersionContent({ params }: VersionContentProps) {
+	const { id, version } = await params;
+	const workspace = (await getActiveWorkspace())?.active;
+	// Without workspaces the layout shows an empty state instead of the page.
+	if (!workspace) return null;
+
+	const found = await templatesForRequest.getVersion(workspace.id, id, version);
+	const t = await getT();
+	if (!found.ok) {
+		if (found.error.code === 'not_found') notFound();
+		return <p className='p-4 text-sm text-destructive'>{t('templates.versions.loadFailed')}</p>;
+	}
+
+	const locale = await getLocale();
+	const publishedAt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(found.data.publishedAt);
+	return (
+		<div className='flex flex-1 flex-col'>
+			<BreadcrumbLabels labels={{ [found.data.templateId]: found.data.name, [version]: `v${found.data.version}`, versions: null }} />
+			<div className='flex items-center justify-between gap-4 border-b px-4 py-2'>
+				<div className='min-w-0'>
+					<h1 className='truncate font-heading text-base font-medium'>{t('templates.versions.heading', { name: found.data.name, version: found.data.version })}</h1>
+					<p className='text-xs text-muted-foreground'>{t('templates.versions.publishedAt', { date: publishedAt })}</p>
+				</div>
+				<Button render={<Link href={templatePath(found.data.templateId)} />} size='sm' variant='outline'>
+					<ArrowLeftIcon />
+					{t('templates.versions.backToEditor')}
+				</Button>
+			</div>
+			<div className='flex-1 overflow-auto bg-muted/30 p-6'>
+				<div className='mx-auto max-w-2xl rounded-lg border bg-background p-6'>
+					<TemplateDocumentViewer document={found.data.document} />
+				</div>
+			</div>
+		</div>
+	);
+}

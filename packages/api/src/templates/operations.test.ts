@@ -46,6 +46,12 @@ function fakeTemplates(calls: string[]): TemplatesApi {
 		createTemplate: (userId, workspaceId) => Promise.resolve(access(userId, workspaceId, true) ?? { data: template, ok: true }),
 		deleteTemplate: (userId, workspaceId, templateId) => Promise.resolve(access(userId, workspaceId, true) ?? found(templateId) ?? { data: { id: templateId }, ok: true }),
 		getTemplate: (userId, workspaceId, templateId) => Promise.resolve(access(userId, workspaceId, false) ?? found(templateId) ?? { data: template, ok: true }),
+		getTemplateVersion: (userId, workspaceId, templateId, version) =>
+			Promise.resolve(
+				access(userId, workspaceId, false) ??
+					found(templateId) ??
+					(String(version) === '1' ? { data: { ...template, document: template.document, publishedAt: new Date(), templateId, version: 1 }, ok: true } : notFound())
+			),
 		listTemplates: (userId, workspaceId, query) => Promise.resolve(access(userId, workspaceId, false) ?? { data: { items: [template], nextCursor: null, total: query.limit }, ok: true }),
 		listTemplateVersions: (userId, workspaceId) => Promise.resolve(access(userId, workspaceId, false) ?? { data: { items: [], nextCursor: null, total: 0 }, ok: true }),
 		publishTemplate: (userId, workspaceId) =>
@@ -101,6 +107,13 @@ describe('template operations', () => {
 			expect(result).toMatchObject({ error: { code: 'forbidden' }, ok: false });
 		}
 		expect(refreshes()).toBe(0);
+	});
+
+	test('read a published version, also as a viewer', async () => {
+		const { operations } = setup();
+
+		expect(await operations.getVersion(OTHER_WORKSPACE_ID, TEMPLATE_ID, '1')).toMatchObject({ data: { version: 1 }, ok: true });
+		expect(await operations.getVersion(WORKSPACE_ID, TEMPLATE_ID, 2)).toMatchObject({ error: { code: 'not_found' }, ok: false });
 	});
 
 	test('browse with a parsed search text', async () => {
