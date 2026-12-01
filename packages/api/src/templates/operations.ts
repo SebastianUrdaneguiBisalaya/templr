@@ -28,6 +28,7 @@ export type TemplatesApi = Pick<
 	| 'listTemplateVersions'
 	| 'publishTemplate'
 	| 'renderWorkspaceTemplate'
+	| 'renderWorkspaceTemplateVersion'
 	| 'updateTemplate'
 >;
 
@@ -97,6 +98,10 @@ export function templateOperations(deps: TemplateOperationsDeps) {
 		/** Renders the draft with placeholder values, for the editor preview. Requires `template:read`. */
 		preview: (workspaceId: string, templateId: string, values?: PreviewValues) =>
 			run(templateArgs, { templateId, workspaceId }, (userId, args) => templates.renderWorkspaceTemplate(userId, args.workspaceId, args.templateId, values)),
+
+		/** Renders one published version with placeholder values, for the version preview. Requires `template:read`. */
+		previewVersion: (workspaceId: string, templateId: string, version: number | string, values?: PreviewValues) =>
+			run(templateArgs, { templateId, workspaceId }, (userId, args) => templates.renderWorkspaceTemplateVersion(userId, args.workspaceId, args.templateId, version, values)),
 
 		/** Publishes the draft as a new version. Requires `template:update`. */
 		publish: (workspaceId: string, templateId: string) => write(templateArgs, { templateId, workspaceId }, (userId, args) => templates.publishTemplate(userId, args.workspaceId, args.templateId)),

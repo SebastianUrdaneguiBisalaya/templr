@@ -57,6 +57,8 @@ function fakeTemplates(calls: string[]): TemplatesApi {
 		publishTemplate: (userId, workspaceId) =>
 			Promise.resolve(access(userId, workspaceId, true) ?? { error: new TemplatesError('database_error', 'insert into template_versions failed: connection refused'), ok: false }),
 		renderWorkspaceTemplate: (userId, workspaceId) => Promise.resolve(access(userId, workspaceId, false) ?? { data: { html: '<p>Hi</p>', text: 'Hi' }, ok: true }),
+		renderWorkspaceTemplateVersion: (userId, workspaceId, templateId, version) =>
+			Promise.resolve(access(userId, workspaceId, false) ?? found(templateId) ?? (String(version) === '1' ? { data: { html: '<p>Hello</p>', text: 'Hello' }, ok: true } : notFound())),
 		updateTemplate: (userId, workspaceId, templateId) => Promise.resolve(access(userId, workspaceId, true) ?? found(templateId) ?? { data: template, ok: true }),
 	};
 }
@@ -129,6 +131,8 @@ describe('template operations', () => {
 
 		expect((await operations.list(OTHER_WORKSPACE_ID)).ok).toBe(true);
 		expect((await operations.preview(OTHER_WORKSPACE_ID, TEMPLATE_ID, { name: 'Jane' })).ok).toBe(true);
+		expect(await operations.previewVersion(OTHER_WORKSPACE_ID, TEMPLATE_ID, 1, { name: 'Jane' })).toMatchObject({ data: { text: 'Hello' }, ok: true });
+		expect(await operations.previewVersion(OTHER_WORKSPACE_ID, TEMPLATE_ID, 2)).toMatchObject({ error: { code: 'not_found' }, ok: false });
 	});
 
 	test('return not_found for a workspace the user cannot access', async () => {

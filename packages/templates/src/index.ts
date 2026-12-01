@@ -49,8 +49,9 @@ export {
 export { BLANK_TEMPLATE_DOCUMENT, type TemplateDocument, type TemplateNode, templateDocumentSchema, templateMarkSchema, templateNodeSchema } from './render/document';
 export { createTemplateExtensions, createVariableNode, ImageNode } from './render/extensions';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
-export { renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate } from './render/stored';
+export { renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate, renderWorkspaceTemplateVersion } from './render/stored';
 export { parseTemplateValues, type TemplateValues, templateValuesSchema } from './render/values';
+export { listTemplateVariables, type TemplateVariable } from './render/variables';
 export type { TemplatesFailure, TemplatesResult, TemplatesSuccess } from './types';
 export {
 	nextVersionNumber,

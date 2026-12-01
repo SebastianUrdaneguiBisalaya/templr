@@ -7,7 +7,7 @@
 import type { z } from 'zod';
 import { getTemplate, readTemplate } from '../manage/manage';
 import type { TemplatesResult } from '../types';
-import { readPublishedVersion } from '../versions/versions';
+import { getTemplateVersion, readPublishedVersion } from '../versions/versions';
 import { type RenderedTemplate, renderTemplate } from './render';
 import type { templateValuesSchema } from './values';
 
@@ -33,6 +33,30 @@ export async function renderWorkspaceTemplate(userId: string, workspaceId: strin
 	const template = await getTemplate(userId, workspaceId, templateId);
 	if (!template.ok) return template;
 	return await renderTemplate({ document: template.data.document, values });
+}
+
+/**
+ * Renders one published version of a stored template of a workspace, e.g. for
+ * previews of past versions. Requires `template:read`, like
+ * {@link renderWorkspaceTemplate}.
+ *
+ * @param userId - The session user's id; never from the client.
+ * @param workspaceId - The workspace from the request.
+ * @param templateId - The template from the request.
+ * @param version - The version number from the request, e.g. `3` or `'3'`.
+ * @param values - Values for the template placeholders, by key; missing keys use the placeholder's fallback.
+ * @returns The HTML and text, an access error, `not_found`, `invalid_input` for invalid values, `invalid_document` or `render_failed`.
+ */
+export async function renderWorkspaceTemplateVersion(
+	userId: string,
+	workspaceId: string,
+	templateId: string,
+	version: number | string,
+	values?: z.input<typeof templateValuesSchema>
+): Promise<TemplatesResult<RenderedTemplate>> {
+	const found = await getTemplateVersion(userId, workspaceId, templateId, version);
+	if (!found.ok) return found;
+	return await renderTemplate({ document: found.data.document, values });
 }
 
 /**
