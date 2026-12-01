@@ -17,7 +17,7 @@ Rules for any agent working in this repository.
 - Next.js app in `apps/web`: frontend and backend (API route handlers).
 - Logic lives in `packages/*`, one package per domain, one folder per feature inside a package.
 - `apps/*` only wires packages together; no business logic there.
-- Auth: Better Auth (`packages/auth`), Google, email OTP and email and password sign-in (emails verified and passwords reset with an OTP code); workspaces use its organization plugin.
+- Auth: Better Auth (`packages/auth`), sign-in with an email OTP code or Google, no passwords; an account keeps the method that created it (no account linking); workspaces use its organization plugin.
 - Database: PostgreSQL only, Drizzle ORM and migrations (`packages/database`).
 - Internal mailing: `packages/mailing`.
 - Translations (English and Spanish): `packages/i18n`.
