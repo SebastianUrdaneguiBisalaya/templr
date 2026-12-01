@@ -122,6 +122,39 @@ export const es: Translation = {
 			signOutFailed: 'No pudimos cerrar tu sesión. Inténtalo de nuevo.',
 		},
 	},
+	invitation: {
+		metaTitle: 'Invitación',
+		title: 'Únete a {{workspace}}',
+		description: '{{inviter}} te invitó a este workspace como {{role}}.',
+		accept: 'Aceptar invitación',
+		accepted: 'Te uniste a {{workspace}}.',
+		acceptFailed: 'No pudimos aceptar la invitación. Inténtalo de nuevo.',
+		switchAccount: 'Iniciar sesión con otra cuenta',
+		signedOut: {
+			title: 'Tienes una invitación',
+			description: 'Inicia sesión o crea una cuenta con el email que recibió la invitación para aceptarla.',
+			signIn: 'Iniciar sesión',
+			signUp: 'Crear una cuenta',
+		},
+		otherEmail: {
+			title: 'Esta invitación es para otro email',
+			description: 'Iniciaste sesión como {{email}}. Inicia sesión con el email que recibió la invitación.',
+		},
+		invalid: {
+			title: 'Esta invitación no es válida',
+			description: 'Puede que haya expirado, se haya cancelado o ya se haya usado. Pide una nueva invitación.',
+		},
+		failed: {
+			title: 'No pudimos abrir la invitación',
+			description: 'Inténtalo de nuevo en un momento.',
+		},
+	},
+	roles: {
+		owner: 'propietario',
+		admin: 'administrador',
+		editor: 'editor',
+		viewer: 'lector',
+	},
 	legal: {
 		terms: { title: 'Términos y condiciones' },
 		privacy: { title: 'Política de privacidad' },

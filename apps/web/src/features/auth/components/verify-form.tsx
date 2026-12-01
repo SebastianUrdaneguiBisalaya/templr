@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { authClient } from '@/lib/auth-client';
 import { authErrorMessage } from '../errors';
-import { AFTER_SIGN_IN_PATH } from '../paths';
+import { AFTER_SIGN_IN_PATH, nextFromLocation } from '../paths';
 import { type VerifyValues, verifySchema } from '../schemas';
 import { CodeField } from './code-field';
 
@@ -35,7 +35,7 @@ export function VerifyForm({ email, name }: VerifyFormProps) {
 			toast.add({ title: authErrorMessage(error, t), type: 'error' });
 			return;
 		}
-		router.replace(AFTER_SIGN_IN_PATH);
+		router.replace(nextFromLocation() ?? AFTER_SIGN_IN_PATH);
 		router.refresh();
 	}
 

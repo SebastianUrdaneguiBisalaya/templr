@@ -120,6 +120,39 @@ export const en = {
 			signOutFailed: 'We could not sign you out. Please try again.',
 		},
 	},
+	invitation: {
+		metaTitle: 'Invitation',
+		title: 'Join {{workspace}}',
+		description: '{{inviter}} invited you to this workspace as {{role}}.',
+		accept: 'Accept invitation',
+		accepted: 'You joined {{workspace}}.',
+		acceptFailed: 'We could not accept the invitation. Please try again.',
+		switchAccount: 'Sign in with another account',
+		signedOut: {
+			title: 'You have an invitation',
+			description: 'Sign in or create an account with the email that received the invitation to accept it.',
+			signIn: 'Sign in',
+			signUp: 'Create an account',
+		},
+		otherEmail: {
+			title: 'This invitation is for another email',
+			description: 'You are signed in as {{email}}. Sign in with the email that received the invitation.',
+		},
+		invalid: {
+			title: 'This invitation is not valid',
+			description: 'It may have expired, been cancelled or already been used. Ask for a new invitation.',
+		},
+		failed: {
+			title: 'We could not open the invitation',
+			description: 'Please try again in a moment.',
+		},
+	},
+	roles: {
+		owner: 'owner',
+		admin: 'admin',
+		editor: 'editor',
+		viewer: 'viewer',
+	},
 	legal: {
 		terms: { title: 'Terms and Conditions' },
 		privacy: { title: 'Privacy Policy' },

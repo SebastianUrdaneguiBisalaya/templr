@@ -10,6 +10,7 @@ const UNKNOWN_WORKSPACE_ID = '11111111-2222-4333-8444-555555555555';
 const OWN_MEMBER_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const LAST_OWNER_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const EDITOR_MEMBER_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const INVITATION_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
 /** The caller's role in each workspace; any other workspace is not accessible. */
 const ROLES: Readonly<Record<string, 'admin' | 'viewer'>> = { [VIEWER_WORKSPACE_ID]: 'viewer', [WORKSPACE_ID]: 'admin' };
@@ -50,6 +51,25 @@ function fakeWorkspaces(calls: WorkspaceCaller[]): WorkspacesApi {
 			calls.push(who);
 			return Promise.resolve({ data: { createdAt: new Date(), id: WORKSPACE_ID, name: input.name, slug: 'acme-abc123' }, ok: true });
 		},
+		getWorkspaceInvitation: (who, invitationId) => {
+			calls.push(who);
+			return Promise.resolve(
+				invitationId === INVITATION_ID
+					? {
+							data: {
+								email: 'new@example.com',
+								expiresAt: invitation.expiresAt,
+								id: invitationId,
+								inviterEmail: 'owner@example.com',
+								roles: ['editor'],
+								workspaceId: WORKSPACE_ID,
+								workspaceName: 'Acme',
+							},
+							ok: true,
+						}
+					: fail('not_found', 'Invitation not found.')
+			);
+		},
 		inviteWorkspaceMember: (who, workspaceId) => Promise.resolve(access(who, workspaceId, true) ?? { data: invitation, ok: true }),
 		listWorkspaceInvitations: (who, workspaceId) => Promise.resolve(access(who, workspaceId, true) ?? { data: [invitation], ok: true }),
 		listUserWorkspaces: who => {
@@ -89,6 +109,15 @@ function setup(signedIn = true) {
 }
 
 describe('workspace operations', () => {
+	test('read an invitation for its recipient without refreshing the page', async () => {
+		const { calls, operations, refreshes } = setup();
+
+		expect(await operations.getInvitation(INVITATION_ID)).toMatchObject({ data: { roles: ['editor'], workspaceName: 'Acme' }, ok: true });
+		expect(await operations.getInvitation('unknown')).toMatchObject({ error: { code: 'not_found' }, ok: false });
+		expect(calls).toEqual([caller, caller]);
+		expect(refreshes()).toBe(0);
+	});
+
 	test('run as the session caller and refresh the page after a write', async () => {
 		const { calls, operations, refreshes } = setup();
 

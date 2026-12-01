@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
+import { AuthLink } from '@/features/auth/components/auth-link';
 import { AuthSection } from '@/features/auth/components/auth-section';
 import { OAuthErrorToast } from '@/features/auth/components/oauth-error-toast';
 import { RedirectIfSignedIn } from '@/features/auth/components/redirect-if-signed-in';
@@ -21,9 +21,7 @@ export default async function SignInPage() {
 			footer={
 				<>
 					{t('auth.signIn.noAccount')}&nbsp;
-					<Link className='text-foreground hover:underline' href={AUTH_PATHS.signUp}>
-						{t('auth.signIn.signUpLink')}
-					</Link>
+					<AuthLink href={AUTH_PATHS.signUp}>{t('auth.signIn.signUpLink')}</AuthLink>
 				</>
 			}
 			title={t('auth.signIn.title')}

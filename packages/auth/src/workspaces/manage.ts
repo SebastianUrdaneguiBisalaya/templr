@@ -16,7 +16,7 @@ import { member as memberTable } from '@templr/database/schema';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { auth } from '../authentication/auth';
-import type { WorkspacePermission, WorkspaceRole } from '../authorization/permissions';
+import { parseRoles, type WorkspacePermission, type WorkspaceRole } from '../authorization/permissions';
 import { requireWorkspaceAccess } from '../authorization/workspace-access';
 import { type AuthResult, attempt, failure, success } from '../errors';
 import { fromApiError } from './errors';
@@ -296,6 +296,37 @@ export interface AcceptedInvitation {
 	readonly memberId: string;
 	readonly role: string;
 	readonly workspaceId: string;
+}
+
+/** An invitation as its recipient sees it before accepting it. */
+export interface InvitationPreview {
+	/** The invited email address. */
+	readonly email: string;
+	readonly expiresAt: Date;
+	readonly id: string;
+	/** The email of the member who sent it. */
+	readonly inviterEmail: string;
+	/** The roles the recipient will get. */
+	readonly roles: readonly WorkspaceRole[];
+	readonly workspaceId: string;
+	readonly workspaceName: string;
+}
+
+/**
+ * Reads an invitation for its recipient: the caller's email must be the
+ * invited one. A missing, expired, used or cancelled invitation is
+ * `not_found`; one addressed to another email is `forbidden`.
+ *
+ * @param caller - The signed-in user.
+ * @param invitationId - The invitation id, from the invitation link.
+ */
+export async function getWorkspaceInvitation(caller: WorkspaceCaller, invitationId: string): Promise<AuthResult<InvitationPreview>> {
+	if (!idSchema.safeParse(invitationId).success) return failure('not_found', 'Invitation not found.');
+
+	const found = await call('Could not read the invitation.', () => auth.api.getInvitation({ headers: caller.headers, query: { id: invitationId } }));
+	if (!found.ok) return found.error.code === 'validation_error' ? failure('not_found', 'Invitation not found.') : found;
+	const { email, expiresAt, id, inviterEmail, organizationId, organizationName, role } = found.data;
+	return success({ email, expiresAt, id, inviterEmail, roles: parseRoles(role), workspaceId: organizationId, workspaceName: organizationName });
 }
 
 /**

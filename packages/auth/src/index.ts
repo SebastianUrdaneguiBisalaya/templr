@@ -58,6 +58,8 @@ export {
 	acceptWorkspaceInvitation,
 	cancelWorkspaceInvitation,
 	createWorkspace,
+	getWorkspaceInvitation,
+	type InvitationPreview,
 	inviteWorkspaceMember,
 	listWorkspaceInvitations,
 	listWorkspaceMembers,

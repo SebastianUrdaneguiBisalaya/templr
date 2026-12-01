@@ -1,15 +1,11 @@
-import Link from 'next/link';
 import { AUTH_PATHS } from '../paths';
+import { AuthLink } from './auth-link';
 
 interface BackToSignInProps {
 	readonly label: string;
 }
 
-/** Link back to the sign-in page, shown below the secondary auth forms. */
+/** Link back to the sign-in page, shown below the secondary auth forms; keeps the `next` param. */
 export function BackToSignIn({ label }: BackToSignInProps) {
-	return (
-		<Link className='text-foreground hover:underline' href={AUTH_PATHS.signIn}>
-			{label}
-		</Link>
-	);
+	return <AuthLink href={AUTH_PATHS.signIn}>{label}</AuthLink>;
 }
