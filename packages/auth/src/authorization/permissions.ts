@@ -82,3 +82,49 @@ export function can(roles: readonly WorkspaceRole[], permission: WorkspacePermis
 	const request = Object.fromEntries(Object.entries(permission).map(([resource, actions]) => [resource, [...actions]]));
 	return roles.some(role => WORKSPACE_ROLES[role].authorize(request).success);
 }
+
+/** A single permission written as `"<resource>:<action>"`, e.g. `"template:update"`. */
+export type WorkspacePermissionString = { [Resource in keyof Statements]: `${Resource}:${Statements[Resource][number]}` }[keyof Statements];
+
+/** Every `"<resource>:<action>"` of one resource. */
+function permissionStringsOf<Resource extends keyof Statements>(resource: Resource): `${Resource}:${Statements[Resource][number]}`[] {
+	return WORKSPACE_STATEMENTS[resource].map(action => `${resource}:${action}` as const);
+}
+
+/** The permission strings of every resource; the mapped type makes a missing resource a compile error. */
+const PERMISSIONS_BY_RESOURCE: { readonly [Resource in keyof Statements]: readonly `${Resource}:${Statements[Resource][number]}`[] } = {
+	ac: permissionStringsOf('ac'),
+	apiKey: permissionStringsOf('apiKey'),
+	auditLog: permissionStringsOf('auditLog'),
+	invitation: permissionStringsOf('invitation'),
+	member: permissionStringsOf('member'),
+	organization: permissionStringsOf('organization'),
+	team: permissionStringsOf('team'),
+	template: permissionStringsOf('template'),
+};
+
+/** Every permission string of the matrix. */
+const ALL_PERMISSIONS: readonly WorkspacePermissionString[] = Object.values(PERMISSIONS_BY_RESOURCE).flat();
+
+/** Whether `role` grants the single permission `"<resource>:<action>"`. */
+function grants(role: WorkspaceRole, permission: WorkspacePermissionString): boolean {
+	const [resource = '', action = ''] = permission.split(':');
+	return WORKSPACE_ROLES[role].authorize({ [resource]: [action] }).success;
+}
+
+/**
+ * The permissions of each role as `"<resource>:<action>"` strings, derived from
+ * {@link WORKSPACE_ROLES}. The web app feeds them to its UI authorization
+ * (RBAC), so what the interface shows always matches what the server allows.
+ *
+ * @example
+ * ```ts
+ * ROLE_PERMISSIONS.viewer; // ['template:read']
+ * ```
+ */
+export const ROLE_PERMISSIONS: Readonly<Record<WorkspaceRole, readonly WorkspacePermissionString[]>> = {
+	admin: ALL_PERMISSIONS.filter(permission => grants('admin', permission)),
+	editor: ALL_PERMISSIONS.filter(permission => grants('editor', permission)),
+	owner: ALL_PERMISSIONS.filter(permission => grants('owner', permission)),
+	viewer: ALL_PERMISSIONS.filter(permission => grants('viewer', permission)),
+};
