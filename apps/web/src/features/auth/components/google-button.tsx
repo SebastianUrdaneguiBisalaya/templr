@@ -1,5 +1,6 @@
 'use client';
 
+import { Google } from '@ridemountainpig/svgl-react';
 import { useTranslation } from '@templr/i18n/react';
 import { Button } from '@templr/ui/components/button';
 import { toast } from '@templr/ui/components/toast';
@@ -28,6 +29,7 @@ export function GoogleButton() {
 
 	return (
 		<Button className='w-full' disabled={pending} onClick={signIn} type='button' variant='outline'>
+			<Google aria-hidden='true' />
 			{t('auth.google')}
 		</Button>
 	);

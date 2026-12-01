@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "catalog:",
+    "@ridemountainpig/svgl-react": "catalog:",
     "@templr/assets": "workspace:*",
     "@templr/audit": "workspace:*",
     "@templr/auth": "workspace:*",
