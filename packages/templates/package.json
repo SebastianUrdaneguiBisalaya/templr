@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./errors": "./src/errors.ts",
+    "./extensions": "./src/render/extensions.tsx",
     "./schemas": "./src/schemas.ts"
   },
   "scripts": {

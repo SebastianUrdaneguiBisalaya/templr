@@ -16,7 +16,7 @@ if (existsSync(rootEnvFile)) process.loadEnvFile(rootEnvFile);
 
 const nextConfig: NextConfig = {
 	/** Workspace packages export TypeScript sources. */
-	transpilePackages: ['@templr/assets', '@templr/audit', '@templr/auth', '@templr/database', '@templr/i18n', '@templr/logging', '@templr/mailing', '@templr/ui'],
+	transpilePackages: ['@templr/api', '@templr/assets', '@templr/audit', '@templr/auth', '@templr/database', '@templr/i18n', '@templr/logging', '@templr/mailing', '@templr/templates', '@templr/ui'],
 	cacheComponents: true,
 	/** Self-contained server (`.next/standalone`) used by the production Docker image. */
 	output: 'standalone',
