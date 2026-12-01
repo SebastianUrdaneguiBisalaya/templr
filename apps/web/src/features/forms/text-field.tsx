@@ -10,11 +10,13 @@ interface TextFieldProps<T extends FieldValues> {
 	readonly label: string;
 	readonly name: FieldPath<T>;
 	readonly placeholder?: string;
+	/** Marks the input as required; its label shows a red asterisk (global CSS). */
+	readonly required?: boolean;
 	readonly type?: 'email' | 'text';
 }
 
 /** A labelled input bound to a React Hook Form field, showing its Zod error below. */
-export function TextField<T extends FieldValues>({ autoComplete, control, label, name, placeholder, type = 'text' }: TextFieldProps<T>) {
+export function TextField<T extends FieldValues>({ autoComplete, control, label, name, placeholder, required, type = 'text' }: TextFieldProps<T>) {
 	return (
 		<Controller
 			control={control}
@@ -22,7 +24,7 @@ export function TextField<T extends FieldValues>({ autoComplete, control, label,
 			render={({ field, fieldState }) => (
 				<Field data-invalid={fieldState.invalid}>
 					<FieldLabel htmlFor={name}>{label}</FieldLabel>
-					<Input {...field} aria-invalid={fieldState.invalid} autoComplete={autoComplete} id={name} placeholder={placeholder} type={type} />
+					<Input {...field} aria-invalid={fieldState.invalid} autoComplete={autoComplete} id={name} placeholder={placeholder} required={required} type={type} />
 					{fieldState.invalid && <FieldError errors={[fieldState.error]} />}
 				</Field>
 			)}

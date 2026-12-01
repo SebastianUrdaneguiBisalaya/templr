@@ -21,13 +21,21 @@ const nameSchema = z
 	.min(1, { error: 'The name is required.' })
 	.max(MAX_WORKSPACE_NAME_LENGTH, { error: `The name must not exceed ${MAX_WORKSPACE_NAME_LENGTH} characters.` });
 
+/** The shortest workspace slug. */
+export const MIN_WORKSPACE_SLUG_LENGTH = 3;
+
+/** The longest workspace slug. */
+export const MAX_WORKSPACE_SLUG_LENGTH = 48;
+
 /** Lowercase letters, digits and single hyphens, e.g. `acme-studio`. */
+export const WORKSPACE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 const slugSchema = z
 	.string()
 	.trim()
-	.min(3, { error: 'The slug must have at least 3 characters.' })
-	.max(48, { error: 'The slug must not exceed 48 characters.' })
-	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { error: 'The slug may only contain lowercase letters, digits and hyphens.' });
+	.min(MIN_WORKSPACE_SLUG_LENGTH, { error: `The slug must have at least ${MIN_WORKSPACE_SLUG_LENGTH} characters.` })
+	.max(MAX_WORKSPACE_SLUG_LENGTH, { error: `The slug must not exceed ${MAX_WORKSPACE_SLUG_LENGTH} characters.` })
+	.regex(WORKSPACE_SLUG_PATTERN, { error: 'The slug may only contain lowercase letters, digits and hyphens.' });
 
 export const createWorkspaceInputSchema = z.object({ name: nameSchema, slug: slugSchema.optional() });
 
