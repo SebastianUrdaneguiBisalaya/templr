@@ -19,7 +19,16 @@ import { type SessionDeps, sessionRunners } from '../actions/run';
 /** The `@templr/templates` functions the operations use. */
 export type TemplatesApi = Pick<
 	typeof templatesPackage,
-	'browseTemplates' | 'createTemplate' | 'deleteTemplate' | 'getTemplate' | 'listTemplates' | 'listTemplateVersions' | 'publishTemplate' | 'renderWorkspaceTemplate' | 'updateTemplate'
+	| 'browseTemplates'
+	| 'createTemplate'
+	| 'deleteTemplate'
+	| 'getTemplate'
+	| 'getTemplateVersion'
+	| 'listTemplates'
+	| 'listTemplateVersions'
+	| 'publishTemplate'
+	| 'renderWorkspaceTemplate'
+	| 'updateTemplate'
 >;
 
 /** What the operations depend on. */
@@ -76,6 +85,10 @@ export function templateOperations(deps: TemplateOperationsDeps) {
 
 		/** Lists the workspace's templates, most recently updated first. Requires `template:read`. */
 		list: (workspaceId: string, query?: ListQueryInput) => run(listArgs, { query, workspaceId }, (userId, args) => templates.listTemplates(userId, args.workspaceId, args.query)),
+
+		/** Reads one published version of a template with its document. Requires `template:read`. */
+		getVersion: (workspaceId: string, templateId: string, version: number | string) =>
+			run(templateArgs, { templateId, workspaceId }, (userId, args) => templates.getTemplateVersion(userId, args.workspaceId, args.templateId, version)),
 
 		/** Lists the published versions of a template, newest first. Requires `template:read`. */
 		listVersions: (workspaceId: string, templateId: string, query?: VersionListQueryInput) =>

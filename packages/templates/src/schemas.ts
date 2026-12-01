@@ -10,4 +10,4 @@ export { MAX_TEMPLATE_SEARCH_LENGTH, type TemplateBrowseQuery, type TemplateList
 export { createTemplateInputSchema, MAX_TEMPLATE_NAME_LENGTH, templateIdSchema, templateListQuerySchema, templateNameSchema, updateTemplateInputSchema } from './manage/schemas';
 export { BLANK_TEMPLATE_DOCUMENT, type TemplateDocument, templateAttributeValueSchema, templateDocumentSchema, templateMarkSchema, templateNodeSchema } from './render/document';
 export { templateValuesSchema } from './render/values';
-export { templateVersionListQuerySchema, versionCursorSchema } from './versions/schemas';
+export { templateVersionListQuerySchema, templateVersionNumberSchema, versionCursorSchema } from './versions/schemas';

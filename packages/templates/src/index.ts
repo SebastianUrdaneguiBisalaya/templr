@@ -61,4 +61,4 @@ export {
 	toTemplateVersion,
 	versionCursorSchema,
 } from './versions/schemas';
-export { listTemplateVersions, publishTemplate, readPublishedTemplates, readPublishedVersion } from './versions/versions';
+export { getTemplateVersion, listTemplateVersions, publishTemplate, readPublishedTemplates, readPublishedVersion } from './versions/versions';

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { decodeCursor } from '@templr/database/pagination';
-import { nextVersionNumber, type TemplateVersionRow, templateVersionListQuerySchema, toTemplateVersion, versionCursorSchema } from './schemas';
+import { nextVersionNumber, type TemplateVersionRow, templateVersionListQuerySchema, templateVersionNumberSchema, toTemplateVersion, versionCursorSchema } from './schemas';
 
 const document = { content: [{ content: [{ text: 'Hello', type: 'text' }], type: 'paragraph' }], type: 'doc' as const };
 
@@ -45,5 +45,16 @@ describe('templateVersionListQuerySchema', () => {
 	test('rejects cursors that are not a positive version', () => {
 		expect(templateVersionListQuerySchema.safeParse({ cursor: cursorOf({ version: 0 }) }).success).toBeFalse();
 		expect(decodeCursor(cursorOf({ at: 'x', id: 'y' }), versionCursorSchema)).toBeNull();
+	});
+});
+
+describe('templateVersionNumberSchema', () => {
+	test('accepts positive whole numbers, also as text from a URL', () => {
+		expect(templateVersionNumberSchema.parse('3')).toBe(3);
+		expect(templateVersionNumberSchema.parse(1)).toBe(1);
+	});
+
+	test('rejects anything else', () => {
+		for (const value of ['0', '-1', '1.5', 'abc', '']) expect(templateVersionNumberSchema.safeParse(value).success).toBe(false);
 	});
 });
