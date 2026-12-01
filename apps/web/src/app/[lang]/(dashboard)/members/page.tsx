@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { WorkspaceGate } from '@/features/dashboard/components/workspace-gate';
 import { MembersContent } from '@/features/members/components/members-content';
+import { MembersSkeleton } from '@/features/members/components/members-skeleton';
 import { getT } from '@/lib/i18n';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** `/members`: the members and pending invitations of the active workspace. */
 export default function MembersPage() {
 	return (
-		<Suspense>
+		<Suspense fallback={<MembersSkeleton />}>
 			<WorkspaceGate>
 				<MembersContent />
 			</WorkspaceGate>
