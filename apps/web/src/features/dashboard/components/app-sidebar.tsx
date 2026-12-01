@@ -1,0 +1,58 @@
+'use client';
+
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu, SidebarRail, SidebarTrigger, useSidebar } from '@templr/ui/components/sidebar';
+import { useHotkeys } from '@usehotkeys/react';
+import { Logo } from '@/features/brand/logo';
+import type { WorkspaceOption } from '../workspaces';
+import { CommandPalette } from './command-palette';
+import { NavMain } from './nav-main';
+import { NavUser } from './nav-user';
+import { WorkspaceSwitcher } from './workspace-switcher';
+
+/** The shortcut that collapses and expands the sidebar. */
+export const TOGGLE_SIDEBAR_HOTKEY = 'mod+b';
+
+interface AppSidebarProps {
+	readonly activeWorkspaceId: string | null;
+	readonly workspaces: readonly WorkspaceOption[];
+}
+
+/**
+ * The sidebar of every protected page: logo and toggle, workspace switcher,
+ * command palette, main navigation and the signed-in user. Collapses to icons
+ * with the toggle or with `⌘B` / `Ctrl+B`.
+ */
+export function AppSidebar({ activeWorkspaceId, workspaces }: AppSidebarProps) {
+	const { toggleSidebar } = useSidebar();
+
+	useHotkeys(TOGGLE_SIDEBAR_HOTKEY, event => {
+		event.preventDefault();
+		toggleSidebar();
+	});
+
+	return (
+		<Sidebar collapsible='icon'>
+			<SidebarHeader>
+				<div className='flex h-8 items-center justify-between gap-2 px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0'>
+					<Logo className='group-data-[collapsible=icon]:hidden' />
+					<SidebarTrigger />
+				</div>
+				<WorkspaceSwitcher activeId={activeWorkspaceId} workspaces={workspaces} />
+				<SidebarGroup className='p-0'>
+					<SidebarGroupContent>
+						<SidebarMenu>
+							<CommandPalette />
+						</SidebarMenu>
+					</SidebarGroupContent>
+				</SidebarGroup>
+			</SidebarHeader>
+			<SidebarContent>
+				<NavMain />
+			</SidebarContent>
+			<SidebarFooter>
+				<NavUser />
+			</SidebarFooter>
+			<SidebarRail />
+		</Sidebar>
+	);
+}

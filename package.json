@@ -43,7 +43,10 @@
       "@seriousme/openapi-schema-validator": "2.12.0",
       "react-hook-form": "7.92.0",
       "@hookform/resolvers": "7.0.10",
-      "@ridemountainpig/svgl-react": "1.0.20"
+      "@ridemountainpig/svgl-react": "1.0.20",
+      "lucide-react": "1.84.0",
+      "@usehotkeys/core": "0.1.0",
+      "@usehotkeys/react": "0.1.1"
     }
   },
   "scripts": {

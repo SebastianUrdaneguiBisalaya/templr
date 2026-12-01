@@ -29,7 +29,7 @@ Rules for any agent working in this repository.
 ```
 apps/web/src/
   app/[lang]/     pages, localized by the proxy
-  app/[lang]/(platform)/  authenticated pages: the layout validates the session and provides `useCurrentUser()`
+  app/[lang]/(dashboard)/  authenticated pages: the layout validates the session and provides `useCurrentUser()`
   app/api/        route handlers
   features/<name>/  UI of one feature: components, form schemas, paths
   lib/            Next.js wiring only (server actions, cache, auth client, session, i18n, theme)

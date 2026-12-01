@@ -62,6 +62,28 @@ export const en = {
 	},
 	dashboard: {
 		title: 'Dashboard',
+		nav: {
+			apiKeys: 'API keys',
+			assets: 'Assets',
+			dashboard: 'Dashboard',
+			members: 'Members',
+			settings: 'Settings',
+			templates: 'Templates',
+		},
+		commandPalette: {
+			trigger: 'Search',
+			title: 'Command palette',
+			description: 'Search for a page to go to.',
+			placeholder: 'Type a page name…',
+			empty: 'No results.',
+			navigation: 'Navigation',
+		},
+		workspace: {
+			label: 'Workspace',
+			select: 'Select a workspace',
+			none: 'No workspace',
+			switchFailed: 'We could not switch the workspace. Please try again.',
+		},
 	},
 	legal: {
 		terms: { title: 'Terms and Conditions' },
