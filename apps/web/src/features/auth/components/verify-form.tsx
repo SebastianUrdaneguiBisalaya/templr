@@ -11,22 +11,18 @@ import { useForm } from 'react-hook-form';
 import { authClient } from '@/lib/auth-client';
 import { authErrorMessage } from '../errors';
 import { AFTER_SIGN_IN_PATH } from '../paths';
-import { type OtpPurpose, type VerifyValues, verifySchema } from '../schemas';
+import { type VerifyValues, verifySchema } from '../schemas';
 import { CodeField } from './code-field';
 
 interface VerifyFormProps {
 	/** Where the code was sent. */
 	readonly email: string;
-	/** Signs in with the code, or verifies the email of a new account (which also signs in). */
-	readonly purpose: OtpPurpose;
+	/** The name typed on sign-up, given to the account if the code creates it. */
+	readonly name?: string | undefined;
 }
 
-function verify(email: string, otp: string, purpose: OtpPurpose) {
-	return purpose === 'sign-in' ? authClient.signIn.emailOtp({ email, otp }) : authClient.emailOtp.verifyEmail({ email, otp });
-}
-
-/** Checks the code emailed to `email` and signs the user in. */
-export function VerifyForm({ email, purpose }: VerifyFormProps) {
+/** Checks the code emailed to `email` and signs the user in, creating the account on first use. */
+export function VerifyForm({ email, name }: VerifyFormProps) {
 	const { t } = useTranslation();
 	const router = useRouter();
 	const schema = useMemo(() => verifySchema(t), [t]);
@@ -34,7 +30,7 @@ export function VerifyForm({ email, purpose }: VerifyFormProps) {
 	const [resending, setResending] = useState(false);
 
 	async function onSubmit({ code }: VerifyValues) {
-		const { error } = await verify(email, code, purpose);
+		const { error } = await authClient.signIn.emailOtp({ email, name, otp: code });
 		if (error) {
 			toast.add({ title: authErrorMessage(error, t), type: 'error' });
 			return;
@@ -45,7 +41,7 @@ export function VerifyForm({ email, purpose }: VerifyFormProps) {
 
 	async function resend() {
 		setResending(true);
-		const { error } = await authClient.emailOtp.sendVerificationOtp({ email, type: purpose });
+		const { error } = await authClient.emailOtp.sendVerificationOtp({ email, type: 'sign-in' });
 		setResending(false);
 		toast.add(error ? { title: authErrorMessage(error, t), type: 'error' } : { title: t('auth.verify.codeSent', { email }), type: 'success' });
 	}

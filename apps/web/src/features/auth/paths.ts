@@ -5,14 +5,11 @@
  * @module
  */
 
-import type { OtpPurpose } from './schemas';
-
 /** Where a user lands once signed in. */
 export const AFTER_SIGN_IN_PATH = '/';
 
 /** The auth pages without parameters. */
 export const AUTH_PATHS = {
-	forgotPassword: '/auth/forgot-password',
 	signIn: '/auth/sign-in',
 	signUp: '/auth/sign-up',
 } as const;
@@ -21,17 +18,10 @@ export const AUTH_PATHS = {
  * The page that asks for the code emailed to `email`.
  *
  * @param email - Where the code was sent.
- * @param purpose - What the code is for.
+ * @param name - The name typed on sign-up, given to the account if the code creates it.
  */
-export function verifyPath(email: string, purpose: OtpPurpose): string {
-	return `/auth/verify?${new URLSearchParams({ email, purpose }).toString()}`;
-}
-
-/**
- * The page that resets the password with the code emailed to `email`.
- *
- * @param email - Where the code was sent.
- */
-export function resetPasswordPath(email: string): string {
-	return `/auth/reset-password?${new URLSearchParams({ email }).toString()}`;
+export function verifyPath(email: string, name?: string): string {
+	const params = new URLSearchParams({ email });
+	if (name) params.set('name', name);
+	return `/auth/verify?${params.toString()}`;
 }

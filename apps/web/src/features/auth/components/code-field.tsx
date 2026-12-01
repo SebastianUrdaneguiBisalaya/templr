@@ -1,6 +1,6 @@
 'use client';
 
-import { OTP_LENGTH } from '@templr/auth/password';
+import { OTP_LENGTH } from '@templr/auth/sign-in-methods';
 import { Field, FieldError, FieldLabel } from '@templr/ui/components/field';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@templr/ui/components/input-otp';
 import { type Control, Controller, type FieldPath, type FieldValues } from 'react-hook-form';
