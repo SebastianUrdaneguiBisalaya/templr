@@ -20,6 +20,7 @@ Rules for any agent working in this repository.
 - Auth: Better Auth (`packages/auth`), sign-in with an email OTP code or Google, no passwords; an account keeps the method that created it (no account linking); workspaces use its organization plugin.
 - Database: PostgreSQL only, Drizzle ORM and migrations (`packages/database`).
 - Internal mailing: `packages/mailing`.
+- HTTP layer, REST API v1 handlers and OpenAPI document, server action operations: `packages/api`.
 - Translations (English and Spanish): `packages/i18n`.
 - UI components (shadcn): `packages/ui`.
 
@@ -30,7 +31,7 @@ apps/web/src/
   app/[lang]/     pages, localized by the proxy
   app/api/        route handlers
   features/<name>/  UI of one feature: components, form schemas, paths
-  lib/            app-level wiring (auth client, session, i18n)
+  lib/            Next.js wiring only (server actions, cache, auth client, session, i18n, theme)
   proxy.ts        locale rewrite and session redirect
 packages/<name>/
   src/index.ts    public API of the package
