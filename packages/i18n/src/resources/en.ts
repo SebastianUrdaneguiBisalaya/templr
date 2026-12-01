@@ -256,7 +256,6 @@ export const en = {
 		},
 		upload: {
 			action: 'Upload images',
-			list: 'Uploads',
 			progress: 'Uploading… {{percent}}%',
 			processing: 'Saving…',
 			cancel: 'Cancel upload',
@@ -265,6 +264,8 @@ export const en = {
 			tooLarge: 'The image must be at most {{max}} MB.',
 			done: 'Image uploaded.',
 			failed: 'We could not upload the image. Please try again.',
+			uploaded_one: '{{count}} image uploaded.',
+			uploaded_other: '{{count}} images uploaded.',
 		},
 		delete: {
 			action: 'Delete image',

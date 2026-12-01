@@ -28,6 +28,7 @@
         "@templr/templates": "workspace:*",
         "@templr/ui": "workspace:*",
         "@upflowi/core": "catalog:",
+        "@upflowi/react": "catalog:",
         "@upflowi/transport-xhr": "catalog:",
         "@useguardrail/core": "catalog:",
         "@useguardrail/react": "catalog:",
@@ -233,6 +234,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@upflowi/core": "0.3.0",
+    "@upflowi/react": "0.1.0",
     "@upflowi/transport-xhr": "0.3.0",
     "@useguardrail/core": "0.1.0",
     "@useguardrail/react": "0.1.0",
@@ -918,6 +920,8 @@
     "@ungap/structured-clone": ["@ungap/structured-clone@1.4.0", "", {}, "sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ=="],
 
     "@upflowi/core": ["@upflowi/core@0.3.0", "", {}, "sha512-243waxHTVw49R71CakS+uuxLgKSL+lf4IfvWjRQdzUFOXtzblSHZ9zCVW1OQ2AYzzfDzfwEE1HYpzWiccCnCKA=="],
+
+    "@upflowi/react": ["@upflowi/react@0.1.0", "", { "peerDependencies": { "@upflowi/core": "0.3.0", "react": ">=18" } }, "sha512-3JuJHsjZIHlAUu5PUMMwpxjgbrOPzEhpI+sC9KV0WA00ynKI21dKs03liy2BAWt/Ygc2CR+5+fQX3i+ouLNpjQ=="],
 
     "@upflowi/transport-xhr": ["@upflowi/transport-xhr@0.3.0", "", { "peerDependencies": { "@upflowi/core": "0.3.0" } }, "sha512-/Vn6aPp+FjpgkPXMOFA943a+K99YnoQVZ25BDJAk8klbv25+8LwNsPLXnd7Yp1f5YkCZ1By8t/wKxIcfbvS7yA=="],
 

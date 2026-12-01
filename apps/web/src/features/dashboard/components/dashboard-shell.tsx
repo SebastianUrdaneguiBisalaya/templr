@@ -1,7 +1,10 @@
 'use client';
 
 import { SidebarInset, SidebarProvider } from '@templr/ui/components/sidebar';
+import { UploadProvider } from '@upflowi/react';
 import type { ReactNode } from 'react';
+import { UploadToasts } from '@/features/assets/components/upload-toasts';
+import { assetUploads } from '@/features/assets/uploads';
 import { BreadcrumbLabelsProvider } from './breadcrumb-labels';
 import { PageHeader } from './page-header';
 
@@ -15,18 +18,23 @@ interface DashboardShellProps {
 /**
  * The frame of every protected page: the sidebar, and the page with its
  * header. It reads no request data, so the page is never held behind the
- * session read.
+ * session read. It also holds the image uploads and their toasts, so an upload
+ * keeps running while the user moves between pages; leaving the dashboard
+ * cancels them.
  */
 export function DashboardShell({ children, sidebar }: DashboardShellProps) {
 	return (
-		<SidebarProvider>
-			{sidebar}
-			<SidebarInset>
-				<BreadcrumbLabelsProvider>
-					<PageHeader />
-					{children}
-				</BreadcrumbLabelsProvider>
-			</SidebarInset>
-		</SidebarProvider>
+		<UploadProvider store={assetUploads}>
+			<SidebarProvider>
+				{sidebar}
+				<SidebarInset>
+					<BreadcrumbLabelsProvider>
+						<PageHeader />
+						{children}
+					</BreadcrumbLabelsProvider>
+				</SidebarInset>
+			</SidebarProvider>
+			<UploadToasts />
+		</UploadProvider>
 	);
 }

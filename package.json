@@ -51,6 +51,7 @@
       "@useguardrail/react": "0.1.0",
       "react-day-picker": "10.0.2",
       "@upflowi/core": "0.3.0",
+      "@upflowi/react": "0.1.0",
       "@upflowi/transport-xhr": "0.3.0"
     }
   },
