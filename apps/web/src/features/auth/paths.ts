@@ -6,7 +6,7 @@
  */
 
 /** Where a user lands once signed in. */
-export const AFTER_SIGN_IN_PATH = '/';
+export const AFTER_SIGN_IN_PATH = '/dashboard';
 
 /** The auth pages without parameters. */
 export const AUTH_PATHS = {
