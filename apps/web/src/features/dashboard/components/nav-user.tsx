@@ -26,22 +26,13 @@ import { z } from 'zod';
 import { AUTH_PATHS } from '@/features/auth/paths';
 import { authClient } from '@/lib/auth-client';
 import { useCurrentUser } from '@/lib/current-user';
+import { initialsOf } from '../initials';
 import { withoutLocale } from '../navigation';
 
 /** The themes the user can choose; `system` follows the operating system. */
 const THEMES = ['light', 'dark', 'system'] as const;
 
 const themeSchema = z.enum(THEMES);
-
-/** Up to two initials of a name: `John Doe` → `JD`. */
-function initialsOf(name: string): string {
-	return name
-		.split(/\s+/)
-		.filter(Boolean)
-		.slice(0, 2)
-		.map(part => part.charAt(0).toUpperCase())
-		.join('');
-}
 
 /**
  * The signed-in user at the bottom of the sidebar. Clicking it opens a menu
@@ -81,6 +72,20 @@ export function NavUser() {
 		router.refresh();
 	}
 
+	/** Avatar, name and email: shown in the sidebar and at the top of the menu. */
+	const profile = (
+		<>
+			<Avatar className='size-8 rounded-lg'>
+				{user.image && <AvatarImage alt={user.name} src={user.image} />}
+				<AvatarFallback className='rounded-lg'>{initials}</AvatarFallback>
+			</Avatar>
+			<div className='grid flex-1 text-left text-sm leading-tight'>
+				<span className='truncate font-medium'>{user.name}</span>
+				<span className='truncate text-xs text-muted-foreground'>{user.email}</span>
+			</div>
+		</>
+	);
+
 	const languageNames: Readonly<Record<Locale, string>> = { en: t('dashboard.user.languages.en'), es: t('dashboard.user.languages.es') };
 
 	return (
@@ -88,22 +93,12 @@ export function NavUser() {
 			<SidebarMenuItem>
 				<DropdownMenu>
 					<DropdownMenuTrigger render={<SidebarMenuButton size='lg' tooltip={user.name || user.email} />}>
-						<Avatar className='size-8 rounded-lg'>
-							{user.image && <AvatarImage alt={user.name} src={user.image} />}
-							<AvatarFallback className='rounded-lg'>{initials}</AvatarFallback>
-						</Avatar>
-						<div className='grid flex-1 text-left text-sm leading-tight'>
-							<span className='truncate font-medium'>{user.name}</span>
-							<span className='truncate text-xs text-muted-foreground'>{user.email}</span>
-						</div>
+						{profile}
 						<ChevronsUpDownIcon className='ml-auto' />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align='end' className='min-w-56' side={isMobile ? 'bottom' : 'right'}>
 						<DropdownMenuGroup>
-							<DropdownMenuLabel className='grid font-normal'>
-								<span className='truncate font-medium text-foreground'>{user.name}</span>
-								<span className='truncate text-xs text-muted-foreground'>{user.email}</span>
-							</DropdownMenuLabel>
+							<DropdownMenuLabel className='flex items-center gap-2 font-normal text-foreground'>{profile}</DropdownMenuLabel>
 						</DropdownMenuGroup>
 						<DropdownMenuSeparator />
 						<DropdownMenuGroup>

@@ -9,6 +9,7 @@ import { toast } from '@templr/ui/components/toast';
 import { BuildingIcon, CheckIcon, ChevronsUpDownIcon, PlusIcon } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { setActiveWorkspaceAction } from '@/lib/workspaces/actions';
+import { initialsOf } from '../initials';
 import type { WorkspaceOption } from '../workspaces';
 import { CreateWorkspaceDialog } from './create-workspace-dialog';
 
@@ -52,7 +53,7 @@ export function WorkspaceSwitcher({ activeId, workspaces }: WorkspaceSwitcherPro
 				<DropdownMenu onOpenChange={setMenuOpen} open={menuOpen}>
 					<DropdownMenuTrigger disabled={pending} render={<SidebarMenuButton size='lg' tooltip={label} />}>
 						<div className='flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sm font-medium text-sidebar-primary-foreground'>
-							{active ? active.name.charAt(0).toUpperCase() : <BuildingIcon />}
+							{active ? initialsOf(active.name) || <BuildingIcon /> : <BuildingIcon />}
 						</div>
 						<div className='grid flex-1 text-left text-sm leading-tight'>
 							<span className='truncate text-xs text-muted-foreground'>{t('dashboard.workspace.label')}</span>
