@@ -6,7 +6,7 @@ import { DashboardShell } from '@/features/dashboard/components/dashboard-shell'
 import type { WorkspaceOption } from '@/features/dashboard/workspaces';
 import { SessionProvider } from '@/lib/current-user';
 import { getSession } from '@/lib/session';
-import { workspacesForRequest } from '@/lib/workspaces/server';
+import { getActiveWorkspace } from '@/lib/workspaces/active';
 
 /**
  * Reads and validates the session and the user's workspaces; without a session,
@@ -15,14 +15,12 @@ import { workspacesForRequest } from '@/lib/workspaces/server';
 async function SessionGate({ children }: { readonly children: ReactNode }) {
 	const session = await getSession();
 	if (!session.ok) redirect(AUTH_PATHS.signIn);
-	const listed = await workspacesForRequest.listMine();
-	const mine = listed.ok ? listed.data : [];
-	const sessionActiveId = session.data.session.activeOrganizationId ?? null;
-	const active = mine.find(workspace => workspace.id === sessionActiveId) ?? mine[0];
-	const workspaces: readonly WorkspaceOption[] = mine.map(({ id, name }) => ({ id, name }));
+	const state = await getActiveWorkspace();
+	const active = state?.active;
+	const workspaces: readonly WorkspaceOption[] = (state?.workspaces ?? []).map(({ id, name }) => ({ id, name }));
 	return (
 		<SessionProvider user={toPublicUser(session.data.user)}>
-			<DashboardShell activeWorkspaceId={active?.id ?? null} persistActive={active !== undefined && active.id !== sessionActiveId} roles={active?.roles ?? []} workspaces={workspaces}>
+			<DashboardShell activeWorkspaceId={active?.id ?? null} persistActive={state?.persist ?? false} roles={active?.roles ?? []} workspaces={workspaces}>
 				{children}
 			</DashboardShell>
 		</SessionProvider>
