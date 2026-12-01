@@ -3,7 +3,7 @@ import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
 
 /** Pages anyone can open; every other page needs a session. */
-const PUBLIC_PATHS = ['/auth'];
+const PUBLIC_PATHS = ['/auth', '/privacy', '/terms'];
 
 function isPublic(path: string): boolean {
 	return PUBLIC_PATHS.some(prefix => path === prefix || path.startsWith(`${prefix}/`));

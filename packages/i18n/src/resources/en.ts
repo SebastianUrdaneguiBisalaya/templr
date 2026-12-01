@@ -43,6 +43,7 @@ export const en = {
 		signUp: {
 			title: 'Create your account',
 			description: 'Start designing emails with Templr.',
+			legal: 'By creating an account, you agree to the <terms>Terms and Conditions</terms> and the <privacy>Privacy Policy</privacy>.',
 			hasAccount: 'Already have an account?',
 			signInLink: 'Sign in',
 		},
@@ -57,6 +58,10 @@ export const en = {
 			title: 'Start again',
 			description: 'This link is missing the email address.',
 		},
+	},
+	legal: {
+		terms: { title: 'Terms and Conditions' },
+		privacy: { title: 'Privacy Policy' },
 	},
 	metadata: {
 		description: 'Self-hosted email template editor built on React Email.',

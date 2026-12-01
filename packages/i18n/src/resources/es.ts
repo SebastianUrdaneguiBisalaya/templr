@@ -45,6 +45,7 @@ export const es: Translation = {
 		signUp: {
 			title: 'Crea tu cuenta',
 			description: 'Empieza a diseñar emails con Templr.',
+			legal: 'Al crear una cuenta, aceptas los <terms>Términos y condiciones</terms> y la <privacy>Política de privacidad</privacy>.',
 			hasAccount: '¿Ya tienes cuenta?',
 			signInLink: 'Inicia sesión',
 		},
@@ -59,6 +60,10 @@ export const es: Translation = {
 			title: 'Empieza de nuevo',
 			description: 'A este enlace le falta el email.',
 		},
+	},
+	legal: {
+		terms: { title: 'Términos y condiciones' },
+		privacy: { title: 'Política de privacidad' },
 	},
 	metadata: {
 		description: 'Editor de plantillas de email self-hosted construido sobre React Email.',

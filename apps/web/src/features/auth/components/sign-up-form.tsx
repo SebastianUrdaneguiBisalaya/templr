@@ -8,6 +8,7 @@ import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { type SignUpValues, signUpSchema } from '../schemas';
 import { GoogleButton } from './google-button';
+import { LegalNotice } from './legal-notice';
 import { TextField } from './text-field';
 import { useSendCode } from './use-send-code';
 
@@ -28,6 +29,7 @@ export function SignUpForm() {
 				<Button className='w-full' disabled={form.formState.isSubmitting} type='submit'>
 					{t('auth.sendCode')}
 				</Button>
+				<LegalNotice />
 			</FieldGroup>
 		</form>
 	);
