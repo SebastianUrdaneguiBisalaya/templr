@@ -159,6 +159,21 @@ export const en = {
 			created: 'Template {{name}} created.',
 			failed: 'We could not create the template. Please try again.',
 		},
+		editor: {
+			title: 'Editor',
+			placeholder: "Write here, or press '/' for blocks",
+			save: 'Save',
+			readOnly: 'Read only',
+			loadFailed: 'We could not load the template. Please try again.',
+			invalid: 'The template has content we cannot save.',
+			saveFailed: 'We could not save the draft. Please try again.',
+			status: {
+				saved: 'Saved',
+				saving: 'Saving…',
+				unsaved: 'Unsaved changes',
+				error: 'Not saved',
+			},
+		},
 		delete: {
 			action: 'Delete',
 			title: 'Delete {{name}}?',

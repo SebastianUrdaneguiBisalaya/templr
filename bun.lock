@@ -16,6 +16,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@hookform/resolvers": "catalog:",
+        "@react-email/editor": "catalog:",
         "@ridemountainpig/svgl-react": "catalog:",
         "@templr/api": "workspace:*",
         "@templr/assets": "workspace:*",

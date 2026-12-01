@@ -1,0 +1,123 @@
+'use client';
+
+import '@react-email/editor/themes/default.css';
+import '@react-email/editor/styles/bubble-menu.css';
+import '@react-email/editor/styles/slash-command.css';
+import { EmailEditor, type EmailEditorRef } from '@react-email/editor';
+import { EmailTheming } from '@react-email/editor/plugins';
+import { useTranslation } from '@templr/i18n/react';
+import { createTemplateExtensions } from '@templr/templates/extensions';
+import { type TemplateDocument, templateDocumentSchema } from '@templr/templates/schemas';
+import { Badge } from '@templr/ui/components/badge';
+import { Button } from '@templr/ui/components/button';
+import { toast } from '@templr/ui/components/toast';
+import { useHotkeys } from '@usehotkeys/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
+import { useCan } from '@/features/permissions/schema';
+import { updateTemplateAction } from '@/lib/templates/actions';
+
+/** How long to wait after the last change before saving the draft. */
+const AUTOSAVE_DELAY_MS = 1500;
+
+/** The shortcut that saves right away. */
+const SAVE_HOTKEY = 'mod+s';
+
+type SaveStatus = 'error' | 'saved' | 'saving' | 'unsaved';
+
+interface TemplateEditorProps {
+	/** The saved draft. */
+	readonly document: TemplateDocument;
+	readonly name: string;
+	readonly templateId: string;
+	readonly workspaceId: string;
+}
+
+/**
+ * Edits a template's draft visually with `@react-email/editor`, using the same
+ * extensions the server validates and renders with. Changes are saved a moment
+ * after typing stops, or right away with `⌘S` / `Ctrl+S`. Roles that cannot
+ * update templates see it read-only.
+ */
+export function TemplateEditor({ document, name, templateId, workspaceId }: TemplateEditorProps) {
+	const { t } = useTranslation();
+	const canEdit = useCan('update', { id: templateId, type: 'template' });
+	const [status, setStatus] = useState<SaveStatus>('saved');
+	const editorRef = useRef<EmailEditorRef>(null);
+	const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+	const extensions = useMemo(() => [...createTemplateExtensions(), EmailTheming.configure({ theme: 'basic' })], []);
+
+	const save = useCallback(async () => {
+		clearTimeout(timer.current);
+		const editor = editorRef.current;
+		if (!editor) return;
+		const parsed = templateDocumentSchema.safeParse(editor.getJSON());
+		if (!parsed.success) {
+			setStatus('error');
+			toast.add({ title: t('templates.editor.invalid'), type: 'error' });
+			return;
+		}
+		setStatus('saving');
+		const saved = await updateTemplateAction(workspaceId, templateId, { document: parsed.data });
+		if (!saved.ok) {
+			setStatus('error');
+			toast.add({ title: t('templates.editor.saveFailed'), type: 'error' });
+			return;
+		}
+		setStatus('saved');
+	}, [t, templateId, workspaceId]);
+
+	function onUpdate() {
+		if (!canEdit) return;
+		setStatus('unsaved');
+		clearTimeout(timer.current);
+		timer.current = setTimeout(() => void save(), AUTOSAVE_DELAY_MS);
+	}
+
+	useHotkeys(
+		SAVE_HOTKEY,
+		event => {
+			event.preventDefault();
+			if (canEdit) void save();
+		},
+		{ ignoreInputs: false, label: t('templates.editor.save') }
+	);
+
+	// Warn before leaving with changes that are not saved yet.
+	useEffect(() => {
+		if (status !== 'unsaved' && status !== 'saving') return;
+		const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+		window.addEventListener('beforeunload', warn);
+		return () => window.removeEventListener('beforeunload', warn);
+	}, [status]);
+
+	useEffect(() => () => clearTimeout(timer.current), []);
+
+	return (
+		<div className='flex flex-1 flex-col'>
+			<div className='flex items-center justify-between gap-4 border-b px-4 py-2'>
+				<h1 className='truncate font-heading text-base font-medium'>{name}</h1>
+				<div className='flex items-center gap-3'>
+					{canEdit ? (
+						<>
+							<span className='text-xs text-muted-foreground' role='status'>
+								{t(`templates.editor.status.${status}`)}
+							</span>
+							<Button disabled={status === 'saved' || status === 'saving'} onClick={() => void save()} size='sm' variant='outline'>
+								{t('templates.editor.save')}
+								<HotkeyHint combo={SAVE_HOTKEY} />
+							</Button>
+						</>
+					) : (
+						<Badge variant='outline'>{t('templates.editor.readOnly')}</Badge>
+					)}
+				</div>
+			</div>
+			<div className='flex-1 overflow-auto bg-muted/30 p-6'>
+				<div className='mx-auto max-w-2xl rounded-lg border bg-background p-6'>
+					<EmailEditor content={document} editable={canEdit} extensions={extensions} onUpdate={onUpdate} placeholder={t('templates.editor.placeholder')} ref={editorRef} />
+				</div>
+			</div>
+		</div>
+	);
+}

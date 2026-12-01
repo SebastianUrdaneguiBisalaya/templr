@@ -161,6 +161,21 @@ export const es: Translation = {
 			created: 'Plantilla {{name}} creada.',
 			failed: 'No pudimos crear la plantilla. Inténtalo de nuevo.',
 		},
+		editor: {
+			title: 'Editor',
+			placeholder: "Escribe aquí, o pulsa '/' para añadir bloques",
+			save: 'Guardar',
+			readOnly: 'Solo lectura',
+			loadFailed: 'No pudimos cargar la plantilla. Inténtalo de nuevo.',
+			invalid: 'La plantilla tiene contenido que no podemos guardar.',
+			saveFailed: 'No pudimos guardar el borrador. Inténtalo de nuevo.',
+			status: {
+				saved: 'Guardado',
+				saving: 'Guardando…',
+				unsaved: 'Cambios sin guardar',
+				error: 'No guardado',
+			},
+		},
 		delete: {
 			action: 'Eliminar',
 			title: '¿Eliminar {{name}}?',
