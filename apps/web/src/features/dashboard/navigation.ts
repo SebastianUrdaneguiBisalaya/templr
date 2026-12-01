@@ -8,6 +8,7 @@
 
 import { isLocale } from '@templr/i18n';
 import { FileTextIcon, ImageIcon, KeyRoundIcon, LayoutDashboardIcon, type LucideIcon, SettingsIcon, UsersIcon } from 'lucide-react';
+import type { AppPermission } from '@/features/permissions/schema';
 
 /** A page of the main navigation. */
 export interface NavItem {
@@ -15,6 +16,8 @@ export interface NavItem {
 	readonly icon: LucideIcon;
 	/** Key of its label under `dashboard.nav`. */
 	readonly label: 'apiKeys' | 'assets' | 'dashboard' | 'members' | 'settings' | 'templates';
+	/** Shown only to roles with this permission in the active workspace; everyone otherwise. */
+	readonly permission?: AppPermission;
 }
 
 /** The main navigation, in sidebar order. */
@@ -22,9 +25,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
 	{ href: '/dashboard', icon: LayoutDashboardIcon, label: 'dashboard' },
 	{ href: '/templates', icon: FileTextIcon, label: 'templates' },
 	{ href: '/assets', icon: ImageIcon, label: 'assets' },
-	{ href: '/api-keys', icon: KeyRoundIcon, label: 'apiKeys' },
+	{ href: '/api-keys', icon: KeyRoundIcon, label: 'apiKeys', permission: { action: 'read', resource: 'apiKey' } },
 	{ href: '/members', icon: UsersIcon, label: 'members' },
-	{ href: '/settings', icon: SettingsIcon, label: 'settings' },
+	{ href: '/settings', icon: SettingsIcon, label: 'settings', permission: { action: 'update', resource: 'organization' } },
 ];
 
 /**

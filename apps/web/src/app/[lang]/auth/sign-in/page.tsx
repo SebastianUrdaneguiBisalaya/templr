@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { AuthSection } from '@/features/auth/components/auth-section';
 import { OAuthErrorToast } from '@/features/auth/components/oauth-error-toast';
+import { RedirectIfSignedIn } from '@/features/auth/components/redirect-if-signed-in';
 import { SignInForm } from '@/features/auth/components/sign-in-form';
 import { AUTH_PATHS } from '@/features/auth/paths';
 import { getT } from '@/lib/i18n';
@@ -28,6 +29,9 @@ export default async function SignInPage() {
 			title={t('auth.signIn.title')}
 		>
 			<SignInForm />
+			<Suspense>
+				<RedirectIfSignedIn />
+			</Suspense>
 			<Suspense>
 				<OAuthErrorToast />
 			</Suspense>

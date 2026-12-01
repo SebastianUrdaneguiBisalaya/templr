@@ -8,15 +8,21 @@ import { SessionProvider } from '@/lib/current-user';
 import { getSession } from '@/lib/session';
 import { workspacesForRequest } from '@/lib/workspaces/server';
 
-/** Reads and validates the session and the user's workspaces; without a session, back to sign-in. */
+/**
+ * Reads and validates the session and the user's workspaces; without a session,
+ * back to sign-in. When no workspace is active, the first one is used and saved.
+ */
 async function SessionGate({ children }: { readonly children: ReactNode }) {
 	const session = await getSession();
 	if (!session.ok) redirect(AUTH_PATHS.signIn);
 	const listed = await workspacesForRequest.listMine();
-	const workspaces: readonly WorkspaceOption[] = listed.ok ? listed.data.map(({ id, name }) => ({ id, name })) : [];
+	const mine = listed.ok ? listed.data : [];
+	const sessionActiveId = session.data.session.activeOrganizationId ?? null;
+	const active = mine.find(workspace => workspace.id === sessionActiveId) ?? mine[0];
+	const workspaces: readonly WorkspaceOption[] = mine.map(({ id, name }) => ({ id, name }));
 	return (
 		<SessionProvider user={toPublicUser(session.data.user)}>
-			<DashboardShell activeWorkspaceId={session.data.session.activeOrganizationId ?? null} workspaces={workspaces}>
+			<DashboardShell activeWorkspaceId={active?.id ?? null} persistActive={active !== undefined && active.id !== sessionActiveId} roles={active?.roles ?? []} workspaces={workspaces}>
 				{children}
 			</DashboardShell>
 		</SessionProvider>

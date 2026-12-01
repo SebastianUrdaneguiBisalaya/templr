@@ -23,6 +23,8 @@
     "@templr/logging": "workspace:*",
     "@templr/templates": "workspace:*",
     "@templr/ui": "workspace:*",
+    "@useguardrail/core": "catalog:",
+    "@useguardrail/react": "catalog:",
     "@usehotkeys/core": "catalog:",
     "@usehotkeys/react": "catalog:",
     "better-auth": "catalog:",

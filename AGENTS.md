@@ -23,6 +23,7 @@ Rules for any agent working in this repository.
 - HTTP layer, REST API v1 handlers and OpenAPI document, server action operations: `packages/api`.
 - Translations (English and Spanish): `packages/i18n`.
 - UI components (shadcn): `packages/ui`.
+- UI permissions: `@useguardrail/core` and `@useguardrail/react` in `apps/web/src/features/permissions`, with the roles of `packages/auth` (`ROLE_PERMISSIONS`). They only change what the UI shows; the backend enforces every action.
 
 ## Repository layout
 
