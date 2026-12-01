@@ -5,10 +5,15 @@ import { SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, Side
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { PermissionGate } from '@/features/permissions/permission-gate';
-import { isActive, NAV_ITEMS } from '../navigation';
+import { isActive, NAV_ITEMS, navPermission } from '../navigation';
+
+interface NavMainProps {
+	/** Whether the user has an active workspace. */
+	readonly hasWorkspace: boolean;
+}
 
 /** The main navigation of the sidebar, with the current page highlighted. */
-export function NavMain() {
+export function NavMain({ hasWorkspace }: NavMainProps) {
 	const { t } = useTranslation();
 	const pathname = usePathname();
 
@@ -19,7 +24,7 @@ export function NavMain() {
 					{NAV_ITEMS.map(item => {
 						const label = t(`dashboard.nav.${item.label}`);
 						return (
-							<PermissionGate key={item.href} permission={item.permission}>
+							<PermissionGate key={item.href} permission={navPermission(item, hasWorkspace)}>
 								<SidebarMenuItem>
 									<SidebarMenuButton isActive={isActive(item, pathname)} render={<Link href={item.href} />} tooltip={label}>
 										<item.icon />

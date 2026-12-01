@@ -42,13 +42,13 @@ export function AppSidebar({ activeWorkspaceId, workspaces }: AppSidebarProps) {
 				<SidebarGroup className='p-0'>
 					<SidebarGroupContent>
 						<SidebarMenu>
-							<CommandPalette />
+							<CommandPalette hasWorkspace={activeWorkspaceId !== null} />
 						</SidebarMenu>
 					</SidebarGroupContent>
 				</SidebarGroup>
 			</SidebarHeader>
 			<SidebarContent>
-				<NavMain />
+				<NavMain hasWorkspace={activeWorkspaceId !== null} />
 			</SidebarContent>
 			<SidebarFooter>
 				<NavUser />
