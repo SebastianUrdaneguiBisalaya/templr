@@ -6,6 +6,7 @@ import { BLANK_TEMPLATE_DOCUMENT } from '@templr/templates/schemas';
 import { Button } from '@templr/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@templr/ui/components/dialog';
 import { FieldGroup } from '@templr/ui/components/field';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { PlusIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -54,6 +55,7 @@ export function CreateTemplateDialog({ workspaceId }: CreateTemplateDialogProps)
 							<TextField control={form.control} label={t('templates.form.name')} name='name' placeholder={t('templates.form.namePlaceholder')} required />
 							<DialogFooter>
 								<Button disabled={form.formState.isSubmitting} type='submit'>
+									{form.formState.isSubmitting && <Spinner data-icon='inline-start' />}
 									{t('templates.form.submit')}
 								</Button>
 							</DialogFooter>

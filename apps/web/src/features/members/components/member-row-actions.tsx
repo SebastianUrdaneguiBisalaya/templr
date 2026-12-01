@@ -26,6 +26,7 @@ import {
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 } from '@templr/ui/components/dropdown-menu';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { EllipsisIcon, ShieldIcon, UserMinusIcon } from 'lucide-react';
 import { useState, useTransition } from 'react';
@@ -132,6 +133,7 @@ export function MemberRowActions({ canAssignOwner, memberId, memberName, role, w
 					<AlertDialogFooter>
 						<AlertDialogCancel disabled={pending}>{t('members.cancel')}</AlertDialogCancel>
 						<AlertDialogAction disabled={pending} onClick={confirm} variant={confirmation?.kind === 'remove' ? 'destructive' : 'default'}>
+							{pending && <Spinner data-icon='inline-start' />}
 							{confirmation?.kind === 'role' ? t('members.role.confirm') : t('members.remove.confirm')}
 						</AlertDialogAction>
 					</AlertDialogFooter>

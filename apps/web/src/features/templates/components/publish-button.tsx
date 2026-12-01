@@ -12,6 +12,7 @@ import {
 	AlertDialogTitle,
 } from '@templr/ui/components/alert-dialog';
 import { Button } from '@templr/ui/components/button';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { RocketIcon } from 'lucide-react';
 import { useState, useTransition } from 'react';
@@ -58,6 +59,7 @@ export function PublishButton({ saveDraft, templateId, workspaceId }: PublishBut
 					<AlertDialogFooter>
 						<AlertDialogCancel disabled={pending}>{t('templates.publish.cancel')}</AlertDialogCancel>
 						<AlertDialogAction disabled={pending} onClick={publish}>
+							{pending && <Spinner data-icon='inline-start' />}
 							{t('templates.publish.confirm')}
 						</AlertDialogAction>
 					</AlertDialogFooter>

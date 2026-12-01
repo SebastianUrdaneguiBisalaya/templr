@@ -3,6 +3,7 @@
 import { Google } from '@ridemountainpig/svgl-react';
 import { useTranslation } from '@templr/i18n/react';
 import { Button } from '@templr/ui/components/button';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { useState } from 'react';
 import { authClient } from '@/lib/auth-client';
@@ -30,7 +31,7 @@ export function GoogleButton() {
 
 	return (
 		<Button className='w-full' disabled={pending} onClick={signIn} type='button' variant='outline'>
-			<Google aria-hidden='true' />
+			{pending ? <Spinner data-icon='inline-start' /> : <Google aria-hidden='true' />}
 			{t('auth.google')}
 		</Button>
 	);

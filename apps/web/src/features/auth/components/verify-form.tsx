@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from '@templr/i18n/react';
 import { Button } from '@templr/ui/components/button';
 import { FieldGroup } from '@templr/ui/components/field';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -51,9 +52,11 @@ export function VerifyForm({ email, name }: VerifyFormProps) {
 			<FieldGroup>
 				<CodeField control={form.control} label={t('auth.fields.code')} name='code' />
 				<Button className='w-full' disabled={form.formState.isSubmitting} type='submit'>
+					{form.formState.isSubmitting && <Spinner data-icon='inline-start' />}
 					{t('auth.verify.submit')}
 				</Button>
 				<Button className='w-full' disabled={resending} onClick={resend} type='button' variant='ghost'>
+					{resending && <Spinner data-icon='inline-start' />}
 					{t('auth.verify.resend')}
 				</Button>
 			</FieldGroup>
