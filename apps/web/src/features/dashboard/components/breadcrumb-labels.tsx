@@ -2,35 +2,43 @@
 
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 
-interface BreadcrumbTitleState {
-	readonly setTitle: (title: string | undefined) => void;
-	readonly title: string | undefined;
+/** Labels of URL segments: a text replaces the segment, `null` hides its breadcrumb. */
+export type BreadcrumbLabelMap = Readonly<Record<string, string | null>>;
+
+interface BreadcrumbLabelsState {
+	readonly labels: BreadcrumbLabelMap;
+	readonly setLabels: (labels: BreadcrumbLabelMap) => void;
 }
 
-const BreadcrumbTitleContext = createContext<BreadcrumbTitleState>({
-	setTitle: () => {
+const EMPTY: BreadcrumbLabelMap = {};
+
+const BreadcrumbLabelsContext = createContext<BreadcrumbLabelsState>({
+	labels: EMPTY,
+	setLabels: () => {
 		// No provider: nothing to update.
 	},
-	title: undefined,
 });
 
-/** Holds the label of the last breadcrumb, set by the page (e.g. a template's name instead of its id). */
-export function BreadcrumbTitleProvider({ children }: { readonly children: ReactNode }) {
-	const [title, setTitle] = useState<string | undefined>(undefined);
-	return <BreadcrumbTitleContext value={{ setTitle, title }}>{children}</BreadcrumbTitleContext>;
+/** Holds the breadcrumb labels the current page set (e.g. a template's name instead of its id). */
+export function BreadcrumbLabelsProvider({ children }: { readonly children: ReactNode }) {
+	const [labels, setLabels] = useState<BreadcrumbLabelMap>(EMPTY);
+	return <BreadcrumbLabelsContext value={{ labels, setLabels }}>{children}</BreadcrumbLabelsContext>;
 }
 
-/** The label a page set for the last breadcrumb, if any. */
-export function useBreadcrumbTitle(): string | undefined {
-	return useContext(BreadcrumbTitleContext).title;
+/** The breadcrumb labels the current page set. */
+export function useBreadcrumbLabels(): BreadcrumbLabelMap {
+	return useContext(BreadcrumbLabelsContext).labels;
 }
 
-/** Renders nothing; shows `title` as the last breadcrumb while the page is mounted. */
-export function BreadcrumbTitle({ title }: { readonly title: string }) {
-	const { setTitle } = useContext(BreadcrumbTitleContext);
+/**
+ * Renders nothing; while the page is mounted, labels its URL segments in the
+ * breadcrumbs, e.g. `{ [templateId]: 'Welcome', versions: null, '3': 'v3' }`.
+ */
+export function BreadcrumbLabels({ labels }: { readonly labels: BreadcrumbLabelMap }) {
+	const { setLabels } = useContext(BreadcrumbLabelsContext);
 	useEffect(() => {
-		setTitle(title);
-		return () => setTitle(undefined);
-	}, [setTitle, title]);
+		setLabels(labels);
+		return () => setLabels(EMPTY);
+	}, [labels, setLabels]);
 	return null;
 }
