@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The signed-in user for Client Components. The `(platform)` layout reads the
+ * The signed-in user for Client Components. The `(dashboard)` layout reads the
  * session on the server and renders {@link SessionProvider} with the public
  * fields, so components read the user from memory instead of the network.
  * Nothing is stored in the browser: every load reads the session again.
@@ -27,10 +27,10 @@ export function SessionProvider({ children, user }: SessionProviderProps) {
 
 /**
  * The signed-in user. Only works below {@link SessionProvider}, i.e. on the
- * pages of the `(platform)` layout; anywhere else it is a programming error.
+ * pages of the `(dashboard)` layout; anywhere else it is a programming error.
  */
 export function useCurrentUser(): PublicUser {
 	const user = useContext(CurrentUserContext);
-	if (user === null) throw new Error('useCurrentUser must be used inside SessionProvider (the (platform) layout).');
+	if (user === null) throw new Error('useCurrentUser must be used inside SessionProvider (the (dashboard) layout).');
 	return user;
 }
