@@ -9,6 +9,8 @@
  * @module
  */
 
+// Must run before `./env` reads the environment.
+import './load-root-env';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { logger } from '@templr/logging';
