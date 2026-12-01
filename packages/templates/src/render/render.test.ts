@@ -16,6 +16,13 @@ async function render(document: DocumentInput, values?: Record<string, string>) 
 }
 
 describe('renderTemplate', () => {
+	test('applies the editor theme to the rendered html', async () => {
+		const { html } = await render(doc(paragraph(text('Hi'))));
+
+		expect(html).toContain('line-height:155%');
+		expect(html).toContain('padding-top:0.5em');
+	});
+
 	test('renders headings and paragraphs to email html and plain text', async () => {
 		const { html, text: plain } = await render(doc({ attrs: { level: 1 }, content: [text('Welcome')], type: 'heading' }, paragraph(text('Thanks for joining.'))));
 

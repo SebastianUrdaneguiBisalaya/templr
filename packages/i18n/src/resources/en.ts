@@ -183,6 +183,15 @@ export const en = {
 			done: 'Published version {{version}}.',
 			failed: 'We could not publish the template. Please try again.',
 		},
+		preview: {
+			open: 'Preview',
+			title: 'Preview',
+			description: 'Fill in the variables to see the email as your recipients will get it. Empty variables use their fallback.',
+			noVariables: 'The email as your recipients will get it.',
+			noFallback: 'No fallback: renders nothing when empty.',
+			failed: 'We could not render the preview. Please try again.',
+			download: 'Download HTML',
+		},
 		versions: {
 			title: 'Versions',
 			open_one: '{{count}} version',

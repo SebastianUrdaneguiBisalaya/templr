@@ -4,10 +4,10 @@ import '@react-email/editor/themes/default.css';
 import '@react-email/editor/styles/bubble-menu.css';
 import '@react-email/editor/styles/slash-command.css';
 import { EmailEditor, type EmailEditorRef } from '@react-email/editor';
-import { EmailTheming } from '@react-email/editor/plugins';
+import type { PreviewValues } from '@templr/api';
 import { useTranslation } from '@templr/i18n/react';
 import { createTemplateExtensions } from '@templr/templates/extensions';
-import { type TemplateDocument, templateDocumentSchema } from '@templr/templates/schemas';
+import { listTemplateVariables, type TemplateDocument, type TemplateVariable, templateDocumentSchema } from '@templr/templates/schemas';
 import { Badge } from '@templr/ui/components/badge';
 import { Button } from '@templr/ui/components/button';
 import { toast } from '@templr/ui/components/toast';
@@ -15,8 +15,9 @@ import { useHotkeys } from '@usehotkeys/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
 import { useCan } from '@/features/permissions/schema';
-import { updateTemplateAction } from '@/lib/templates/actions';
+import { previewTemplateAction, updateTemplateAction } from '@/lib/templates/actions';
 import { PublishButton } from './publish-button';
+import { TemplatePreview } from './template-preview';
 import { VersionHistory, type VersionItem } from './version-history';
 
 /** How long to wait after the last change before saving the draft. */
@@ -51,7 +52,7 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 	const [status, setStatus] = useState<SaveStatus>('saved');
 	const editorRef = useRef<EmailEditorRef>(null);
 	const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-	const extensions = useMemo(() => [...createTemplateExtensions(), EmailTheming.configure({ theme: 'basic' })], []);
+	const extensions = useMemo(() => createTemplateExtensions(), []);
 
 	/** Saves the draft; resolves to whether it is saved. */
 	const save = useCallback(async (): Promise<boolean> => {
@@ -77,6 +78,15 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 
 	/** Saves pending changes before publishing; nothing to do when the draft is already saved. */
 	const saveBeforePublish = useCallback(() => (status === 'saved' ? Promise.resolve(true) : save()), [save, status]);
+
+	/** Saves pending changes, then lists the variables of the draft; the preview renders the saved draft. */
+	const loadPreviewVariables = useCallback(async (): Promise<readonly TemplateVariable[] | null> => {
+		if (canEdit && status !== 'saved' && !(await save())) return null;
+		const parsed = templateDocumentSchema.safeParse(editorRef.current?.getJSON());
+		return parsed.success ? listTemplateVariables(parsed.data) : [];
+	}, [canEdit, save, status]);
+
+	const renderPreview = useCallback((values: PreviewValues) => previewTemplateAction(workspaceId, templateId, values), [templateId, workspaceId]);
 
 	function onUpdate() {
 		if (!canEdit) return;
@@ -109,6 +119,7 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 			<div className='flex items-center justify-between gap-4 border-b px-4 py-2'>
 				<h1 className='truncate font-heading text-base font-medium'>{name}</h1>
 				<div className='flex items-center gap-3'>
+					<TemplatePreview fileName={name} loadVariables={loadPreviewVariables} render={renderPreview} />
 					<VersionHistory templateId={templateId} total={totalVersions} versions={versions} />
 					{canEdit ? (
 						<>

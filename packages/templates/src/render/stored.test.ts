@@ -63,14 +63,17 @@ const version: TemplateVersion = {
 };
 const readPublished = async (workspaceId: string, templateId: string) =>
 	workspaceId === version.workspaceId && templateId === version.templateId ? success(version) : failure(new TemplatesError('not_found', 'Template not found or not published.'));
+const getVersion = async (_userId: string, workspaceId: string, templateId: string, number: number | string) =>
+	(await readPublished(workspaceId, templateId)).ok && String(number) === String(version.version) ? success(version) : failure(new TemplatesError('not_found', 'Template version not found.'));
 mock.module('../versions/versions', () => ({
+	getTemplateVersion: getVersion,
 	listTemplateVersions: unused,
 	publishTemplate: unused,
 	readPublishedTemplates: unused,
 	readPublishedVersion: readPublished,
 }));
 
-const { renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate } = await import('./stored');
+const { renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate, renderWorkspaceTemplateVersion } = await import('./stored');
 
 describe('renderWorkspaceTemplate', () => {
 	test('renders the stored template with the given values', async () => {
@@ -111,6 +114,18 @@ describe('renderPublishedTemplate', () => {
 
 	test('returns not_found for a template that was never published', async () => {
 		const result = await renderPublishedTemplate(template.workspaceId, '1f2e3d4c-5b6a-4978-8a6b-5c4d3e2f1a0b');
+		expect(result.error?.code).toBe('not_found');
+	});
+});
+
+describe('renderWorkspaceTemplateVersion', () => {
+	test('renders the requested version, not the draft', async () => {
+		const result = await renderWorkspaceTemplateVersion('user', template.workspaceId, template.id, '1', { name: 'Jane' });
+		expect(result.data?.text).toContain('Hello Jane');
+	});
+
+	test('returns not_found for a version that does not exist', async () => {
+		const result = await renderWorkspaceTemplateVersion('user', template.workspaceId, template.id, 2);
 		expect(result.error?.code).toBe('not_found');
 	});
 });
