@@ -4,7 +4,6 @@ import '@react-email/editor/themes/default.css';
 import '@react-email/editor/styles/bubble-menu.css';
 import '@react-email/editor/styles/slash-command.css';
 import { EmailEditor, type EmailEditorRef } from '@react-email/editor';
-import { EmailTheming } from '@react-email/editor/plugins';
 import { useTranslation } from '@templr/i18n/react';
 import { createTemplateExtensions } from '@templr/templates/extensions';
 import { type TemplateDocument, templateDocumentSchema } from '@templr/templates/schemas';
@@ -51,7 +50,7 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 	const [status, setStatus] = useState<SaveStatus>('saved');
 	const editorRef = useRef<EmailEditorRef>(null);
 	const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-	const extensions = useMemo(() => [...createTemplateExtensions(), EmailTheming.configure({ theme: 'basic' })], []);
+	const extensions = useMemo(() => createTemplateExtensions(), []);
 
 	/** Saves the draft; resolves to whether it is saved. */
 	const save = useCallback(async (): Promise<boolean> => {

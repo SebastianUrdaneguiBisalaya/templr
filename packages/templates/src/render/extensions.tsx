@@ -8,6 +8,7 @@
 
 import { EmailNode } from '@react-email/editor/core';
 import { StarterKit } from '@react-email/editor/extensions';
+import { EmailTheming } from '@react-email/editor/plugins';
 import type { Extensions } from '@tiptap/core';
 import { Img, Link } from 'react-email';
 import { z } from 'zod';
@@ -102,10 +103,17 @@ export function createVariableNode(values: TemplateValues) {
 }
 
 /**
- * Creates every extension allowed in a template document.
+ * The email theme of every template. The editor shows it and the server render
+ * applies it, so the rendered HTML looks like the editor.
+ */
+export const TEMPLATE_THEME = 'basic';
+
+/**
+ * Creates every extension allowed in a template document, with the email
+ * theme ({@link TEMPLATE_THEME}).
  *
  * @param values - The values for the template variables, by key.
  */
 export function createTemplateExtensions(values: TemplateValues = {}): Extensions {
-	return [StarterKit, ImageNode, createVariableNode(values)];
+	return [StarterKit, ImageNode, createVariableNode(values), EmailTheming.configure({ theme: TEMPLATE_THEME })];
 }
