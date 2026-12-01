@@ -1,9 +1,12 @@
 import { notFound } from 'next/navigation';
-import { BreadcrumbTitle } from '@/features/dashboard/components/breadcrumb-title';
+import { BreadcrumbLabels } from '@/features/dashboard/components/breadcrumb-labels';
 import { getT } from '@/lib/i18n';
 import { templatesForRequest } from '@/lib/templates/server';
 import { getActiveWorkspace } from '@/lib/workspaces/active';
 import { TemplateEditor } from './template-editor';
+
+/** How many of the latest versions the history shows. */
+const VERSION_HISTORY_LIMIT = 50;
 
 interface TemplateEditorContentProps {
 	/** The route params: the template id. */
@@ -28,10 +31,21 @@ export async function TemplateEditorContent({ params }: TemplateEditorContentPro
 		return <p className='p-4 text-sm text-destructive'>{t('templates.editor.loadFailed')}</p>;
 	}
 
+	const versions = await templatesForRequest.listVersions(workspace.id, id, { limit: VERSION_HISTORY_LIMIT });
+	const history = versions.ok ? versions.data : { items: [], total: 0 };
+
 	return (
 		<>
-			<BreadcrumbTitle title={template.data.name} />
-			<TemplateEditor document={template.data.document} key={template.data.id} name={template.data.name} templateId={template.data.id} workspaceId={workspace.id} />
+			<BreadcrumbLabels labels={{ [template.data.id]: template.data.name }} />
+			<TemplateEditor
+				document={template.data.document}
+				key={template.data.id}
+				name={template.data.name}
+				templateId={template.data.id}
+				totalVersions={history.total}
+				versions={history.items.map(({ name, publishedAt, version }) => ({ name, publishedAt, version }))}
+				workspaceId={workspace.id}
+			/>
 		</>
 	);
 }
