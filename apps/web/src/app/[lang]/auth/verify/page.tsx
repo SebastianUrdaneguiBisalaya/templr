@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { RedirectIfSignedIn } from '@/features/auth/components/redirect-if-signed-in';
 import { VerifyContent } from '@/features/auth/components/verify-content';
 import { getT } from '@/lib/i18n';
 
@@ -12,6 +13,7 @@ export default function VerifyPage({ searchParams }: PageProps<'/[lang]/auth/ver
 	return (
 		<Suspense>
 			<VerifyContent searchParams={searchParams} />
+			<RedirectIfSignedIn />
 		</Suspense>
 	);
 }
