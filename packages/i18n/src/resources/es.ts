@@ -62,6 +62,9 @@ export const es: Translation = {
 			description: 'A este enlace le falta el email.',
 		},
 	},
+	dashboard: {
+		title: 'Inicio',
+	},
 	legal: {
 		terms: { title: 'Términos y condiciones' },
 		privacy: { title: 'Política de privacidad' },

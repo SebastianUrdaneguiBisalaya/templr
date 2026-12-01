@@ -60,6 +60,9 @@ export const en = {
 			description: 'This link is missing the email address.',
 		},
 	},
+	dashboard: {
+		title: 'Dashboard',
+	},
 	legal: {
 		terms: { title: 'Terms and Conditions' },
 		privacy: { title: 'Privacy Policy' },
