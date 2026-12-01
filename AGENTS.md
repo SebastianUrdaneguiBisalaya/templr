@@ -9,7 +9,7 @@ Rules for any agent working in this repository.
 - Multi-workspace: one instance serves many workspaces (e.g. an agency with several clients). Each workspace has members with roles `owner`, `admin`, `editor` (read and write, including updates and deletes) and `viewer` (read only).
 - Templates can be downloaded as HTML or rendered through a REST API authenticated with API keys. Keys are scoped per workspace (`read` / `write`) and have a fixed expiration (preset days, custom date or never); they are never renewed automatically.
 - Templr is provider-agnostic: it does not send the user's emails. Its own mailing only covers platform emails (sign-in codes, invitations, notifications).
-- Runs with Docker Compose and the bundled PostgreSQL, or against an external PostgreSQL set via `DATABASE_URL`.
+- Runs with Docker Compose and the bundled PostgreSQL, or against an external PostgreSQL set via `DATABASE_URL`; when the provider pools connections (e.g. Neon), migrations use the direct URL in the optional `DATABASE_DIRECT_URL`.
 - Planned: AI generation of templates with the user's own API keys, following a workspace brand kit.
 
 ## Architecture
