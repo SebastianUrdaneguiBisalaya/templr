@@ -258,7 +258,6 @@ export const es: Translation = {
 		},
 		upload: {
 			action: 'Subir imágenes',
-			list: 'Subidas',
 			progress: 'Subiendo… {{percent}} %',
 			processing: 'Guardando…',
 			cancel: 'Cancelar subida',
@@ -267,6 +266,8 @@ export const es: Translation = {
 			tooLarge: 'La imagen debe pesar como máximo {{max}} MB.',
 			done: 'Imagen subida.',
 			failed: 'No pudimos subir la imagen. Inténtalo de nuevo.',
+			uploaded_one: '{{count}} imagen subida.',
+			uploaded_other: '{{count}} imágenes subidas.',
 		},
 		delete: {
 			action: 'Eliminar imagen',
