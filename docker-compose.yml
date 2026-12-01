@@ -2,7 +2,9 @@
 #
 # The bundled PostgreSQL runs while `COMPOSE_PROFILES=bundled-db` is set in
 # `.env`. To use an external PostgreSQL, remove that profile and point
-# `DATABASE_URL` to your database.
+# `DATABASE_URL` to your database. If it gives a pooled and a direct URL
+# (e.g. Neon), put the pooled one in `DATABASE_URL` and the direct one in
+# `DATABASE_DIRECT_URL`: the `migrate` service uses it (both read `.env`).
 
 name: templr
 
