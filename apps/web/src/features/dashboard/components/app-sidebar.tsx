@@ -33,7 +33,8 @@ export function AppSidebar({ activeWorkspaceId, workspaces }: AppSidebarProps) {
 	return (
 		<Sidebar collapsible='icon'>
 			<SidebarHeader>
-				<div className='flex h-8 items-center justify-between gap-2 px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0'>
+				{/* Left padding only: the toggle's icon lines up with the icons at the right end of the menu buttons below. */}
+				<div className='flex h-8 items-center justify-between gap-2 pl-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:pl-0'>
 					<Logo className='group-data-[collapsible=icon]:hidden' />
 					<SidebarTrigger />
 				</div>
