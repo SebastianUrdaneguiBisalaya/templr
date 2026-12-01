@@ -5,7 +5,7 @@ import { useTranslation } from '@templr/i18n/react';
 import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle } from '@templr/ui/components/attachment';
 import { Progress } from '@templr/ui/components/progress';
 import { createToastManager, Toast, ToastContent, ToastPortal, ToastProvider, ToastViewport, toast, useToastManager } from '@templr/ui/components/toast';
-import { ItemValidationError, isActiveItem, type UploadItem, type UploadItemState, useUploadActions, useUploadEvents, useUploadItem, useUploads } from '@upflowi/react';
+import { ItemValidationError, isActiveItem, type UploadItem, type UploadItemState, useUploadActions, useUploadEvents, useUploadItem, useUploads, useWarnBeforeUnload } from '@upflowi/react';
 import { XIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ASSET_UPLOAD_REJECTIONS, type AssetUploadContext, type AssetUploadMeta, assetUploads } from '../uploads';
@@ -116,12 +116,14 @@ function UploadToastList() {
 /**
  * Keeps one toast per upload: opens it when the upload is added and closes it
  * when the upload finishes or is removed. When every upload settles, the app's
- * toasts say how many images were uploaded.
+ * toasts say how many images were uploaded. While any upload runs, closing
+ * or reloading the tab asks for confirmation, since that stops the uploads.
  */
 function UploadToastSync() {
 	const { t } = useTranslation();
 	const ids = useUploads<readonly string[], AssetUploadContext, AssetUploadMeta>(snapshot => snapshot.items.filter(showsToast).map(item => item.id));
 	const shown = useRef(new Set<string>());
+	useWarnBeforeUnload();
 
 	useEffect(() => {
 		const next = new Set(ids);
