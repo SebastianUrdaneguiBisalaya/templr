@@ -5,6 +5,7 @@ import { useTranslation } from '@templr/i18n/react';
 import { Button } from '@templr/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@templr/ui/components/dialog';
 import { FieldGroup } from '@templr/ui/components/field';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
@@ -48,6 +49,7 @@ export function CreateWorkspaceDialog({ onOpenChange, open }: CreateWorkspaceDia
 						<TextField control={form.control} label={t('dashboard.workspace.form.slug')} name='slug' placeholder={t('dashboard.workspace.form.slugPlaceholder')} />
 						<DialogFooter>
 							<Button disabled={form.formState.isSubmitting} type='submit'>
+								{form.formState.isSubmitting && <Spinner data-icon='inline-start' />}
 								{t('dashboard.workspace.form.submit')}
 							</Button>
 						</DialogFooter>

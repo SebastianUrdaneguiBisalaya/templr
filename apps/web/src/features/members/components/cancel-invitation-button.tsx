@@ -12,6 +12,7 @@ import {
 	AlertDialogTitle,
 } from '@templr/ui/components/alert-dialog';
 import { Button } from '@templr/ui/components/button';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { XIcon } from 'lucide-react';
 import { useState, useTransition } from 'react';
@@ -57,6 +58,7 @@ export function CancelInvitationButton({ email, invitationId, workspaceId }: Can
 					<AlertDialogFooter>
 						<AlertDialogCancel disabled={pending}>{t('members.invitations.cancel.keep')}</AlertDialogCancel>
 						<AlertDialogAction disabled={pending} onClick={cancel} variant='destructive'>
+							{pending && <Spinner data-icon='inline-start' />}
 							{t('members.invitations.cancel.confirm')}
 						</AlertDialogAction>
 					</AlertDialogFooter>

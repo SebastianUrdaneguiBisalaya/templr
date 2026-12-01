@@ -13,6 +13,7 @@ import {
 } from '@templr/ui/components/alert-dialog';
 import { Button } from '@templr/ui/components/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@templr/ui/components/dropdown-menu';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { EllipsisIcon, Trash2Icon } from 'lucide-react';
 import { useState, useTransition } from 'react';
@@ -65,6 +66,7 @@ export function TemplateRowActions({ templateId, templateName, workspaceId }: Te
 					<AlertDialogFooter>
 						<AlertDialogCancel disabled={pending}>{t('templates.delete.cancel')}</AlertDialogCancel>
 						<AlertDialogAction disabled={pending} onClick={remove} variant='destructive'>
+							{pending && <Spinner data-icon='inline-start' />}
 							{t('templates.delete.confirm')}
 						</AlertDialogAction>
 					</AlertDialogFooter>

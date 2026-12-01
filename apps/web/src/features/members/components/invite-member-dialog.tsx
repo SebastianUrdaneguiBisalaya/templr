@@ -7,6 +7,7 @@ import { Button } from '@templr/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@templr/ui/components/dialog';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@templr/ui/components/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@templr/ui/components/select';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { UserPlusIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -91,6 +92,7 @@ export function InviteMemberDialog({ canInviteOwners, workspaceId }: InviteMembe
 							/>
 							<DialogFooter>
 								<Button disabled={form.formState.isSubmitting} type='submit'>
+									{form.formState.isSubmitting && <Spinner data-icon='inline-start' />}
 									{t('members.invite.submit')}
 								</Button>
 							</DialogFooter>

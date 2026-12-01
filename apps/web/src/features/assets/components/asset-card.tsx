@@ -12,6 +12,7 @@ import {
 	AlertDialogTitle,
 } from '@templr/ui/components/alert-dialog';
 import { Button } from '@templr/ui/components/button';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { Trash2Icon } from 'lucide-react';
 import Image from 'next/image';
@@ -72,6 +73,7 @@ export function AssetCard({ assetId, details, url, workspaceId }: AssetCardProps
 						<AlertDialogFooter>
 							<AlertDialogCancel disabled={pending}>{t('assets.delete.cancel')}</AlertDialogCancel>
 							<AlertDialogAction disabled={pending} onClick={remove} variant='destructive'>
+								{pending && <Spinner data-icon='inline-start' />}
 								{t('assets.delete.confirm')}
 							</AlertDialogAction>
 						</AlertDialogFooter>

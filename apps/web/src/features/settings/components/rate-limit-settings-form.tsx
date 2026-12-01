@@ -5,6 +5,7 @@ import type { RateLimit } from '@templr/auth/api-keys/schemas';
 import { useTranslation } from '@templr/i18n/react';
 import { Button } from '@templr/ui/components/button';
 import { FieldGroup } from '@templr/ui/components/field';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
@@ -39,6 +40,7 @@ export function RateLimitSettingsForm({ rateLimit, workspaceId }: RateLimitSetti
 				<RateLimitFields control={form.control} idPrefix='workspace-rate-limit' rateLimit={rateLimit} />
 				<div>
 					<Button disabled={form.formState.isSubmitting || !form.formState.isDirty} type='submit'>
+						{form.formState.isSubmitting && <Spinner data-icon='inline-start' />}
 						{t('settings.save')}
 					</Button>
 				</div>

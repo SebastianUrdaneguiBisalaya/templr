@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from '@templr/i18n/react';
 import { Button } from '@templr/ui/components/button';
 import { FieldGroup } from '@templr/ui/components/field';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
@@ -39,6 +40,7 @@ export function GeneralSettingsForm({ name, slug, workspaceId }: GeneralSettings
 				<TextField control={form.control} label={t('dashboard.workspace.form.slug')} name='slug' placeholder={t('dashboard.workspace.form.slugPlaceholder')} required />
 				<div>
 					<Button disabled={form.formState.isSubmitting || !form.formState.isDirty} type='submit'>
+						{form.formState.isSubmitting && <Spinner data-icon='inline-start' />}
 						{t('settings.save')}
 					</Button>
 				</div>

@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@templr/ui/components/field';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@templr/ui/components/input-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@templr/ui/components/select';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { CheckIcon, CopyIcon, PlusIcon, TriangleAlertIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -157,6 +158,7 @@ export function CreateApiKeyDialog({ workspaceId }: CreateApiKeyDialogProps) {
 									)}
 									<DialogFooter>
 										<Button disabled={form.formState.isSubmitting} type='submit'>
+											{form.formState.isSubmitting && <Spinner data-icon='inline-start' />}
 											{t('apiKeys.form.submit')}
 										</Button>
 									</DialogFooter>

@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from '@templr/i18n/react';
 import { Button } from '@templr/ui/components/button';
 import { FieldGroup, FieldSeparator } from '@templr/ui/components/field';
+import { Spinner } from '@templr/ui/components/spinner';
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { TextField } from '@/features/forms/text-field';
@@ -26,6 +27,7 @@ export function SignInForm() {
 				<FieldSeparator>{t('auth.or')}</FieldSeparator>
 				<TextField autoComplete='email' control={form.control} label={t('auth.fields.email')} name='email' placeholder={t('auth.fields.emailPlaceholder')} type='email' />
 				<Button className='w-full' disabled={form.formState.isSubmitting} type='submit'>
+					{form.formState.isSubmitting && <Spinner data-icon='inline-start' />}
 					{t('auth.sendCode')}
 				</Button>
 				<LegalNotice page='signIn' />

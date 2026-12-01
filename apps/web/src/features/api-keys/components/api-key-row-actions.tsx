@@ -14,6 +14,7 @@ import {
 } from '@templr/ui/components/alert-dialog';
 import { Button } from '@templr/ui/components/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@templr/ui/components/dropdown-menu';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { EllipsisIcon, GaugeIcon, Trash2Icon } from 'lucide-react';
 import { useState, useTransition } from 'react';
@@ -92,6 +93,7 @@ export function ApiKeyRowActions({ keyId, keyName, rateLimit, workspaceId }: Api
 					<AlertDialogFooter>
 						<AlertDialogCancel disabled={pending}>{t('apiKeys.cancel')}</AlertDialogCancel>
 						<AlertDialogAction disabled={pending} onClick={revoke} variant='destructive'>
+							{pending && <Spinner data-icon='inline-start' />}
 							{t('apiKeys.revoke.confirm')}
 						</AlertDialogAction>
 					</AlertDialogFooter>

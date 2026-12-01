@@ -2,6 +2,7 @@
 
 import { useTranslation } from '@templr/i18n/react';
 import { Button } from '@templr/ui/components/button';
+import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
@@ -34,6 +35,7 @@ export function AcceptInvitationButton({ invitationId, workspaceName }: AcceptIn
 
 	return (
 		<Button className='w-full' disabled={pending} onClick={accept}>
+			{pending && <Spinner data-icon='inline-start' />}
 			{t('invitation.accept')}
 		</Button>
 	);
