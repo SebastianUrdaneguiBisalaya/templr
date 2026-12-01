@@ -96,15 +96,16 @@ mock.module('@templr/templates', () => ({
 	},
 }));
 
-const list = await import('./route');
-const get = await import('./[id]/route');
-const render = await import('./[id]/render/route');
+const { V1_ROUTES } = await import('./routes');
+const list = V1_ROUTES['/api/v1/templates'];
+const get = V1_ROUTES['/api/v1/templates/[id]'];
+const render = V1_ROUTES['/api/v1/templates/[id]/render'];
 
 const headers = (key?: string): HeadersInit => (key === undefined ? {} : { 'x-api-key': key });
 // Next.js builds the route context; the routes only read `params`, so tests pass just that.
-const listContext: RouteContext<'/api/v1/templates'> = { params: Promise.resolve({}) };
-const templateContext = (id: string): RouteContext<'/api/v1/templates/[id]'> => ({ params: Promise.resolve({ id }) });
-const renderContext = (id: string): RouteContext<'/api/v1/templates/[id]/render'> => ({ params: Promise.resolve({ id }) });
+const listContext = { params: Promise.resolve({}) };
+const templateContext = (id: string) => ({ params: Promise.resolve({ id }) });
+const renderContext = templateContext;
 
 const listTemplates = (key?: string, search = '') => list.GET(new Request(`http://localhost/api/v1/templates${search}`, { headers: headers(key) }), listContext);
 const getTemplate = (key?: string, id = TEMPLATE_ID, search = '') => get.GET(new Request(`http://localhost/api/v1/templates/${id}${search}`, { headers: headers(key) }), templateContext(id));

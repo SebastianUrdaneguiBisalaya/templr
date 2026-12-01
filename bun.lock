@@ -17,6 +17,7 @@
       "dependencies": {
         "@hookform/resolvers": "catalog:",
         "@ridemountainpig/svgl-react": "catalog:",
+        "@templr/api": "workspace:*",
         "@templr/assets": "workspace:*",
         "@templr/audit": "workspace:*",
         "@templr/auth": "workspace:*",
@@ -34,13 +35,29 @@
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@seriousme/openapi-schema-validator": "catalog:",
         "@tailwindcss/turbopack": "catalog:",
         "@types/node": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "babel-plugin-react-compiler": "catalog:",
         "tailwindcss": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/api": {
+      "name": "@templr/api",
+      "dependencies": {
+        "@templr/assets": "workspace:*",
+        "@templr/audit": "workspace:*",
+        "@templr/auth": "workspace:*",
+        "@templr/database": "workspace:*",
+        "@templr/logging": "workspace:*",
+        "@templr/templates": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@seriousme/openapi-schema-validator": "catalog:",
+        "@types/react": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -703,6 +720,8 @@
     "@tailwindcss/oxide-win32-x64-msvc": ["@tailwindcss/oxide-win32-x64-msvc@4.3.5", "", { "os": "win32", "cpu": "x64" }, "sha512-XiKFfIy1RWe7qK4WqByxNW7Oz1/nkOy8o/BWhHminyV1PmpUd8Eedj5v2A8h2kpqeVlz6xRnwk9Fr/ZXNLcZfg=="],
 
     "@tailwindcss/turbopack": ["@tailwindcss/turbopack@4.3.5", "", { "dependencies": { "@alloc/quick-lru": "^5.2.0", "@tailwindcss/node": "4.3.5", "@tailwindcss/oxide": "4.3.5", "tailwindcss": "4.3.5" } }, "sha512-0f0rOTyz4yGtPzpSiIP3ppAaYtMnQbGnEsHPGK4Yy8wNbE4xZWlNPjWtD6oyXvQZTg2N0XF4BZEhfsgvJe889g=="],
+
+    "@templr/api": ["@templr/api@workspace:packages/api"],
 
     "@templr/assets": ["@templr/assets@workspace:packages/assets"],
 

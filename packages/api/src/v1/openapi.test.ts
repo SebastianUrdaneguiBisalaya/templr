@@ -1,26 +1,14 @@
 import { describe, expect, test } from 'bun:test';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
 import { buildOpenApiDocument, OPERATIONS } from './openapi';
+import { V1_ROUTES } from './routes';
 
-const V1_DIR = join(import.meta.dir, '../../../app/api/v1');
-
-/** Every `route.ts` under `app/api/v1`. */
-function routeFiles(dir: string): string[] {
-	return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-		const path = join(dir, entry.name);
-		if (entry.isDirectory()) return routeFiles(path);
-		return entry.name === 'route.ts' ? [path] : [];
-	});
-}
-
-/** `<method> <path>` of every handler the routes export, e.g. `get /api/v1/templates/{id}`; `OPTIONS` preflights are left out. */
+/** `<method> <path>` of every handler in {@link V1_ROUTES}, e.g. `get /api/v1/templates/{id}`; `OPTIONS` preflights are left out. */
 function implementedOperations(): string[] {
-	return routeFiles(V1_DIR).flatMap(file => {
-		const folder = relative(V1_DIR, file).split(sep).slice(0, -1);
-		const path = ['/api/v1', ...folder.map(part => part.replace(/^\[(.+)\]$/, '{$1}'))].join('/');
-		const source = readFileSync(file, 'utf8');
-		return [...source.matchAll(/export const (GET|POST|PUT|PATCH|DELETE) =/g)].map(([, method = '']) => `${method.toLowerCase()} ${path}`);
+	return Object.entries(V1_ROUTES).flatMap(([pattern, handlers]) => {
+		const path = pattern.replace(/\[(.+?)\]/g, '{$1}');
+		return Object.keys(handlers)
+			.filter(method => method !== 'OPTIONS')
+			.map(method => `${method.toLowerCase()} ${path}`);
 	});
 }
 

@@ -14,6 +14,7 @@
   "dependencies": {
     "@hookform/resolvers": "catalog:",
     "@ridemountainpig/svgl-react": "catalog:",
+    "@templr/api": "workspace:*",
     "@templr/assets": "workspace:*",
     "@templr/audit": "workspace:*",
     "@templr/auth": "workspace:*",
@@ -31,7 +32,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@seriousme/openapi-schema-validator": "catalog:",
     "@tailwindcss/turbopack": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

@@ -6,10 +6,10 @@
  * @module
  */
 
+import { assetOperations } from '@templr/api';
 import { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets } from '@templr/assets';
 import { refresh } from 'next/cache';
 import { currentUserId } from '../session';
-import { assetOperations } from './operations';
 
 /** The image operations for the current request. */
 export const assetsForRequest = assetOperations({

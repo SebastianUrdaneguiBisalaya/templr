@@ -13,10 +13,10 @@
  * @module
  */
 
+import { templateOperations } from '@templr/api';
 import * as templates from '@templr/templates';
 import { refresh } from 'next/cache';
 import { currentUserId } from '../session';
-import { templateOperations } from './operations';
 
 /** The template operations for the current request. */
 export const templatesForRequest = templateOperations({

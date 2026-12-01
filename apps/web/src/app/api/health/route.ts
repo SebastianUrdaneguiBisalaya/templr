@@ -1,5 +1,5 @@
+import { healthResponse } from '@templr/api';
 import { checkDatabase } from '@templr/database';
-import { healthResponse } from '@/lib/api/health';
 
 /** Checked on every request, never cached. */
 export const dynamic = 'force-dynamic';

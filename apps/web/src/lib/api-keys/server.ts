@@ -12,10 +12,10 @@
  * @module
  */
 
+import { apiKeyOperations } from '@templr/api';
 import { createWorkspaceApiKey, getWorkspaceRateLimit, listWorkspaceApiKeys, revokeWorkspaceApiKey, setApiKeyRateLimit, setWorkspaceRateLimit } from '@templr/auth';
 import { refresh } from 'next/cache';
 import { currentUserId } from '../session';
-import { apiKeyOperations } from './operations';
 
 /** The API key operations for the current request. */
 export const apiKeysForRequest = apiKeyOperations({

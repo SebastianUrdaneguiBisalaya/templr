@@ -7,6 +7,7 @@
  * @module
  */
 
+import { workspaceOperations } from '@templr/api';
 import {
 	acceptWorkspaceInvitation,
 	cancelWorkspaceInvitation,
@@ -22,7 +23,6 @@ import {
 } from '@templr/auth';
 import { refresh } from 'next/cache';
 import { currentCaller } from '../session';
-import { workspaceOperations } from './operations';
 
 /** The workspace operations for the current request. */
 export const workspacesForRequest = workspaceOperations({

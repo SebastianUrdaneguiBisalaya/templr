@@ -14,8 +14,8 @@ import { createUploadInputSchema } from '@templr/assets/schemas';
 import { pageQuerySchema } from '@templr/database/pagination';
 import { templateAttributeValueSchema, templateDocumentSchema, templateListQuerySchema, templateMarkSchema, templateNodeSchema, templateValuesSchema } from '@templr/templates/schemas';
 import { z } from 'zod';
-import { draftQuerySchema } from '../draft';
-import { API_ERROR_STATUS } from '../responses';
+import { draftQuerySchema } from '../http/draft';
+import { API_ERROR_STATUS } from '../http/responses';
 
 /* Requests */
 
