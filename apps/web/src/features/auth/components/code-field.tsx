@@ -13,7 +13,7 @@ interface CodeFieldProps<T extends FieldValues> {
 
 const SLOTS = Array.from({ length: OTP_LENGTH }, (_, index) => index);
 
-/** The emailed one-time code, one slot per digit, showing its Zod error below. */
+/** The emailed one-time code, one slot per digit, showing its Zod error below; centered like the rest of the auth pages. */
 export function CodeField<T extends FieldValues>({ control, label, name }: CodeFieldProps<T>) {
 	return (
 		<Controller
@@ -21,10 +21,13 @@ export function CodeField<T extends FieldValues>({ control, label, name }: CodeF
 			name={name}
 			render={({ field, fieldState }) => (
 				<Field data-invalid={fieldState.invalid}>
-					<FieldLabel htmlFor={name}>{label}</FieldLabel>
+					<FieldLabel className='self-center justify-center' htmlFor={name}>
+						{label}
+					</FieldLabel>
 					<InputOTP
 						aria-invalid={fieldState.invalid}
 						autoComplete='one-time-code'
+						containerClassName='justify-center'
 						id={name}
 						inputMode='numeric'
 						maxLength={OTP_LENGTH}
@@ -39,7 +42,7 @@ export function CodeField<T extends FieldValues>({ control, label, name }: CodeF
 							))}
 						</InputOTPGroup>
 					</InputOTP>
-					{fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+					{fieldState.invalid && <FieldError className='text-center' errors={[fieldState.error]} />}
 				</Field>
 			)}
 		/>
