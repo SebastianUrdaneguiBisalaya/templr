@@ -21,6 +21,7 @@ export type WorkspacesApi = Pick<
 	| 'acceptWorkspaceInvitation'
 	| 'cancelWorkspaceInvitation'
 	| 'createWorkspace'
+	| 'getWorkspaceInvitation'
 	| 'inviteWorkspaceMember'
 	| 'listWorkspaceInvitations'
 	| 'listUserWorkspaces'
@@ -67,6 +68,9 @@ export function workspaceOperations(deps: WorkspaceOperationsDeps) {
 
 		/** Creates a workspace owned by the caller. */
 		create: (input: CreateWorkspaceInput) => write(noArgs, {}, caller => workspaces.createWorkspace(caller, input)),
+
+		/** Reads an invitation addressed to the caller's email, before accepting it. */
+		getInvitation: (invitationId: string) => read(acceptArgs, { invitationId }, (caller, args) => workspaces.getWorkspaceInvitation(caller, args.invitationId)),
 
 		/** Invites someone by email with a role; the invitation email is sent. Owners and admins. */
 		invite: (workspaceId: string, input: InviteMemberInput) => write(workspaceArgs, { workspaceId }, (caller, args) => workspaces.inviteWorkspaceMember(caller, args.workspaceId, input)),
