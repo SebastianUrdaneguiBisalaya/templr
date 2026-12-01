@@ -6,21 +6,24 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment } from 'react';
 import { NAV_ITEMS, withoutLocale } from '../navigation';
+import { useBreadcrumbTitle } from './breadcrumb-title';
 
 interface Crumb {
 	readonly href: string;
 	readonly label: string;
 }
 
-/** The header of every protected page, with breadcrumbs built from the URL. */
+/** The header of every protected page, with breadcrumbs built from the URL; a page can name the last one (`BreadcrumbTitle`). */
 export function PageHeader() {
 	const { t } = useTranslation();
 	const segments = withoutLocale(usePathname()).split('/').filter(Boolean);
+	const pageTitle = useBreadcrumbTitle();
 
 	const crumbs: Crumb[] = segments.map((segment, index) => {
 		const href = `/${segments.slice(0, index + 1).join('/')}`;
 		const item = NAV_ITEMS.find(nav => nav.href === href);
-		return { href, label: item ? t(`dashboard.nav.${item.label}`) : decodeURIComponent(segment) };
+		const isLast = index === segments.length - 1;
+		return { href, label: item ? t(`dashboard.nav.${item.label}`) : isLast && pageTitle ? pageTitle : decodeURIComponent(segment) };
 	});
 
 	return (
