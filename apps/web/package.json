@@ -24,6 +24,8 @@
     "@templr/logging": "workspace:*",
     "@templr/templates": "workspace:*",
     "@templr/ui": "workspace:*",
+    "@upflowi/core": "catalog:",
+    "@upflowi/transport-xhr": "catalog:",
     "@useguardrail/core": "catalog:",
     "@useguardrail/react": "catalog:",
     "@usehotkeys/core": "catalog:",

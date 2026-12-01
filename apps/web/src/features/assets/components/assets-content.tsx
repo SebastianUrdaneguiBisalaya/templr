@@ -8,7 +8,7 @@ import { getLocale, getT } from '@/lib/i18n';
 import { getActiveWorkspace } from '@/lib/workspaces/active';
 import { assetsListPath } from '../paths';
 import { AssetCard } from './asset-card';
-import { UploadAssetButton } from './upload-asset-button';
+import { AssetUploader } from './asset-uploader';
 
 interface AssetsContentProps {
 	/** The page's search params: the page `cursor`. */
@@ -31,18 +31,18 @@ export async function AssetsContent({ searchParams }: AssetsContentProps) {
 	const page = await assetsForRequest.list(workspace.id, { cursor });
 	const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
 	const sizes = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, style: 'unit', unit: 'kilobyte' });
+	const heading = (
+		<div>
+			<h1 className='font-heading text-xl font-medium tracking-tight'>{t('assets.title')}</h1>
+			<p className='text-sm text-muted-foreground'>{t('assets.description')}</p>
+		</div>
+	);
 
 	return (
 		<div className='flex flex-1 flex-col gap-4 p-4'>
-			<div className='flex items-center justify-between gap-4'>
-				<div>
-					<h1 className='font-heading text-xl font-medium tracking-tight'>{t('assets.title')}</h1>
-					<p className='text-sm text-muted-foreground'>{t('assets.description')}</p>
-				</div>
-				<PermissionGate permission={{ action: 'update', resource: 'template' }}>
-					<UploadAssetButton workspaceId={workspace.id} />
-				</PermissionGate>
-			</div>
+			<PermissionGate fallback={heading} permission={{ action: 'update', resource: 'template' }}>
+				<AssetUploader workspaceId={workspace.id}>{heading}</AssetUploader>
+			</PermissionGate>
 			{!page.ok ? (
 				<p className='text-sm text-destructive'>{t('assets.loadFailed')}</p>
 			) : page.data.items.length === 0 ? (
