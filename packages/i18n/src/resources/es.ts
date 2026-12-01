@@ -439,6 +439,79 @@ export const es: Translation = {
 			},
 		},
 	},
+	settings: {
+		title: 'Ajustes',
+		description: 'Administra el workspace, los valores por defecto de la API y su actividad.',
+		save: 'Guardar cambios',
+		forbidden: {
+			title: 'Solo los propietarios y administradores pueden ver los ajustes',
+			description: 'Pide a un propietario o administrador de este workspace si necesitas cambiarlos.',
+		},
+		general: {
+			title: 'General',
+			description: 'El nombre y el slug del workspace.',
+			saved: 'Workspace guardado.',
+			invalid: 'Revisa el nombre y el slug. Puede que el slug ya esté en uso.',
+			failed: 'No pudimos guardar el workspace. Inténtalo de nuevo.',
+		},
+		api: {
+			title: 'API',
+			description: 'El límite de peticiones por defecto de las nuevas API keys. Las keys existentes mantienen el suyo.',
+			loadFailed: 'No pudimos cargar el límite de peticiones. Inténtalo de nuevo.',
+			saved: 'Límite de peticiones por defecto guardado.',
+			failed: 'No pudimos guardar el límite de peticiones. Inténtalo de nuevo.',
+		},
+		audit: {
+			title: 'Registro de auditoría',
+			description: 'Quién hizo qué en este workspace. Los eventos no se pueden cambiar ni eliminar.',
+			loadFailed: 'No pudimos cargar el registro de auditoría. Inténtalo de nuevo.',
+			empty: {
+				title: 'Aún no hay actividad',
+				description: 'Aquí aparecerán los cambios en plantillas, imágenes, miembros y API keys.',
+			},
+			columns: {
+				date: 'Fecha',
+				actor: 'Por',
+				action: 'Acción',
+				details: 'Detalles',
+			},
+			apiKey: 'API key {{name}}',
+			revokedKey: '(revocada)',
+			formerMember: 'Exmiembro',
+			action: {
+				api_key: {
+					created: 'API key creada',
+					rate_limit_changed: 'Límite de peticiones de API key cambiado',
+					revoked: 'API key revocada',
+				},
+				asset: {
+					deleted: 'Imagen eliminada',
+					uploaded: 'Imagen subida',
+				},
+				invitation: {
+					sent: 'Invitación enviada',
+				},
+				member: {
+					removed: 'Miembro eliminado',
+					role_changed: 'Rol de miembro cambiado',
+				},
+				template: {
+					created: 'Plantilla creada',
+					deleted: 'Plantilla eliminada',
+					published: 'Plantilla publicada',
+					updated: 'Plantilla actualizada',
+				},
+				workspace: {
+					rate_limit_changed: 'Límite de peticiones por defecto cambiado',
+				},
+			},
+			total_one: '{{count}} evento',
+			total_other: '{{count}} eventos',
+			pagination: 'Páginas del registro de auditoría',
+			firstPage: 'Primera página',
+			nextPage: 'Página siguiente',
+		},
+	},
 	roles: {
 		owner: 'propietario',
 		admin: 'administrador',

@@ -1,0 +1,100 @@
+import { Badge } from '@templr/ui/components/badge';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@templr/ui/components/empty';
+import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@templr/ui/components/pagination';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@templr/ui/components/table';
+import { ScrollTextIcon } from 'lucide-react';
+import { apiKeysForRequest } from '@/lib/api-keys/server';
+import { auditForRequest } from '@/lib/audit/server';
+import { getLocale, getT } from '@/lib/i18n';
+import { workspacesForRequest } from '@/lib/workspaces/server';
+import { settingsAuditPath } from '../paths';
+import { isAuditAction } from '../schemas';
+
+interface AuditLogProps {
+	/** The audit log page cursor; none is the first page. */
+	readonly cursor: string | undefined;
+	readonly workspaceId: string;
+}
+
+/**
+ * The audit log of the workspace, newest first, with who did what and when.
+ * Members and API keys are shown by name; removed ones by their kind. Owners
+ * and admins.
+ */
+export async function AuditLog({ cursor, workspaceId }: AuditLogProps) {
+	const t = await getT();
+	const locale = await getLocale();
+	const [page, members, keys] = await Promise.all([auditForRequest.list(workspaceId, { cursor }), workspacesForRequest.listMembers(workspaceId), apiKeysForRequest.list(workspaceId)]);
+
+	if (!page.ok) return <p className='text-sm text-destructive'>{t('settings.audit.loadFailed')}</p>;
+	if (page.data.items.length === 0) {
+		return (
+			<Empty>
+				<EmptyHeader>
+					<EmptyMedia variant='icon'>
+						<ScrollTextIcon />
+					</EmptyMedia>
+					<EmptyTitle>{t('settings.audit.empty.title')}</EmptyTitle>
+					<EmptyDescription>{t('settings.audit.empty.description')}</EmptyDescription>
+				</EmptyHeader>
+			</Empty>
+		);
+	}
+
+	const memberNames = new Map(members.ok ? members.data.map(member => [member.userId, member.name]) : []);
+	const keyNames = new Map(keys.ok ? keys.data.map(key => [key.id, key.name ?? t('apiKeys.unnamed')]) : []);
+	const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+
+	return (
+		<div className='flex flex-col gap-4'>
+			<Table>
+				<TableHeader>
+					<TableRow>
+						<TableHead>{t('settings.audit.columns.date')}</TableHead>
+						<TableHead>{t('settings.audit.columns.actor')}</TableHead>
+						<TableHead>{t('settings.audit.columns.action')}</TableHead>
+						<TableHead>{t('settings.audit.columns.details')}</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{page.data.items.map(event => {
+						const actor =
+							event.actor.type === 'user'
+								? (memberNames.get(event.actor.id) ?? t('settings.audit.formerMember'))
+								: t('settings.audit.apiKey', { name: keyNames.get(event.actor.id) ?? t('settings.audit.revokedKey') });
+						const name = event.metadata.name;
+						return (
+							<TableRow key={event.id}>
+								<TableCell className='text-muted-foreground'>{dates.format(event.createdAt)}</TableCell>
+								<TableCell>{actor}</TableCell>
+								<TableCell>
+									<Badge variant='outline'>{isAuditAction(event.action) ? t(`settings.audit.action.${event.action}`) : event.action}</Badge>
+								</TableCell>
+								<TableCell className='text-muted-foreground'>{typeof name === 'string' ? name : '—'}</TableCell>
+							</TableRow>
+						);
+					})}
+				</TableBody>
+			</Table>
+			<div className='flex items-center justify-between gap-4 text-sm text-muted-foreground'>
+				<span>{t('settings.audit.total', { count: page.data.total })}</span>
+				{(cursor || page.data.nextCursor) && (
+					<Pagination aria-label={t('settings.audit.pagination')} className='mx-0 w-auto'>
+						<PaginationContent>
+							{cursor && (
+								<PaginationItem>
+									<PaginationPrevious aria-label={t('settings.audit.firstPage')} href={settingsAuditPath()} text={t('settings.audit.firstPage')} />
+								</PaginationItem>
+							)}
+							{page.data.nextCursor && (
+								<PaginationItem>
+									<PaginationNext aria-label={t('settings.audit.nextPage')} href={settingsAuditPath(page.data.nextCursor)} text={t('settings.audit.nextPage')} />
+								</PaginationItem>
+							)}
+						</PaginationContent>
+					</Pagination>
+				)}
+			</div>
+		</div>
+	);
+}

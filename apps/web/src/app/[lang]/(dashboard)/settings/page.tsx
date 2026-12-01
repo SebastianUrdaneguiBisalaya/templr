@@ -1,0 +1,18 @@
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import { SettingsContent } from '@/features/settings/components/settings-content';
+import { getT } from '@/lib/i18n';
+
+export async function generateMetadata(): Promise<Metadata> {
+	const t = await getT();
+	return { title: t('settings.title') };
+}
+
+/** `/settings`: the settings and audit log of the active workspace. */
+export default function SettingsPage({ searchParams }: PageProps<'/[lang]/settings'>) {
+	return (
+		<Suspense>
+			<SettingsContent searchParams={searchParams} />
+		</Suspense>
+	);
+}

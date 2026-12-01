@@ -437,6 +437,79 @@ export const en = {
 			},
 		},
 	},
+	settings: {
+		title: 'Settings',
+		description: 'Manage the workspace, its API defaults and its activity.',
+		save: 'Save changes',
+		forbidden: {
+			title: 'Only owners and admins can see the settings',
+			description: 'Ask an owner or admin of this workspace if you need to change them.',
+		},
+		general: {
+			title: 'General',
+			description: 'The name and slug of the workspace.',
+			saved: 'Workspace saved.',
+			invalid: 'Check the name and slug. The slug may already be in use.',
+			failed: 'We could not save the workspace. Please try again.',
+		},
+		api: {
+			title: 'API',
+			description: 'The default rate limit of new API keys. Existing keys keep their own.',
+			loadFailed: 'We could not load the rate limit. Please try again.',
+			saved: 'Default rate limit saved.',
+			failed: 'We could not save the rate limit. Please try again.',
+		},
+		audit: {
+			title: 'Audit log',
+			description: 'Who did what in this workspace. Events cannot be changed or deleted.',
+			loadFailed: 'We could not load the audit log. Please try again.',
+			empty: {
+				title: 'No activity yet',
+				description: 'Changes to templates, assets, members and API keys will show here.',
+			},
+			columns: {
+				date: 'Date',
+				actor: 'By',
+				action: 'Action',
+				details: 'Details',
+			},
+			apiKey: 'API key {{name}}',
+			revokedKey: '(revoked)',
+			formerMember: 'Former member',
+			action: {
+				api_key: {
+					created: 'API key created',
+					rate_limit_changed: 'API key rate limit changed',
+					revoked: 'API key revoked',
+				},
+				asset: {
+					deleted: 'Image deleted',
+					uploaded: 'Image uploaded',
+				},
+				invitation: {
+					sent: 'Invitation sent',
+				},
+				member: {
+					removed: 'Member removed',
+					role_changed: 'Member role changed',
+				},
+				template: {
+					created: 'Template created',
+					deleted: 'Template deleted',
+					published: 'Template published',
+					updated: 'Template updated',
+				},
+				workspace: {
+					rate_limit_changed: 'Default rate limit changed',
+				},
+			},
+			total_one: '{{count}} event',
+			total_other: '{{count}} events',
+			pagination: 'Audit log pages',
+			firstPage: 'First page',
+			nextPage: 'Next page',
+		},
+	},
 	roles: {
 		owner: 'owner',
 		admin: 'admin',
