@@ -185,6 +185,15 @@ export const es: Translation = {
 			done: 'Versión {{version}} publicada.',
 			failed: 'No pudimos publicar la plantilla. Inténtalo de nuevo.',
 		},
+		preview: {
+			open: 'Vista previa',
+			title: 'Vista previa',
+			description: 'Completa las variables para ver el email tal como lo recibirán tus destinatarios. Las variables vacías usan su valor por defecto.',
+			noVariables: 'El email tal como lo recibirán tus destinatarios.',
+			noFallback: 'Sin valor por defecto: no muestra nada si está vacía.',
+			failed: 'No pudimos generar la vista previa. Inténtalo de nuevo.',
+			download: 'Descargar HTML',
+		},
 		versions: {
 			title: 'Versiones',
 			open_one: '{{count}} versión',

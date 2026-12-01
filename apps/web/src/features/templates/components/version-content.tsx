@@ -1,3 +1,4 @@
+import { listTemplateVariables } from '@templr/templates/schemas';
 import { Button } from '@templr/ui/components/button';
 import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -8,6 +9,7 @@ import { templatesForRequest } from '@/lib/templates/server';
 import { getActiveWorkspace } from '@/lib/workspaces/active';
 import { templatePath } from '../paths';
 import { TemplateDocumentViewer } from './template-document-viewer';
+import { VersionPreview } from './version-preview';
 
 interface VersionContentProps {
 	/** The route params: the template id and the version number. */
@@ -42,10 +44,19 @@ export async function VersionContent({ params }: VersionContentProps) {
 					<h1 className='truncate font-heading text-base font-medium'>{t('templates.versions.heading', { name: found.data.name, version: found.data.version })}</h1>
 					<p className='text-xs text-muted-foreground'>{t('templates.versions.publishedAt', { date: publishedAt })}</p>
 				</div>
-				<Button render={<Link href={templatePath(found.data.templateId)} />} size='sm' variant='outline'>
-					<ArrowLeftIcon />
-					{t('templates.versions.backToEditor')}
-				</Button>
+				<div className='flex items-center gap-3'>
+					<VersionPreview
+						fileName={`${found.data.name}-v${found.data.version}`}
+						templateId={found.data.templateId}
+						variables={listTemplateVariables(found.data.document)}
+						version={found.data.version}
+						workspaceId={workspace.id}
+					/>
+					<Button render={<Link href={templatePath(found.data.templateId)} />} size='sm' variant='outline'>
+						<ArrowLeftIcon />
+						{t('templates.versions.backToEditor')}
+					</Button>
+				</div>
 			</div>
 			<div className='flex-1 overflow-auto bg-muted/30 p-6'>
 				<div className='mx-auto max-w-2xl rounded-lg border bg-background p-6'>

@@ -37,3 +37,8 @@ export async function publishTemplateAction(workspaceId: string, templateId: str
 export async function previewTemplateAction(workspaceId: string, templateId: string, values?: PreviewValues): Promise<ActionResult<RenderedTemplate>> {
 	return await templatesForRequest.preview(workspaceId, templateId, values);
 }
+
+/** Renders one published version with placeholder values, for the version preview. */
+export async function previewVersionAction(workspaceId: string, templateId: string, version: number, values?: PreviewValues): Promise<ActionResult<RenderedTemplate>> {
+	return await templatesForRequest.previewVersion(workspaceId, templateId, version, values);
+}
