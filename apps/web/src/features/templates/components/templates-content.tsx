@@ -1,0 +1,114 @@
+import { Badge } from '@templr/ui/components/badge';
+import { Button } from '@templr/ui/components/button';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@templr/ui/components/empty';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@templr/ui/components/table';
+import { FileTextIcon, SearchXIcon } from 'lucide-react';
+import Link from 'next/link';
+import { PermissionGate } from '@/features/permissions/permission-gate';
+import { getLocale, getT } from '@/lib/i18n';
+import { templatesForRequest } from '@/lib/templates/server';
+import { getActiveWorkspace } from '@/lib/workspaces/active';
+import { templatePath, templatesListPath } from '../paths';
+import { readTextParam } from '../schemas';
+import { CreateTemplateDialog } from './create-template-dialog';
+import { TemplateRowActions } from './template-row-actions';
+import { TemplateSearch } from './template-search';
+
+interface TemplatesContentProps {
+	/** The page's search params: the search text `q` and the page `cursor`. */
+	readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
+}
+
+/**
+ * The templates page body: search, "New template" and the table of the active
+ * workspace's templates with their status. It reads the request, so the page
+ * renders it inside `<Suspense>`.
+ */
+export async function TemplatesContent({ searchParams }: TemplatesContentProps) {
+	const t = await getT();
+	const locale = await getLocale();
+	const params = await searchParams;
+	const q = readTextParam(params.q);
+	const cursor = readTextParam(params.cursor);
+	const workspace = (await getActiveWorkspace())?.active;
+	// Without workspaces the layout shows an empty state instead of the page.
+	if (!workspace) return null;
+
+	const page = await templatesForRequest.browse(workspace.id, { cursor, q });
+	const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+
+	return (
+		<div className='flex flex-1 flex-col gap-4 p-4'>
+			<div className='flex items-center justify-between gap-4'>
+				<h1 className='font-heading text-xl font-medium tracking-tight'>{t('templates.title')}</h1>
+				<PermissionGate permission={{ action: 'create', resource: 'template' }}>
+					<CreateTemplateDialog workspaceId={workspace.id} />
+				</PermissionGate>
+			</div>
+			<TemplateSearch initialQuery={q ?? ''} />
+			{!page.ok ? (
+				<p className='text-sm text-destructive'>{t('templates.loadFailed')}</p>
+			) : page.data.items.length === 0 ? (
+				<Empty className='flex-1'>
+					<EmptyHeader>
+						<EmptyMedia variant='icon'>{q ? <SearchXIcon /> : <FileTextIcon />}</EmptyMedia>
+						<EmptyTitle>{q ? t('templates.noResults.title') : t('templates.empty.title')}</EmptyTitle>
+						<EmptyDescription>{q ? t('templates.noResults.description', { q }) : t('templates.empty.description')}</EmptyDescription>
+					</EmptyHeader>
+				</Empty>
+			) : (
+				<>
+					<Table>
+						<TableHeader>
+							<TableRow>
+								<TableHead>{t('templates.columns.name')}</TableHead>
+								<TableHead>{t('templates.columns.status')}</TableHead>
+								<TableHead>{t('templates.columns.updated')}</TableHead>
+								<TableHead className='w-12'>
+									<span className='sr-only'>{t('templates.actions')}</span>
+								</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{page.data.items.map(template => (
+								<TableRow key={template.id}>
+									<TableCell className='font-medium'>
+										<Link className='hover:underline' href={templatePath(template.id)}>
+											{template.name}
+										</Link>
+									</TableCell>
+									<TableCell>
+										{template.latestVersion === null ? (
+											<Badge variant='outline'>{t('templates.status.draft')}</Badge>
+										) : (
+											<Badge variant='secondary'>{t('templates.status.published', { version: template.latestVersion })}</Badge>
+										)}
+									</TableCell>
+									<TableCell className='text-muted-foreground'>{dates.format(template.updatedAt)}</TableCell>
+									<TableCell>
+										<TemplateRowActions templateId={template.id} templateName={template.name} workspaceId={workspace.id} />
+									</TableCell>
+								</TableRow>
+							))}
+						</TableBody>
+					</Table>
+					<div className='flex items-center justify-between gap-4 text-sm text-muted-foreground'>
+						<span>{t('templates.total', { count: page.data.total })}</span>
+						<div className='flex gap-2'>
+							{cursor && (
+								<Button render={<Link href={templatesListPath({ q })} />} size='sm' variant='outline'>
+									{t('templates.firstPage')}
+								</Button>
+							)}
+							{page.data.nextCursor && (
+								<Button render={<Link href={templatesListPath({ cursor: page.data.nextCursor, q })} />} size='sm' variant='outline'>
+									{t('templates.nextPage')}
+								</Button>
+							)}
+						</div>
+					</div>
+				</>
+			)}
+		</div>
+	);
+}
