@@ -8,8 +8,8 @@
  * @module
  */
 
+import type { ActionResult } from '@templr/api';
 import type { AcceptedInvitation, CreateWorkspaceInput, InviteMemberInput, RemovedMember, UpdateWorkspaceInput, Workspace, WorkspaceInvitation, WorkspaceRole } from '@templr/auth';
-import type { ActionResult } from '../actions/result';
 import { workspacesForRequest } from './server';
 
 /** Creates a workspace owned by the signed-in user. */

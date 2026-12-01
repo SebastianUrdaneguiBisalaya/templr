@@ -13,8 +13,8 @@
  * @module
  */
 
+import type { ActionResult } from '@templr/api';
 import type { Asset, AssetUpload, CreateUploadInput } from '@templr/assets';
-import type { ActionResult } from '../actions/result';
 import { assetsForRequest } from './server';
 
 /** Starts an image upload. Editors and above. */

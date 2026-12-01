@@ -1,0 +1,30 @@
+{
+  "name": "@templr/api",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@templr/assets": "workspace:*",
+    "@templr/audit": "workspace:*",
+    "@templr/auth": "workspace:*",
+    "@templr/database": "workspace:*",
+    "@templr/logging": "workspace:*",
+    "@templr/templates": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@seriousme/openapi-schema-validator": "catalog:",
+    "@types/react": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,35 +1,4 @@
-import { requireApiKey } from '@templr/auth';
-import { renderDraftTemplate, renderPublishedTemplate } from '@templr/templates';
-import { MAX_BODY_BYTES, readJsonBody } from '@/lib/api/body';
-import { searchParamsOf } from '@/lib/api/draft';
-import { errorResponse, httpErrorResponse, invalidInputResponse } from '@/lib/api/responses';
-import { apiRoute, preflightRoute } from '@/lib/api/route';
-import { renderBody, templateQuery } from '@/lib/api/v1/schemas';
+import { V1_ROUTES } from '@templr/api';
 
-/**
- * `POST /api/v1/templates/:id/render?draft`: renders a template of the API
- * key's workspace with `{ values }` and returns `{ html, text }`. By default
- * the latest published version (404 when never published); with
- * `draft=true`, the draft. Rendering only reads, so a `read` key is enough.
- */
-export const POST = apiRoute('/api/v1/templates/[id]/render', async (request: Request, context: RouteContext<'/api/v1/templates/[id]/render'>, log) => {
-	const access = await requireApiKey(request.headers, { template: ['read'] });
-	if (!access.ok) return errorResponse(access.error);
-	log.workspaceId = access.data.workspaceId;
-
-	const query = templateQuery.safeParse(searchParamsOf(request));
-	if (!query.success) return invalidInputResponse(query.error);
-
-	const json = await readJsonBody(request);
-	if (!json.ok && json.reason === 'too_large') return httpErrorResponse('payload_too_large', `The request body must be at most ${MAX_BODY_BYTES} bytes.`);
-	const body = renderBody.safeParse(json.ok ? json.data : null);
-	if (!body.success) return invalidInputResponse(body.error);
-
-	const { id } = await context.params;
-	const render = query.data.draft ? renderDraftTemplate : renderPublishedTemplate;
-	const rendered = await render(access.data.workspaceId, id, body.data.values);
-	return rendered.ok ? Response.json(rendered.data) : errorResponse(rendered.error);
-});
-
-/** Browser preflight; see `lib/api/cors.ts`. */
-export const OPTIONS = preflightRoute('/api/v1/templates/[id]/render', ['POST']);
+/** `/api/v1/templates/[id]/render`: the handlers live in `@templr/api` (`v1/routes.ts`). */
+export const { OPTIONS, POST } = V1_ROUTES['/api/v1/templates/[id]/render'];

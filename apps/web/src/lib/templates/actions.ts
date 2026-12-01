@@ -9,9 +9,8 @@
  * @module
  */
 
+import type { ActionResult, PreviewValues } from '@templr/api';
 import type { CreateTemplateInput, DeletedTemplate, RenderedTemplate, Template, TemplateVersion, UpdateTemplateInput } from '@templr/templates';
-import type { ActionResult } from '../actions/result';
-import type { PreviewValues } from './operations';
 import { templatesForRequest } from './server';
 
 /** Creates a template in the workspace. Not allowed for viewers. */

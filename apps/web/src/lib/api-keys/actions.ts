@@ -9,8 +9,8 @@
  * @module
  */
 
+import type { ActionResult } from '@templr/api';
 import type { CreateApiKeyInput, CreatedApiKey, RateLimit, RevokedApiKey } from '@templr/auth';
-import type { ActionResult } from '../actions/result';
 import { apiKeysForRequest } from './server';
 
 /** Creates a key. Show `key` to the user now: it cannot be read again. */

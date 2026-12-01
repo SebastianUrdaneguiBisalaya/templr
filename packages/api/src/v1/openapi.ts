@@ -10,8 +10,8 @@
 
 import { API_KEY_HEADER } from '@templr/auth/api-keys/request';
 import { z } from 'zod';
-import { MAX_BODY_BYTES } from '../body';
-import { API_ERROR_STATUS } from '../responses';
+import { MAX_BODY_BYTES } from '../http/body';
+import { API_ERROR_STATUS } from '../http/responses';
 import { assetListQuery, COMPONENT_SCHEMAS, type ComponentName, createUploadBody, renderBody, templateListQuery, templateQuery } from './schemas';
 
 /** A JSON Schema as produced by Zod. */
