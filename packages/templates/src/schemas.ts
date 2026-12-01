@@ -6,7 +6,8 @@
  * @module
  */
 
+export { MAX_TEMPLATE_SEARCH_LENGTH, type TemplateBrowseQuery, type TemplateListItem, templateBrowseQuerySchema } from './browse/schemas';
 export { createTemplateInputSchema, MAX_TEMPLATE_NAME_LENGTH, templateIdSchema, templateListQuerySchema, templateNameSchema, updateTemplateInputSchema } from './manage/schemas';
-export { templateAttributeValueSchema, templateDocumentSchema, templateMarkSchema, templateNodeSchema } from './render/document';
+export { BLANK_TEMPLATE_DOCUMENT, templateAttributeValueSchema, templateDocumentSchema, templateMarkSchema, templateNodeSchema } from './render/document';
 export { templateValuesSchema } from './render/values';
 export { templateVersionListQuerySchema, versionCursorSchema } from './versions/schemas';

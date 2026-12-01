@@ -39,6 +39,10 @@ function fakeTemplates(calls: string[]): TemplatesApi {
 	};
 	const found = (templateId: string) => (templateId === TEMPLATE_ID ? undefined : notFound());
 	return {
+		browseTemplates: (userId, workspaceId, query) =>
+			Promise.resolve(
+				access(userId, workspaceId, false) ?? { data: { items: query.q === 'missing' ? [] : [{ ...template, latestVersion: null, publishedAt: null }], nextCursor: null, total: 1 }, ok: true }
+			),
 		createTemplate: (userId, workspaceId) => Promise.resolve(access(userId, workspaceId, true) ?? { data: template, ok: true }),
 		deleteTemplate: (userId, workspaceId, templateId) => Promise.resolve(access(userId, workspaceId, true) ?? found(templateId) ?? { data: { id: templateId }, ok: true }),
 		getTemplate: (userId, workspaceId, templateId) => Promise.resolve(access(userId, workspaceId, false) ?? found(templateId) ?? { data: template, ok: true }),
@@ -97,6 +101,14 @@ describe('template operations', () => {
 			expect(result).toMatchObject({ error: { code: 'forbidden' }, ok: false });
 		}
 		expect(refreshes()).toBe(0);
+	});
+
+	test('browse with a parsed search text', async () => {
+		const { operations } = setup();
+
+		expect(await operations.browse(WORKSPACE_ID, { q: '  welcome ' })).toMatchObject({ data: { items: [{ latestVersion: null }] }, ok: true });
+		expect(await operations.browse(WORKSPACE_ID, { q: 'missing' })).toMatchObject({ data: { items: [] }, ok: true });
+		expect(await operations.browse(WORKSPACE_ID, { limit: 0 })).toMatchObject({ error: { code: 'invalid_input' }, ok: false });
 	});
 
 	test('let viewers read and preview', async () => {

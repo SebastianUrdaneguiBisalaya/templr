@@ -36,6 +36,7 @@ export { API_ERROR_STATUS, type ApiErrorBody, type ApiErrorCode, errorResponse, 
 export { type ApiRouteOptions, apiRoute, preflightRoute } from './http/route';
 export { SECURITY_HEADERS, withHeaders } from './http/security-headers';
 export {
+	type BrowseQueryInput,
 	type ListQueryInput,
 	type PreviewValues,
 	type TemplateOperations,

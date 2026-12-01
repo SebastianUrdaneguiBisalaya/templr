@@ -12,14 +12,14 @@
 
 import type * as templatesPackage from '@templr/templates';
 import type { CreateTemplateInput, UpdateTemplateInput } from '@templr/templates';
-import { templateListQuerySchema, templateValuesSchema, templateVersionListQuerySchema } from '@templr/templates/schemas';
+import { templateBrowseQuerySchema, templateListQuerySchema, templateValuesSchema, templateVersionListQuerySchema } from '@templr/templates/schemas';
 import { z } from 'zod';
 import { type SessionDeps, sessionRunners } from '../actions/run';
 
 /** The `@templr/templates` functions the operations use. */
 export type TemplatesApi = Pick<
 	typeof templatesPackage,
-	'createTemplate' | 'deleteTemplate' | 'getTemplate' | 'listTemplates' | 'listTemplateVersions' | 'publishTemplate' | 'renderWorkspaceTemplate' | 'updateTemplate'
+	'browseTemplates' | 'createTemplate' | 'deleteTemplate' | 'getTemplate' | 'listTemplates' | 'listTemplateVersions' | 'publishTemplate' | 'renderWorkspaceTemplate' | 'updateTemplate'
 >;
 
 /** What the operations depend on. */
@@ -36,10 +36,14 @@ export interface TemplateOperationsDeps extends SessionDeps {
 const workspaceArgs = z.object({ workspaceId: z.string() });
 const templateArgs = workspaceArgs.extend({ templateId: z.string() });
 const listArgs = workspaceArgs.extend({ query: templateListQuerySchema.prefault({}) });
+const browseArgs = workspaceArgs.extend({ query: templateBrowseQuerySchema.prefault({}) });
 const versionsArgs = templateArgs.extend({ query: templateVersionListQuerySchema.prefault({}) });
 
 /** `cursor` and `limit` of a list, both optional. */
 export type ListQueryInput = z.input<typeof templateListQuerySchema>;
+
+/** `cursor`, `limit` and the search text `q` of the web app's template list, all optional. */
+export type BrowseQueryInput = z.input<typeof templateBrowseQuerySchema>;
 
 /** `cursor` and `limit` of a version list, both optional. */
 export type VersionListQueryInput = z.input<typeof templateVersionListQuerySchema>;
@@ -66,6 +70,9 @@ export function templateOperations(deps: TemplateOperationsDeps) {
 
 		/** Reads a template with its draft document. Requires `template:read`. */
 		get: (workspaceId: string, templateId: string) => run(templateArgs, { templateId, workspaceId }, (userId, args) => templates.getTemplate(userId, args.workspaceId, args.templateId)),
+
+		/** Lists the workspace's templates with their publication status, searchable by name, for the web app. Requires `template:read`. */
+		browse: (workspaceId: string, query?: BrowseQueryInput) => run(browseArgs, { query, workspaceId }, (userId, args) => templates.browseTemplates(userId, args.workspaceId, args.query)),
 
 		/** Lists the workspace's templates, most recently updated first. Requires `template:read`. */
 		list: (workspaceId: string, query?: ListQueryInput) => run(listArgs, { query, workspaceId }, (userId, args) => templates.listTemplates(userId, args.workspaceId, args.query)),
