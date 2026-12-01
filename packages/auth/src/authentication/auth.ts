@@ -5,6 +5,10 @@
  * - **Google**: signing in creates the account when needed and authenticates directly.
  * - **Email OTP**: `emailOtp.sendVerificationOtp` emails a one-time code and
  *   `signIn.emailOtp` signs the user in, creating the account on first use.
+ * - **Email and password** (`password.ts`): signing up emails a one-time code
+ *   that verifies the address and signs the user in; an unverified user who
+ *   signs in gets a new code. Passwords are reset with a one-time code too
+ *   (`emailOtp.requestPasswordReset`, then `emailOtp.resetPassword`).
  * - **Workspaces**: Better Auth organizations with the roles of
  *   `authorization/permissions.ts`; members are invited by email.
  * - **API keys**: owned by a workspace, with a `read` or `write` scope and a
@@ -32,6 +36,7 @@ import { DISABLED_AUTH_PATHS } from './disabled-paths';
 import { sendInvitationEmail, sendOtpEmail, sendWelcomeEmail } from './emails';
 import { env } from './env';
 import { notifySignIn } from './notify-sign-in';
+import { emailAndPasswordOptions, emailVerificationOptions, OTP_LENGTH } from './password';
 import { authRateLimit } from './rate-limit';
 
 export const auth = betterAuth({
@@ -61,6 +66,8 @@ export const auth = betterAuth({
 	},
 	/** API keys are managed on the server only; see `disabled-paths.ts`. */
 	disabledPaths: [...DISABLED_AUTH_PATHS],
+	emailAndPassword: emailAndPasswordOptions,
+	emailVerification: emailVerificationOptions,
 	plugins: [
 		apiKey({
 			apiKeyHeaders: API_KEY_HEADER,
@@ -74,6 +81,7 @@ export const auth = betterAuth({
 			requireName: true,
 		}),
 		emailOTP({
+			otpLength: OTP_LENGTH,
 			overrideDefaultEmailVerification: true,
 			sendVerificationOTP: async ({ email, otp, type }) => {
 				await sendOtpEmail(email, otp, type);
