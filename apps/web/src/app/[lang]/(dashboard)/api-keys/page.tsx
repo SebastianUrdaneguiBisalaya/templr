@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { ApiKeysContent } from '@/features/api-keys/components/api-keys-content';
+import { ApiKeysSkeleton } from '@/features/api-keys/components/api-keys-skeleton';
 import { WorkspaceGate } from '@/features/dashboard/components/workspace-gate';
 import { getT } from '@/lib/i18n';
 
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** `/api-keys`: the API keys of the active workspace. */
 export default function ApiKeysPage() {
 	return (
-		<Suspense>
+		<Suspense fallback={<ApiKeysSkeleton />}>
 			<WorkspaceGate>
 				<ApiKeysContent />
 			</WorkspaceGate>
