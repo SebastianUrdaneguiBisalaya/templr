@@ -43,7 +43,19 @@ function addStyle(html: string, css: string): string {
 }
 
 /**
- * The HTML of a rendered email as the preview shows it in a color mode.
+ * Fixes the `prefers-color-scheme` of the email to one scheme, whatever the
+ * viewer's system uses: its media features for that scheme always match and
+ * the others never do.
+ */
+function fixScheme(html: string, scheme: 'dark' | 'light'): string {
+	return html.replace(COLOR_SCHEME_FEATURE, (_, feature: string) => (feature.toLowerCase() === scheme ? ALWAYS : NEVER));
+}
+
+/**
+ * The HTML of a rendered email as the preview shows it in a color mode. Every
+ * mode fixes the color scheme, so the preview does not follow the viewer's
+ * system (a system in dark mode would otherwise apply the email's dark styles
+ * in the light preview).
  *
  * @example
  * ```ts
@@ -53,16 +65,18 @@ function addStyle(html: string, css: string): string {
  *
  * @param html - The rendered email.
  * @param mode - The color mode.
- * @returns For `light`, the email as it is. For `dark`, the email with its
- * `prefers-color-scheme: dark` styles always applied and its light-only
- * styles never, and a dark color scheme when it declares support for one.
- * For `inverted`, the email with its images inverted back: show it in a
- * frame filtered with {@link INVERTED_FRAME_FILTER}.
+ * @returns For `light`, the email with its light styles: its
+ * `prefers-color-scheme: dark` styles never apply. For `dark`, the email with
+ * its `prefers-color-scheme: dark` styles always applied and its light-only
+ * styles never, and a dark color scheme when it declares support for one. For
+ * `inverted`, the light email with its images inverted back (clients that
+ * invert colors ignore the dark styles): show it in a frame filtered with
+ * {@link INVERTED_FRAME_FILTER}.
  */
 export function htmlForColorMode(html: string, mode: PreviewColorMode): string {
-	if (mode === 'light') return html;
-	if (mode === 'inverted') return addStyle(html, `img{filter:${INVERTED_FRAME_FILTER}}`);
-	const dark = html.replace(COLOR_SCHEME_FEATURE, (_, scheme: string) => (scheme.toLowerCase() === 'dark' ? ALWAYS : NEVER));
+	if (mode === 'light') return addStyle(fixScheme(html, 'light'), ':root{color-scheme:light}');
+	if (mode === 'inverted') return addStyle(fixScheme(html, 'light'), `:root{color-scheme:light}img{filter:${INVERTED_FRAME_FILTER}}`);
+	const dark = fixScheme(html, 'dark');
 	const supportsDark = /<meta[^>]+name=["']?(?:color-scheme|supported-color-schemes)["']?[^>]*content=["'][^"']*\bdark\b/i.test(html);
 	return supportsDark ? addStyle(dark, ':root{color-scheme:dark}') : dark;
 }
