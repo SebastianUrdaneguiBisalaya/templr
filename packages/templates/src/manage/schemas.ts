@@ -10,6 +10,7 @@ import type { templates } from '@templr/database/schema';
 import { z } from 'zod';
 import { failure, fromZodError, success, TemplatesError } from '../errors';
 import { type TemplateDocument, templateDocumentSchema } from '../render/document';
+import { listInvalidVariableKeys } from '../render/variables';
 import type { TemplatesResult } from '../types';
 
 /** The longest template name accepted. */
@@ -21,16 +22,23 @@ export const templateNameSchema = z.string().trim().min(1).max(MAX_TEMPLATE_NAME
 /** A template id. Anything else is reported as `not_found`. */
 export const templateIdSchema = z.uuid();
 
+/** A document to save: valid, and every variable key follows the key rule. */
+const savedDocumentSchema = templateDocumentSchema.superRefine((document, context) => {
+	for (const key of listInvalidVariableKeys(document)) {
+		context.addIssue({ code: 'custom', message: `Invalid variable key: ${key}. Use letters, digits and _, starting with a letter or _.`, path: ['content'] });
+	}
+});
+
 /** The fields of a new template. */
 export const createTemplateInputSchema = z.object({
-	document: templateDocumentSchema,
+	document: savedDocumentSchema,
 	name: templateNameSchema,
 });
 
 /** The fields of a template update; at least one is required. */
 export const updateTemplateInputSchema = z
 	.object({
-		document: templateDocumentSchema.optional(),
+		document: savedDocumentSchema.optional(),
 		name: templateNameSchema.optional(),
 	})
 	.refine(input => input.document !== undefined || input.name !== undefined, { message: 'Nothing to update.' });

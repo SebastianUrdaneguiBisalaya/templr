@@ -78,6 +78,18 @@ describe('renderTemplate', () => {
 			expect(html).toContain('&lt;script&gt;');
 		});
 
+		test('keeps the formatting of a variable around its value', async () => {
+			const styled: TemplateNode = { ...variable('name'), marks: [{ type: 'bold' }, { type: 'underline' }, { attrs: { href: 'https://example.com' }, type: 'link' }] };
+			const { html } = await render(doc(paragraph(text('Hi '), styled)), { name: 'Jane' });
+			const value = html.indexOf('Jane');
+			for (const tag of ['<strong', '<u', '<a']) {
+				const open = html.lastIndexOf(tag, value);
+				expect(open).toBeGreaterThan(-1);
+				expect(html.indexOf(`</${tag.slice(1)}>`, open)).toBeGreaterThan(value);
+			}
+			expect(html).toContain('href="https://example.com"');
+		});
+
 		test('ignores inherited object keys', async () => {
 			const { text: plain } = await render(doc(paragraph(text('['), variable('constructor', 'none'), text(']'))));
 			expect(plain).toContain('[none]');
