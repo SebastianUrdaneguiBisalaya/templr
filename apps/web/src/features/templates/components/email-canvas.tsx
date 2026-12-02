@@ -32,15 +32,26 @@ interface EmailCanvasProps {
  * it to a new place, and sections and columns show subtle guides.
  */
 export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate, sidebar, slashCommands }: EmailCanvasProps) {
+	// While the editor starts, `@react-email/editor` normalizes the document (e.g. wraps it in its
+	// email container); those changes are not edits, so updates count only once it is created.
+	const created = useRef(false);
 	const editor = useEditor(
 		{
 			content,
 			editable,
 			extensions,
 			immediatelyRender: false,
-			onCreate: ({ editor: created }) => onEditor(created),
-			onDestroy: () => onEditor(null),
-			onUpdate,
+			onCreate: ({ editor: ready }) => {
+				created.current = true;
+				onEditor(ready);
+			},
+			onDestroy: () => {
+				created.current = false;
+				onEditor(null);
+			},
+			onUpdate: () => {
+				if (created.current) onUpdate();
+			},
 		},
 		[extensions]
 	);
