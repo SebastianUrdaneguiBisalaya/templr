@@ -1,0 +1,244 @@
+'use client';
+
+import '@react-email/editor/themes/default.css';
+import '@react-email/editor/styles/bubble-menu.css';
+import '@react-email/editor/styles/slash-command.css';
+import { imageSlashCommand, useEditorImage } from '@react-email/editor/plugins';
+import { BULLET_LIST, BUTTON, CODE, DIVIDER, FOUR_COLUMNS, H1, H2, H3, NUMBERED_LIST, QUOTE, SECTION, type SlashCommandItem, TEXT, THREE_COLUMNS, TWO_COLUMNS } from '@react-email/editor/ui';
+import { useTranslation } from '@templr/i18n/react';
+import { createTemplateExtensions } from '@templr/templates/extensions';
+import { parseEditorDocument, type TemplateDocument, type TemplateNode } from '@templr/templates/schemas';
+import { Button } from '@templr/ui/components/button';
+import { toast } from '@templr/ui/components/toast';
+import type { Editor } from '@tiptap/core';
+import { useHotkeys } from '@usehotkeys/react';
+import { ImagesIcon } from 'lucide-react';
+import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
+import { uploadAssetImage } from '@/features/assets/uploads';
+import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
+import { useUnsavedChanges } from '@/features/dashboard/components/unsaved-changes';
+import { AssetPickerDialog } from './asset-picker-dialog';
+import { ColumnReorder } from './column-reorder';
+import { EditorSidebar } from './editor-sidebar';
+import { EmailCanvas } from './email-canvas';
+import { VariableChip } from './variable-chip';
+
+/** The shortcut that saves right away. */
+export const SAVE_HOTKEY = 'mod+s';
+
+/** Whether the document in the editor is saved. */
+export type SaveStatus = 'error' | 'saved' | 'saving' | 'unsaved';
+
+/** The `@react-email/editor` blocks of the `/` menu and the side panel, with the key of their translated texts. */
+const BLOCKS = [
+	[TEXT, 'text'],
+	[H1, 'title'],
+	[H2, 'subtitle'],
+	[H3, 'heading'],
+	[BULLET_LIST, 'bulletList'],
+	[NUMBERED_LIST, 'numberedList'],
+	[QUOTE, 'quote'],
+	[CODE, 'code'],
+	[BUTTON, 'button'],
+	[DIVIDER, 'divider'],
+	[SECTION, 'section'],
+	[TWO_COLUMNS, 'twoColumns'],
+	[THREE_COLUMNS, 'threeColumns'],
+	[FOUR_COLUMNS, 'fourColumns'],
+	[imageSlashCommand, 'upload'],
+] as const;
+
+/** The key of the translated name of each `@react-email/editor` block category. */
+const BLOCK_CATEGORIES: Readonly<Record<string, 'layout' | 'text'>> = { Layout: 'layout', Text: 'text' };
+
+/** Whether a node, or any node inside it, is an image still uploading (its `src` is a local `blob:` URL). */
+function hasUploadingImage(node: TemplateNode): boolean {
+	const src = node.attrs?.src;
+	if (node.type === 'image' && typeof src === 'string' && src.startsWith('blob:')) return true;
+	return (node.content ?? []).some(hasUploadingImage);
+}
+
+interface DocumentEditorOptions {
+	/** Whether the role can change the document; otherwise it is read-only and never saved. */
+	readonly editable: boolean;
+	/** The toasts shown when the document cannot be saved. */
+	readonly messages: { readonly invalid: string; readonly saveFailed: string };
+	/** Saves the document, e.g. with a Server Action. */
+	readonly saveDocument: (document: TemplateDocument) => Promise<{ readonly ok: boolean }>;
+}
+
+/** What {@link useDocumentEditor} returns. */
+export interface DocumentEditorState {
+	/** The editor, once the canvas created it. */
+	readonly editorRef: RefObject<Editor | null>;
+	/** Pass to the canvas: counts an edit and marks the document unsaved. */
+	readonly onUpdate: () => void;
+	/** The document in the editor, or `null` when it is not valid. */
+	readonly readDocument: () => TemplateDocument | null;
+	/** Saves the document; resolves to whether it is saved. */
+	readonly save: () => Promise<boolean>;
+	readonly status: SaveStatus;
+}
+
+/**
+ * The save logic of a document edited with {@link DocumentCanvas} (templates
+ * and components). Changes are saved only by `save`, the Save button or
+ * `⌘S` / `Ctrl+S`; until then, leaving the page or reloading it asks first
+ * (`useUnsavedChanges`). Images still uploading block the save.
+ */
+export function useDocumentEditor({ editable, messages, saveDocument }: DocumentEditorOptions): DocumentEditorState {
+	const { t } = useTranslation();
+	const [status, setStatus] = useState<SaveStatus>('saved');
+	const editorRef = useRef<Editor | null>(null);
+	/** Counts the edits, so a save only marks as saved the content it sent. */
+	const edits = useRef(0);
+
+	const readDocument = useCallback((): TemplateDocument | null => {
+		const editor = editorRef.current;
+		const parsed = editor ? parseEditorDocument(editor.getJSON()) : null;
+		return parsed?.success ? parsed.data : null;
+	}, []);
+
+	const save = useCallback(async (): Promise<boolean> => {
+		if (!editorRef.current) return false;
+		const document = readDocument();
+		if (document === null) {
+			setStatus('error');
+			toast.add({ title: messages.invalid, type: 'error' });
+			return false;
+		}
+		if (document.content.some(hasUploadingImage)) {
+			toast.add({ title: t('templates.editor.imagesUploading'), type: 'warning' });
+			return false;
+		}
+		const sentEdits = edits.current;
+		setStatus('saving');
+		const saved = await saveDocument(document);
+		if (!saved.ok) {
+			setStatus('error');
+			toast.add({ title: messages.saveFailed, type: 'error' });
+			return false;
+		}
+		// Edits made while saving are still unsaved.
+		setStatus(edits.current === sentEdits ? 'saved' : 'unsaved');
+		return true;
+	}, [messages.invalid, messages.saveFailed, readDocument, saveDocument, t]);
+
+	const onUpdate = useCallback(() => {
+		if (!editable) return;
+		edits.current += 1;
+		setStatus('unsaved');
+	}, [editable]);
+
+	useHotkeys(
+		SAVE_HOTKEY,
+		event => {
+			event.preventDefault();
+			if (editable) void save();
+		},
+		{ ignoreInputs: false, label: t('templates.editor.save') }
+	);
+
+	// A failed save keeps the changes unsaved.
+	useUnsavedChanges(editable && status !== 'saved');
+
+	return { editorRef, onUpdate, readDocument, save, status };
+}
+
+interface SaveControlsProps {
+	readonly onSave: () => void;
+	readonly status: SaveStatus;
+}
+
+/** The save status and the Save button, with its `⌘S` / `Ctrl+S` hint. */
+export function SaveControls({ onSave, status }: SaveControlsProps) {
+	const { t } = useTranslation();
+	return (
+		<>
+			<span className='text-xs text-muted-foreground' role='status'>
+				{t(`templates.editor.status.${status}`)}
+			</span>
+			<Button disabled={status === 'saved' || status === 'saving'} onClick={onSave} size='sm' variant='outline'>
+				{t('templates.editor.save')}
+				<HotkeyHint combo={SAVE_HOTKEY} />
+			</Button>
+		</>
+	);
+}
+
+interface DocumentCanvasProps {
+	/** The saved document. */
+	readonly document: TemplateDocument;
+	readonly editable: boolean;
+	/** From {@link useDocumentEditor}. */
+	readonly editor: DocumentEditorState;
+	readonly workspaceId: string;
+}
+
+/**
+ * The visual editor of an email document with `@react-email/editor`, using
+ * the same extensions the server validates and renders with: the canvas, the
+ * `/` menu and the side panel (blocks, properties, variables). Images are
+ * uploaded to the workspace images (with the upload toasts) from the `/`
+ * menu, by pasting or dropping them, or picked from the workspace images.
+ * Read-only when not `editable`.
+ */
+export function DocumentCanvas({ document, editable, editor, workspaceId }: DocumentCanvasProps) {
+	const { t } = useTranslation();
+	const [galleryOpen, setGalleryOpen] = useState(false);
+	// The browser image node uploads images; it has the same name, attributes and output as the template one.
+	const imageExtension = useEditorImage({ uploadImage: file => uploadAssetImage(file, workspaceId) });
+	// Column reordering and typing `{{ }}` only change how the document is edited, so the server does not need them.
+	const extensions = useMemo(
+		() => [...createTemplateExtensions().filter(extension => extension.name !== 'image' && extension.name !== 'variable'), imageExtension, VariableChip, ColumnReorder],
+		[imageExtension]
+	);
+	const slashCommands = useMemo<SlashCommandItem[]>(() => {
+		const category = (name: string) => {
+			const key = BLOCK_CATEGORIES[name];
+			return key === undefined ? name : t(`templates.editor.blockCategories.${key}`);
+		};
+		// Translated, and also found by their translated name in the `/` menu.
+		const translated = BLOCKS.map(([block, key]): SlashCommandItem => {
+			const title = t(`templates.editor.blocks.${key}.title`);
+			return {
+				...block,
+				category: category(block.category),
+				description: t(`templates.editor.blocks.${key}.description`),
+				searchTerms: [...(block.searchTerms ?? []), title.toLowerCase()],
+				title,
+			};
+		});
+		return [
+			...translated,
+			{
+				category: category(imageSlashCommand.category),
+				command: ({ editor: tiptap, range }) => {
+					tiptap.chain().focus().deleteRange(range).run();
+					setGalleryOpen(true);
+				},
+				description: t('templates.editor.blocks.gallery.description'),
+				icon: <ImagesIcon size={20} />,
+				searchTerms: ['image', 'gallery', 'asset', 'picture', 'photo', t('templates.editor.blocks.gallery.title').toLowerCase()],
+				title: t('templates.editor.blocks.gallery.title'),
+			},
+		];
+	}, [t]);
+
+	return (
+		<>
+			<EmailCanvas
+				content={document}
+				editable={editable}
+				extensions={extensions}
+				onEditor={instance => {
+					editor.editorRef.current = instance;
+				}}
+				onUpdate={editor.onUpdate}
+				sidebar={<EditorSidebar blocks={slashCommands} editable={editable} />}
+				slashCommands={slashCommands}
+			/>
+			<AssetPickerDialog onOpenChange={setGalleryOpen} onPick={src => editor.editorRef.current?.chain().focus().setImage({ src }).run()} open={galleryOpen} workspaceId={workspaceId} />
+		</>
+	);
+}

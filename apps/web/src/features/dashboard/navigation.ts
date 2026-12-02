@@ -7,7 +7,7 @@
  */
 
 import { isLocale } from '@templr/i18n';
-import { FileTextIcon, ImageIcon, KeyRoundIcon, LayoutDashboardIcon, type LucideIcon, SettingsIcon, UsersIcon } from 'lucide-react';
+import { BlocksIcon, FileTextIcon, ImageIcon, KeyRoundIcon, LayoutDashboardIcon, type LucideIcon, SettingsIcon, UsersIcon } from 'lucide-react';
 import type { AppPermission } from '@/features/permissions/schema';
 
 /** A page of the main navigation. */
@@ -15,7 +15,7 @@ export interface NavItem {
 	readonly href: string;
 	readonly icon: LucideIcon;
 	/** Key of its label under `dashboard.nav`. */
-	readonly label: 'apiKeys' | 'assets' | 'dashboard' | 'members' | 'settings' | 'templates';
+	readonly label: 'apiKeys' | 'assets' | 'components' | 'dashboard' | 'members' | 'settings' | 'templates';
 	/** Shown only to roles with this permission in the active workspace; everyone otherwise. */
 	readonly permission?: AppPermission;
 	/** Shown to everyone while the user has no workspace, whatever {@link permission} says. */
@@ -26,6 +26,7 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
 	{ href: '/dashboard', icon: LayoutDashboardIcon, label: 'dashboard' },
 	{ href: '/templates', icon: FileTextIcon, label: 'templates' },
+	{ href: '/components', icon: BlocksIcon, label: 'components' },
 	{ href: '/assets', icon: ImageIcon, label: 'assets' },
 	{ href: '/api-keys', icon: KeyRoundIcon, label: 'apiKeys', permission: { action: 'read', resource: 'apiKey' } },
 	{ href: '/members', icon: UsersIcon, label: 'members' },
