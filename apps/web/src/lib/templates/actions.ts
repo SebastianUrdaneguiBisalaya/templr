@@ -11,6 +11,7 @@
 
 import type { ActionResult, PreviewValues } from '@templr/api';
 import type { CreateTemplateInput, DeletedTemplate, RenderedTemplate, Template, TemplateVersion, UpdateTemplateInput } from '@templr/templates';
+import type { TemplateVariable } from '@templr/templates/schemas';
 import { templatesForRequest } from './server';
 
 /** Creates a template in the workspace. Not allowed for viewers. */
@@ -36,6 +37,11 @@ export async function publishTemplateAction(workspaceId: string, templateId: str
 /** Renders the saved draft with placeholder values, for the preview. */
 export async function previewTemplateAction(workspaceId: string, templateId: string, values?: PreviewValues): Promise<ActionResult<RenderedTemplate>> {
 	return await templatesForRequest.preview(workspaceId, templateId, values);
+}
+
+/** Lists the variables of the saved draft, those inside its components included, for the editor preview. */
+export async function listTemplateVariablesAction(workspaceId: string, templateId: string): Promise<ActionResult<readonly TemplateVariable[]>> {
+	return await templatesForRequest.variables(workspaceId, templateId);
 }
 
 /** Renders one published version with placeholder values, for the version preview. */

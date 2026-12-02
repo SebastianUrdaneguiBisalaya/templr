@@ -2,12 +2,13 @@
 
 import type { PreviewValues } from '@templr/api';
 import { useTranslation } from '@templr/i18n/react';
-import { listTemplateVariables, type TemplateDocument, type TemplateVariable } from '@templr/templates/schemas';
+import type { TemplateDocument, TemplateVariable } from '@templr/templates/schemas';
 import { Badge } from '@templr/ui/components/badge';
+import { toast } from '@templr/ui/components/toast';
 import { useCallback } from 'react';
 import { PageActions } from '@/features/dashboard/components/page-actions';
 import { useCan } from '@/features/permissions/schema';
-import { previewTemplateAction, updateTemplateAction } from '@/lib/templates/actions';
+import { listTemplateVariablesAction, previewTemplateAction, updateTemplateAction } from '@/lib/templates/actions';
 import { DocumentCanvas, SaveControls, useDocumentEditor } from './document-editor';
 import { PublishButton } from './publish-button';
 import { TemplatePreview } from './template-preview';
@@ -41,17 +42,19 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 		messages: { invalid: t('templates.editor.invalid'), saveFailed: t('templates.editor.saveFailed') },
 		saveDocument,
 	});
-	const { readDocument, save, status } = editor;
+	const { save, status } = editor;
 
 	/** Saves pending changes before publishing; nothing to do when the draft is already saved. */
 	const saveBeforePublish = useCallback(() => (status === 'saved' ? Promise.resolve(true) : save()), [save, status]);
 
-	/** Saves pending changes, then lists the variables of the draft; the preview renders the saved draft. */
+	/** Saves pending changes, then lists the variables of the saved draft, those inside its components included; the preview renders the saved draft. */
 	const loadPreviewVariables = useCallback(async (): Promise<readonly TemplateVariable[] | null> => {
 		if (canEdit && status !== 'saved' && !(await save())) return null;
-		const draft = readDocument();
-		return draft ? listTemplateVariables(draft) : [];
-	}, [canEdit, readDocument, save, status]);
+		const variables = await listTemplateVariablesAction(workspaceId, templateId);
+		if (variables.ok) return variables.data;
+		toast.add({ title: t('templates.preview.failed'), type: 'error' });
+		return null;
+	}, [canEdit, save, status, t, templateId, workspaceId]);
 
 	const renderPreview = useCallback((values: PreviewValues) => previewTemplateAction(workspaceId, templateId, values), [templateId, workspaceId]);
 
