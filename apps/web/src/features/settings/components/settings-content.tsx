@@ -1,13 +1,14 @@
 import { can } from '@templr/auth/permissions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@templr/ui/components/card';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@templr/ui/components/empty';
-import { LockIcon } from 'lucide-react';
 import { readTextParam } from '@/features/templates/schemas';
 import { apiKeysForRequest } from '@/lib/api-keys/server';
 import { getT } from '@/lib/i18n';
+import { profileForRequest } from '@/lib/profile/server';
 import { getActiveWorkspace } from '@/lib/workspaces/active';
 import { AuditLog } from './audit-log';
+import { AvatarField } from './avatar-field';
 import { GeneralSettingsForm } from './general-settings-form';
+import { ProfileForm } from './profile-form';
 import { RateLimitSettingsForm } from './rate-limit-settings-form';
 
 interface SettingsContentProps {
@@ -16,10 +17,10 @@ interface SettingsContentProps {
 }
 
 /**
- * The settings page body: the workspace's name and slug, the default API rate
- * limit and the audit log. Each section shows only to roles that may use it;
- * roles without any see a notice. It reads the request, so the page renders
- * it inside `<Suspense>`.
+ * The settings page body: the user's profile (every member), then the
+ * workspace's name and slug, the default API rate limit and the audit log,
+ * each only for the roles that may use it. It reads the request, so the page
+ * renders it inside `<Suspense>`.
  */
 export async function SettingsContent({ searchParams }: SettingsContentProps) {
 	const t = await getT();
@@ -32,21 +33,7 @@ export async function SettingsContent({ searchParams }: SettingsContentProps) {
 	const canSetRateLimit = can(workspace.roles, { apiKey: ['update'] });
 	const canReadAudit = can(workspace.roles, { auditLog: ['read'] });
 
-	if (!canUpdate && !canSetRateLimit && !canReadAudit) {
-		return (
-			<Empty className='flex-1'>
-				<EmptyHeader>
-					<EmptyMedia variant='icon'>
-						<LockIcon />
-					</EmptyMedia>
-					<EmptyTitle>{t('settings.forbidden.title')}</EmptyTitle>
-					<EmptyDescription>{t('settings.forbidden.description')}</EmptyDescription>
-				</EmptyHeader>
-			</Empty>
-		);
-	}
-
-	const rateLimit = canSetRateLimit ? await apiKeysForRequest.getWorkspaceRateLimit(workspace.id) : null;
+	const [profile, rateLimit] = await Promise.all([profileForRequest.get(), canSetRateLimit ? apiKeysForRequest.getWorkspaceRateLimit(workspace.id) : null]);
 
 	return (
 		<div className='flex flex-1 flex-col gap-6 p-4'>
@@ -54,6 +41,22 @@ export async function SettingsContent({ searchParams }: SettingsContentProps) {
 				<h1 className='font-heading text-xl font-medium tracking-tight'>{t('settings.title')}</h1>
 				<p className='text-sm text-muted-foreground'>{t('settings.description')}</p>
 			</div>
+			<Card>
+				<CardHeader>
+					<CardTitle>{t('settings.profile.title')}</CardTitle>
+					<CardDescription>{t('settings.profile.description')}</CardDescription>
+				</CardHeader>
+				<CardContent>
+					{profile.ok ? (
+						<div className='flex flex-col gap-6'>
+							<AvatarField canChange={profile.data.canChangeAvatar} email={profile.data.email} image={profile.data.image} name={profile.data.name} />
+							<ProfileForm email={profile.data.email} name={profile.data.name} />
+						</div>
+					) : (
+						<p className='text-sm text-destructive'>{t('settings.profile.loadFailed')}</p>
+					)}
+				</CardContent>
+			</Card>
 			{canUpdate && (
 				<Card>
 					<CardHeader>

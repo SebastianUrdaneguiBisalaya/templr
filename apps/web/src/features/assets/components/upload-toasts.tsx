@@ -8,7 +8,7 @@ import { createToastManager, Toast, ToastContent, ToastPortal, ToastProvider, To
 import { ItemValidationError, isActiveItem, type UploadItem, type UploadItemState, useUploadActions, useUploadEvents, useUploadItem, useUploads, useWarnBeforeUnload } from '@upflowi/react';
 import { XIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { ASSET_UPLOAD_REJECTIONS, type AssetUploadContext, type AssetUploadMeta, assetUploads } from '../uploads';
+import { ASSET_UPLOAD_REJECTIONS, type UploadContext, type UploadMeta, uploads } from '../uploads';
 
 /** The largest image, in MiB, for messages. */
 const MAX_MIB = MAX_ASSET_BYTES / 1024 / 1024;
@@ -18,13 +18,13 @@ interface UploadToastData {
 	readonly itemId: string;
 }
 
-type AssetUpload = UploadItem<AssetUploadContext, AssetUploadMeta>;
+type Upload = UploadItem<UploadContext, UploadMeta>;
 
 /** The upload toasts, apart from the app's toasts so each can render an attachment. */
 const uploadToasts = createToastManager<UploadToastData>();
 
 /** Uploads that have a toast: finished uploads close theirs, cancelled ones are gone. */
-function showsToast(item: AssetUpload): boolean {
+function showsToast(item: Upload): boolean {
 	return item.state !== 'done' && item.state !== 'cancelled';
 }
 
@@ -59,12 +59,12 @@ function usePreview(file: File | null): string | null {
 /** One upload: its image, name, state and progress, with a button to cancel or dismiss it. */
 function UploadToastItem({ itemId }: { readonly itemId: string }) {
 	const { t } = useTranslation();
-	const item = useUploadItem<AssetUploadContext, AssetUploadMeta>(itemId);
-	const { remove } = useUploadActions<AssetUploadContext, AssetUploadMeta>();
+	const item = useUploadItem<UploadContext, UploadMeta>(itemId);
+	const { remove } = useUploadActions<UploadContext, UploadMeta>();
 	const preview = usePreview(item?.file ?? null);
 	if (!item) return null;
 
-	function description(upload: AssetUpload): string {
+	function description(upload: Upload): string {
 		switch (upload.state) {
 			case 'processing':
 				return t('assets.upload.processing');
@@ -116,12 +116,12 @@ function UploadToastList() {
 /**
  * Keeps one toast per upload: opens it when the upload is added and closes it
  * when the upload finishes or is removed. When every upload settles, the app's
- * toasts say how many images were uploaded. While any upload runs, closing
+ * toasts say how many images were uploaded, or that the avatar changed. While any upload runs, closing
  * or reloading the tab asks for confirmation, since that stops the uploads.
  */
 function UploadToastSync() {
 	const { t } = useTranslation();
-	const ids = useUploads<readonly string[], AssetUploadContext, AssetUploadMeta>(snapshot => snapshot.items.filter(showsToast).map(item => item.id));
+	const ids = useUploads<readonly string[], UploadContext, UploadMeta>(snapshot => snapshot.items.filter(showsToast).map(item => item.id));
 	const shown = useRef(new Set<string>());
 	useWarnBeforeUnload();
 
@@ -134,8 +134,8 @@ function UploadToastSync() {
 				id,
 				// Swiping a finished or failed upload away also removes it; a running one keeps going.
 				onClose: () => {
-					const item = assetUploads.getSnapshot().items.find(entry => entry.id === id);
-					if (item && !isActiveItem(item)) assetUploads.remove(id);
+					const item = uploads.getSnapshot().items.find(entry => entry.id === id);
+					if (item && !isActiveItem(item)) uploads.remove(id);
 				},
 				timeout: 0,
 			});
@@ -144,9 +144,12 @@ function UploadToastSync() {
 		shown.current = next;
 	}, [ids]);
 
-	useUploadEvents<AssetUploadContext, AssetUploadMeta>({
-		onBatchSettled: ({ succeeded }) => {
-			if (succeeded > 0) toast.add({ title: t('assets.upload.uploaded', { count: succeeded }), type: 'success' });
+	useUploadEvents<UploadContext, UploadMeta>({
+		onBatchSettled: ({ items }) => {
+			const done = items.filter(item => item.state === 'done');
+			const images = done.filter(item => item.context.kind === 'asset').length;
+			if (images > 0) toast.add({ title: t('assets.upload.uploaded', { count: images }), type: 'success' });
+			if (done.some(item => item.context.kind === 'avatar')) toast.add({ title: t('settings.profile.avatarUpdated'), type: 'success' });
 		},
 	});
 

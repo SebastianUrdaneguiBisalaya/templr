@@ -7,6 +7,7 @@
  */
 
 import { AUDIT_ACTIONS, type AuditAction } from '@templr/audit/events';
+import { MAX_PROFILE_NAME_LENGTH } from '@templr/auth/profile/schemas';
 import { MAX_WORKSPACE_NAME_LENGTH, MAX_WORKSPACE_SLUG_LENGTH, MIN_WORKSPACE_SLUG_LENGTH, WORKSPACE_SLUG_PATTERN } from '@templr/auth/workspaces/schemas';
 import type { Translator } from '@templr/i18n';
 import { z } from 'zod';
@@ -30,6 +31,20 @@ export function workspaceGeneralSchema(t: Translator) {
 
 /** Values of the general settings form. */
 export type WorkspaceGeneralValues = z.infer<ReturnType<typeof workspaceGeneralSchema>>;
+
+/** Rename the signed-in user: the name is required. */
+export function profileSchema(t: Translator) {
+	return z.object({
+		name: z
+			.string()
+			.trim()
+			.min(1, { error: t('settings.profile.nameRequired') })
+			.max(MAX_PROFILE_NAME_LENGTH, { error: t('settings.profile.nameTooLong', { max: MAX_PROFILE_NAME_LENGTH }) }),
+	});
+}
+
+/** Values of the profile form. */
+export type ProfileValues = z.infer<ReturnType<typeof profileSchema>>;
 
 /**
  * Whether `action` is one the app records, so it has a translated label.

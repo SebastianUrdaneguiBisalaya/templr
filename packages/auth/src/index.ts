@@ -52,6 +52,8 @@ export {
 } from './authorization/permissions';
 export { decideAccess, requireWorkspaceAccess, type WorkspaceAccess } from './authorization/workspace-access';
 export { AuthError, type AuthErrorCode, type AuthFailure, type AuthResult, type AuthSuccess } from './errors';
+export { getProfile, type Profile, type ReplacedImage, setProfileImage, updateProfile } from './profile/manage';
+export { canChangeAvatar, MAX_PROFILE_NAME_LENGTH, type SignInMethod, signInMethodOf, type UpdateProfileInput, updateProfileInputSchema } from './profile/schemas';
 export { fromApiError } from './workspaces/errors';
 export {
 	type AcceptedInvitation,

@@ -19,11 +19,12 @@ import {
 } from '@templr/ui/components/dropdown-menu';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@templr/ui/components/sidebar';
 import { toast } from '@templr/ui/components/toast';
-import { ChevronsUpDownIcon, LanguagesIcon, LogOutIcon, SunMoonIcon } from 'lucide-react';
+import { ChevronsUpDownIcon, LanguagesIcon, LogOutIcon, SettingsIcon, SunMoonIcon } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { z } from 'zod';
 import { AUTH_PATHS } from '@/features/auth/paths';
+import { SETTINGS_PATH } from '@/features/settings/paths';
 import { authClient } from '@/lib/auth-client';
 import { useCurrentUser } from '@/lib/current-user';
 import { initialsOf } from '../initials';
@@ -36,7 +37,7 @@ const themeSchema = z.enum(THEMES);
 
 /**
  * The signed-in user at the bottom of the sidebar. Clicking it opens a menu
- * with the theme, the language and sign out.
+ * with the settings, the theme, the language and sign out.
  */
 export function NavUser() {
 	const { t } = useTranslation();
@@ -102,6 +103,10 @@ export function NavUser() {
 						</DropdownMenuGroup>
 						<DropdownMenuSeparator />
 						<DropdownMenuGroup>
+							<DropdownMenuItem onClick={() => router.push(SETTINGS_PATH)}>
+								<SettingsIcon />
+								{t('dashboard.user.settings')}
+							</DropdownMenuItem>
 							<DropdownMenuSub>
 								<DropdownMenuSubTrigger>
 									<SunMoonIcon />

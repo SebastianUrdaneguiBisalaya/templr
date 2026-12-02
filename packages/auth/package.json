@@ -16,6 +16,7 @@
     "./invitation": "./src/authorization/invitation.ts",
     "./sign-in-methods": "./src/authentication/sign-in-methods.ts",
     "./permissions": "./src/authorization/permissions.ts",
+    "./profile/schemas": "./src/profile/schemas.ts",
     "./workspaces/schemas": "./src/workspaces/schemas.ts"
   },
   "scripts": {
