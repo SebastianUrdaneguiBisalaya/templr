@@ -12,6 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit --incremental false"
   },
   "dependencies": {
+    "@floating-ui/dom": "catalog:",
     "@hookform/resolvers": "catalog:",
     "@react-email/editor": "catalog:",
     "@ridemountainpig/svgl-react": "catalog:",

@@ -1,12 +1,27 @@
 'use client';
 
 import './email-canvas.css';
+import { offset } from '@floating-ui/dom';
 import { BubbleMenu, SlashCommand, type SlashCommandItem } from '@react-email/editor/ui';
 import type { Content, Editor, Extensions } from '@tiptap/core';
-import { DragHandle } from '@tiptap/extension-drag-handle-react';
+import { DragHandle, type DragHandleProps } from '@tiptap/extension-drag-handle-react';
 import { EditorContent, EditorContext, useEditor } from '@tiptap/react';
 import { GripVerticalIcon } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef } from 'react';
+
+/** The side of the drag handle, in pixels (`size-6`). */
+const HANDLE_SIZE_PX = 24;
+
+/** Whether the block at `pos` is a column or inside one. */
+function isInColumn(editor: Editor, pos: number): boolean {
+	if (pos < 0 || pos > editor.state.doc.content.size) return false;
+	const resolved = editor.state.doc.resolve(pos);
+	if (resolved.nodeAfter?.type.name === 'columnsColumn') return true;
+	for (let depth = resolved.depth; depth > 0; depth--) {
+		if (resolved.node(depth).type.name === 'columnsColumn') return true;
+	}
+	return false;
+}
 
 interface EmailCanvasProps {
 	readonly content: Content;
@@ -43,6 +58,13 @@ export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate,
 		[extensions]
 	);
 	const context = useMemo(() => ({ editor }), [editor]);
+	// A block in a column gets its handle inside its left edge: outside, it would sit over the
+	// previous column, and reaching it would hover that column instead.
+	const inColumn = useRef(false);
+	const handlePosition = useMemo<NonNullable<DragHandleProps['computePositionConfig']>>(
+		() => ({ middleware: [offset(() => (inColumn.current ? -HANDLE_SIZE_PX : 4))], placement: 'left-start', strategy: 'absolute' }),
+		[]
+	);
 
 	useEffect(() => {
 		editor?.setEditable(editable);
@@ -68,8 +90,15 @@ export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate,
 			{editor && (
 				<>
 					{editable && (
-						<DragHandle editor={editor} nested>
-							<div className='flex size-6 cursor-grab items-center justify-center rounded-sm text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 active:cursor-grabbing'>
+						<DragHandle
+							computePositionConfig={handlePosition}
+							editor={editor}
+							nested
+							onNodeChange={({ editor: current, node, pos }) => {
+								inColumn.current = node !== null && isInColumn(current, pos);
+							}}
+						>
+							<div className='flex size-6 cursor-grab items-center justify-center rounded-sm bg-white/90 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 active:cursor-grabbing'>
 								<GripVerticalIcon className='size-4' />
 							</div>
 						</DragHandle>

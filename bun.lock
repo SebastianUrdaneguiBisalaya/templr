@@ -15,6 +15,7 @@
       "name": "@templr/web",
       "version": "0.1.0",
       "dependencies": {
+        "@floating-ui/dom": "catalog:",
         "@hookform/resolvers": "catalog:",
         "@react-email/editor": "catalog:",
         "@ridemountainpig/svgl-react": "catalog:",
@@ -228,6 +229,7 @@
     "@aws-sdk/client-s3": "3.1181.0",
     "@aws-sdk/s3-presigned-post": "3.1181.0",
     "@better-auth/api-key": "1.7.27",
+    "@floating-ui/dom": "1.8.0",
     "@hookform/resolvers": "7.0.10",
     "@react-email/editor": "1.8.12",
     "@ridemountainpig/svgl-react": "1.0.20",
