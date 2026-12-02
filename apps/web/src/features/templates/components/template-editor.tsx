@@ -74,7 +74,7 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 					)}
 				</div>
 			</PageActions>
-			<DocumentCanvas document={document} editable={canEdit} editor={editor} workspaceId={workspaceId} />
+			<DocumentCanvas components document={document} editable={canEdit} editor={editor} workspaceId={workspaceId} />
 		</div>
 	);
 }
