@@ -72,6 +72,11 @@ export const es: Translation = {
 			settings: 'Ajustes',
 			templates: 'Plantillas',
 		},
+		unsavedChanges: {
+			title: 'Tienes cambios sin guardar',
+			description: 'Guárdalos antes de salir, o sal y piérdelos.',
+			leave: 'Salir sin guardar',
+		},
 		commandPalette: {
 			trigger: 'Buscar',
 			title: 'Paleta de comandos',

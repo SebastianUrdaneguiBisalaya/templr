@@ -70,6 +70,11 @@ export const en = {
 			settings: 'Settings',
 			templates: 'Templates',
 		},
+		unsavedChanges: {
+			title: 'You have unsaved changes',
+			description: 'Save them before leaving, or leave and lose them.',
+			leave: 'Leave without saving',
+		},
 		commandPalette: {
 			trigger: 'Search',
 			title: 'Command palette',

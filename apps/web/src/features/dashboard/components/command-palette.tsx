@@ -5,11 +5,11 @@ import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, Comma
 import { SidebarMenuButton, SidebarMenuItem } from '@templr/ui/components/sidebar';
 import { useHotkeys } from '@usehotkeys/react';
 import { SearchIcon } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PermissionGate } from '@/features/permissions/permission-gate';
 import { NAV_ITEMS, navPermission } from '../navigation';
 import { HotkeyHint } from './hotkey-hint';
+import { useGuardedNavigate } from './unsaved-changes';
 
 /** The shortcut that opens the palette. */
 export const COMMAND_PALETTE_HOTKEY = 'mod+k';
@@ -25,7 +25,7 @@ interface CommandPaletteProps {
  */
 export function CommandPalette({ hasWorkspace }: CommandPaletteProps) {
 	const { t } = useTranslation();
-	const router = useRouter();
+	const navigate = useGuardedNavigate();
 	const [open, setOpen] = useState(false);
 
 	useHotkeys(
@@ -39,7 +39,7 @@ export function CommandPalette({ hasWorkspace }: CommandPaletteProps) {
 
 	function go(href: string) {
 		setOpen(false);
-		router.push(href);
+		navigate(href);
 	}
 
 	return (

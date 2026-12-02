@@ -12,17 +12,15 @@ import { Badge } from '@templr/ui/components/badge';
 import { Button } from '@templr/ui/components/button';
 import { toast } from '@templr/ui/components/toast';
 import { useHotkeys } from '@usehotkeys/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
 import { PageActions } from '@/features/dashboard/components/page-actions';
+import { useUnsavedChanges } from '@/features/dashboard/components/unsaved-changes';
 import { useCan } from '@/features/permissions/schema';
 import { previewTemplateAction, updateTemplateAction } from '@/lib/templates/actions';
 import { PublishButton } from './publish-button';
 import { TemplatePreview } from './template-preview';
 import { VersionHistory, type VersionItem } from './version-history';
-
-/** How long to wait after the last change before saving the draft. */
-const AUTOSAVE_DELAY_MS = 1500;
 
 /** The shortcut that saves right away. */
 const SAVE_HOTKEY = 'mod+s';
@@ -43,8 +41,9 @@ interface TemplateEditorProps {
 
 /**
  * Edits a template's draft visually with `@react-email/editor`, using the same
- * extensions the server validates and renders with. Changes are saved a moment
- * after typing stops, or right away with `⌘S` / `Ctrl+S`. Roles that cannot
+ * extensions the server validates and renders with. Changes are saved only
+ * with the Save button or `⌘S` / `Ctrl+S`; until then, leaving the page or
+ * reloading it asks first (`useUnsavedChanges`). Roles that cannot
  * update templates see it read-only. Its actions sit on the breadcrumb row
  * and the email canvas fills the rest of the page.
  */
@@ -53,12 +52,12 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 	const canEdit = useCan('update', { id: templateId, type: 'template' });
 	const [status, setStatus] = useState<SaveStatus>('saved');
 	const editorRef = useRef<EmailEditorRef>(null);
-	const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+	/** Counts the edits, so a save only marks as saved the content it sent. */
+	const edits = useRef(0);
 	const extensions = useMemo(() => createTemplateExtensions(), []);
 
 	/** Saves the draft; resolves to whether it is saved. */
 	const save = useCallback(async (): Promise<boolean> => {
-		clearTimeout(timer.current);
 		const editor = editorRef.current;
 		if (!editor) return false;
 		const parsed = templateDocumentSchema.safeParse(editor.getJSON());
@@ -67,6 +66,7 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 			toast.add({ title: t('templates.editor.invalid'), type: 'error' });
 			return false;
 		}
+		const sentEdits = edits.current;
 		setStatus('saving');
 		const saved = await updateTemplateAction(workspaceId, templateId, { document: parsed.data });
 		if (!saved.ok) {
@@ -74,7 +74,8 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 			toast.add({ title: t('templates.editor.saveFailed'), type: 'error' });
 			return false;
 		}
-		setStatus('saved');
+		// Edits made while saving are still unsaved.
+		setStatus(edits.current === sentEdits ? 'saved' : 'unsaved');
 		return true;
 	}, [t, templateId, workspaceId]);
 
@@ -92,9 +93,8 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 
 	function onUpdate() {
 		if (!canEdit) return;
+		edits.current += 1;
 		setStatus('unsaved');
-		clearTimeout(timer.current);
-		timer.current = setTimeout(() => void save(), AUTOSAVE_DELAY_MS);
 	}
 
 	useHotkeys(
@@ -106,15 +106,8 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 		{ ignoreInputs: false, label: t('templates.editor.save') }
 	);
 
-	// Warn before leaving with changes that are not saved yet.
-	useEffect(() => {
-		if (status !== 'unsaved' && status !== 'saving') return;
-		const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-		window.addEventListener('beforeunload', warn);
-		return () => window.removeEventListener('beforeunload', warn);
-	}, [status]);
-
-	useEffect(() => () => clearTimeout(timer.current), []);
+	// A failed save keeps the changes unsaved.
+	useUnsavedChanges(canEdit && status !== 'saved');
 
 	return (
 		<div className='flex flex-1 flex-col'>
