@@ -22,7 +22,7 @@ import { API_ERROR_STATUS } from '../http/responses';
 /** `GET /api/v1/templates`: `cursor`, `limit` and `draft`. */
 export const templateListQuery = templateListQuerySchema.extend(draftQuerySchema.shape);
 
-/** `GET /api/v1/templates/:id` and the render route: `draft`. */
+/** `GET /api/v1/templates/:id`, its variables and the render route: `draft`. */
 export const templateQuery = draftQuerySchema;
 
 /** `POST /api/v1/templates/:id/render`: values for the placeholders, by key; missing keys use the placeholder's fallback. */
@@ -52,6 +52,12 @@ export const templateVersion = templateVersionSummary.extend({ document: templat
 
 /** A rendered email. */
 export const renderedTemplate = z.strictObject({ html: z.string(), text: z.string() });
+
+/** A variable of a template: the key its value is sent with, and what renders without one (`null` for nothing). */
+export const templateVariable = z.strictObject({ fallback: z.string().nullable(), key: z.string() });
+
+/** Every variable of a template, once per key, in document order; not paginated. */
+export const templateVariableList = z.strictObject({ items: z.array(templateVariable) });
 
 /**
  * A page of a list: `nextCursor` is `null` on the last page; `total` counts
@@ -109,6 +115,8 @@ export const COMPONENT_SCHEMAS = {
 	TemplateNode: templateNodeSchema,
 	TemplateSummary: templateSummary,
 	TemplateSummaryPage: templateSummaryPage,
+	TemplateVariable: templateVariable,
+	TemplateVariableList: templateVariableList,
 	TemplateVersion: templateVersion,
 	TemplateVersionSummary: templateVersionSummary,
 	TemplateVersionSummaryPage: templateVersionSummaryPage,

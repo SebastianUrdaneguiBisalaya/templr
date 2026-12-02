@@ -11,7 +11,7 @@ import { apiRoute, preflightRoute } from '../http/route';
 import { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets } from './assets';
 import type { StaticRouteContext } from './context';
 import { buildOpenApiDocument } from './openapi';
-import { getTemplate, listTemplates, renderTemplate } from './templates';
+import { getTemplate, listTemplates, listTemplateVariables, renderTemplate } from './templates';
 
 /** Built once: the document only changes with the code. */
 const openApiDocument = buildOpenApiDocument();
@@ -28,6 +28,7 @@ export const V1_ROUTES = {
 	'/api/v1/templates': { GET: listTemplates, OPTIONS: preflightRoute('/api/v1/templates', ['GET']) },
 	'/api/v1/templates/[id]': { GET: getTemplate, OPTIONS: preflightRoute('/api/v1/templates/[id]', ['GET']) },
 	'/api/v1/templates/[id]/render': { OPTIONS: preflightRoute('/api/v1/templates/[id]/render', ['POST']), POST: renderTemplate },
+	'/api/v1/templates/[id]/variables': { GET: listTemplateVariables, OPTIONS: preflightRoute('/api/v1/templates/[id]/variables', ['GET']) },
 } as const;
 
 /** A v1 route pattern, e.g. `/api/v1/templates/[id]`. */
