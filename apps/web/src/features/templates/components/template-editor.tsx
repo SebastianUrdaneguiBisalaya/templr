@@ -23,6 +23,7 @@ import { useUnsavedChanges } from '@/features/dashboard/components/unsaved-chang
 import { useCan } from '@/features/permissions/schema';
 import { previewTemplateAction, updateTemplateAction } from '@/lib/templates/actions';
 import { AssetPickerDialog } from './asset-picker-dialog';
+import { ColumnReorder } from './column-reorder';
 import { EditorSidebar } from './editor-sidebar';
 import { EmailCanvas } from './email-canvas';
 import { PublishButton } from './publish-button';
@@ -95,7 +96,8 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 	const [galleryOpen, setGalleryOpen] = useState(false);
 	// The browser image node uploads images; it has the same name, attributes and output as the template one.
 	const imageExtension = useEditorImage({ uploadImage: file => uploadAssetImage(file, workspaceId) });
-	const extensions = useMemo(() => [...createTemplateExtensions().filter(extension => extension.name !== 'image'), imageExtension], [imageExtension]);
+	// Column reordering only changes how blocks move while editing, so the server does not need it.
+	const extensions = useMemo(() => [...createTemplateExtensions().filter(extension => extension.name !== 'image'), imageExtension, ColumnReorder], [imageExtension]);
 	const slashCommands = useMemo<SlashCommandItem[]>(() => {
 		const category = (name: string) => {
 			const key = BLOCK_CATEGORIES[name];
