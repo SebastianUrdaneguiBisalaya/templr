@@ -19,6 +19,7 @@ Rules for any agent working in this repository.
 - `apps/*` only wires packages together; no business logic there.
 - Auth: Better Auth (`packages/auth`), sign-in with an email OTP code or Google, no passwords; an account keeps the method that created it (no account linking); workspaces use its organization plugin.
 - Database: PostgreSQL only, Drizzle ORM and migrations (`packages/database`).
+- Reusable components (header, footer…) per workspace: `packages/components`.
 - Internal mailing: `packages/mailing`.
 - HTTP layer, REST API v1 handlers and OpenAPI document, server action operations: `packages/api`.
 - Translations (English and Spanish): `packages/i18n`.

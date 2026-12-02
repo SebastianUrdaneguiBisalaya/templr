@@ -38,6 +38,12 @@ export const templateDocumentSchema = z.object({
 	type: z.literal('doc'),
 });
 
+/**
+ * The node type of a reusable component block. A template inserts a
+ * component as a node of this type; a component cannot contain one.
+ */
+export const COMPONENT_NODE_TYPE = 'component';
+
 /** The document of a new template: one empty paragraph (a document needs at least one node). */
 export const BLANK_TEMPLATE_DOCUMENT = { content: [{ type: 'paragraph' }], type: 'doc' } as const satisfies z.input<typeof templateDocumentSchema>;
 

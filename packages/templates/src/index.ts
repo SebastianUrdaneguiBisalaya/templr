@@ -38,6 +38,7 @@ export {
 	type CreateTemplateInput,
 	createTemplateInputSchema,
 	MAX_TEMPLATE_NAME_LENGTH,
+	savedTemplateDocumentSchema,
 	type Template,
 	type TemplateSummary,
 	templateIdSchema,
@@ -46,7 +47,16 @@ export {
 	type UpdateTemplateInput,
 	updateTemplateInputSchema,
 } from './manage/schemas';
-export { BLANK_TEMPLATE_DOCUMENT, parseEditorDocument, type TemplateDocument, type TemplateNode, templateDocumentSchema, templateMarkSchema, templateNodeSchema } from './render/document';
+export {
+	BLANK_TEMPLATE_DOCUMENT,
+	COMPONENT_NODE_TYPE,
+	parseEditorDocument,
+	type TemplateDocument,
+	type TemplateNode,
+	templateDocumentSchema,
+	templateMarkSchema,
+	templateNodeSchema,
+} from './render/document';
 export { createTemplateExtensions, createVariableNode, ImageNode } from './render/extensions';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
 export { renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate, renderWorkspaceTemplateVersion } from './render/stored';
