@@ -6,14 +6,25 @@
 
 import type { z } from 'zod';
 import { getTemplate, readTemplate } from '../manage/manage';
+import type { Template } from '../manage/schemas';
 import type { TemplatesResult } from '../types';
 import { getTemplateVersion, readPublishedVersion } from '../versions/versions';
 import { type RenderedTemplate, renderTemplate } from './render';
+import { resolveComponents } from './resolve';
 import type { templateValuesSchema } from './values';
+import { listTemplateVariables, type TemplateVariable } from './variables';
+
+/** Renders a draft with the current content of its components. */
+async function renderDraft(template: Template, values?: z.input<typeof templateValuesSchema>): Promise<TemplatesResult<RenderedTemplate>> {
+	const document = await resolveComponents(template.workspaceId, template.document);
+	if (!document.ok) return document;
+	return await renderTemplate({ document: document.data, values });
+}
 
 /**
  * Renders the draft of a stored template of a workspace to email HTML and
- * plain text, e.g. for previews in the editor.
+ * plain text, e.g. for previews in the editor. Components render with their
+ * current content.
  * Requires `template:read`, so every role, `viewer` included, may render.
  *
  * @param userId - The session user's id; never from the client.
@@ -32,7 +43,7 @@ import type { templateValuesSchema } from './values';
 export async function renderWorkspaceTemplate(userId: string, workspaceId: string, templateId: string, values?: z.input<typeof templateValuesSchema>): Promise<TemplatesResult<RenderedTemplate>> {
 	const template = await getTemplate(userId, workspaceId, templateId);
 	if (!template.ok) return template;
-	return await renderTemplate({ document: template.data.document, values });
+	return await renderDraft(template.data, values);
 }
 
 /**
@@ -71,7 +82,7 @@ export async function renderWorkspaceTemplateVersion(
 export async function renderDraftTemplate(workspaceId: string, templateId: string, values?: z.input<typeof templateValuesSchema>): Promise<TemplatesResult<RenderedTemplate>> {
 	const template = await readTemplate(workspaceId, templateId);
 	if (!template.ok) return template;
-	return await renderTemplate({ document: template.data.document, values });
+	return await renderDraft(template.data, values);
 }
 
 /**
@@ -89,4 +100,21 @@ export async function renderPublishedTemplate(workspaceId: string, templateId: s
 	const version = await readPublishedVersion(workspaceId, templateId);
 	if (!version.ok) return version;
 	return await renderTemplate({ document: version.data.document, values });
+}
+
+/**
+ * Lists the variables of a template's draft, those inside its components
+ * included, once per key, in document order; e.g. for the editor preview.
+ * Requires `template:read`.
+ *
+ * @param userId - The session user's id; never from the client.
+ * @param workspaceId - The workspace from the request.
+ * @param templateId - The template from the request.
+ * @returns The variables, an access error or `not_found`.
+ */
+export async function listWorkspaceTemplateVariables(userId: string, workspaceId: string, templateId: string): Promise<TemplatesResult<readonly TemplateVariable[]>> {
+	const template = await getTemplate(userId, workspaceId, templateId);
+	if (!template.ok) return template;
+	const document = await resolveComponents(template.data.workspaceId, template.data.document);
+	return document.ok ? { data: listTemplateVariables(document.data), ok: true } : document;
 }

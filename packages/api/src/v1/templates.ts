@@ -14,6 +14,7 @@ import {
 	readTemplates,
 	renderDraftTemplate,
 	renderPublishedTemplate,
+	resolveComponents,
 	updateTemplateVariable as updateDraftVariable,
 } from '@templr/templates';
 import { MAX_BODY_BYTES, readJsonBody } from '../http/body';
@@ -65,7 +66,8 @@ export const getTemplate = apiRoute('/api/v1/templates/[id]', async (request: Re
 /**
  * `GET /api/v1/templates/:id/variables?draft`: lists the variables of a
  * template of the API key's workspace as `{ items: [{ key, fallback }] }`,
- * once per key, in document order, without pagination. Reads the same
+ * once per key, in document order, without pagination; variables inside
+ * components are listed like the template's own. Reads the same
  * version the render route renders: by default the latest published version
  * (404 when never published); with `draft=true`, the draft. Templates of
  * other workspaces and malformed ids return 404. Requires a `read` or
@@ -81,7 +83,11 @@ export const listTemplateVariables = apiRoute('/api/v1/templates/[id]/variables'
 
 	const { id } = await context.params;
 	const template = query.data.draft ? await readTemplate(access.data.workspaceId, id) : await readPublishedVersion(access.data.workspaceId, id);
-	return template.ok ? Response.json({ items: listDocumentVariables(template.data.document) }) : errorResponse(template.error);
+	if (!template.ok) return errorResponse(template.error);
+	// Published versions store their components already resolved; a draft uses their current content.
+	if (!query.data.draft) return Response.json({ items: listDocumentVariables(template.data.document) });
+	const document = await resolveComponents(access.data.workspaceId, template.data.document);
+	return document.ok ? Response.json({ items: listDocumentVariables(document.data) }) : errorResponse(document.error);
 });
 
 /**

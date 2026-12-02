@@ -15,6 +15,7 @@ import { and, count, countDistinct, desc, eq, lt, max } from 'drizzle-orm';
 import { attempt, failure, success, TemplatesError } from '../errors';
 import { authorize } from '../manage/access';
 import { parseTemplateId, toTemplate } from '../manage/schemas';
+import { resolveComponents } from '../render/resolve';
 import type { TemplatesResult } from '../types';
 import { nextVersionNumber, type TemplateVersion, type TemplateVersionListQuery, type TemplateVersionSummary, templateVersionNumberSchema, toTemplateVersion } from './schemas';
 
@@ -34,7 +35,9 @@ const notPublished = () => failure(new TemplatesError('not_found', 'Template not
 /**
  * Publishes the current draft of a template as its next version. Requires
  * `template:update` (`viewer` gets `forbidden`). Concurrent publishes of the
- * same template are serialized by locking its row.
+ * same template are serialized by locking its row. Components are frozen: the
+ * version stores the content they have now, so later changes to a component
+ * reach it only when the template is published again.
  *
  * @param userId - The session user's id; never from the client.
  * @param workspaceId - The workspace from the request.
@@ -68,6 +71,9 @@ export async function publishTemplate(userId: string, workspaceId: string, templ
 			const template = toTemplate(draft);
 			if (!template.ok) return template;
 
+			const document = await resolveComponents(access.data.workspaceId, template.data.document, tx);
+			if (!document.ok) return document;
+
 			const [latest] = await tx
 				.select({ version: max(templateVersions.version) })
 				.from(templateVersions)
@@ -76,7 +82,7 @@ export async function publishTemplate(userId: string, workspaceId: string, templ
 			const [row] = await tx
 				.insert(templateVersions)
 				.values({
-					document: template.data.document,
+					document: document.data,
 					name: template.data.name,
 					templateId: template.data.id,
 					version: nextVersionNumber(latest?.version ?? null),

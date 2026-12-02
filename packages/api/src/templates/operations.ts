@@ -26,6 +26,7 @@ export type TemplatesApi = Pick<
 	| 'getTemplateVersion'
 	| 'listTemplates'
 	| 'listTemplateVersions'
+	| 'listWorkspaceTemplateVariables'
 	| 'publishTemplate'
 	| 'renderWorkspaceTemplate'
 	| 'renderWorkspaceTemplateVersion'
@@ -94,6 +95,10 @@ export function templateOperations(deps: TemplateOperationsDeps) {
 		/** Lists the published versions of a template, newest first. Requires `template:read`. */
 		listVersions: (workspaceId: string, templateId: string, query?: VersionListQueryInput) =>
 			run(versionsArgs, { query, templateId, workspaceId }, (userId, args) => templates.listTemplateVersions(userId, args.workspaceId, args.templateId, args.query)),
+
+		/** Lists the variables of the draft, those inside its components included, for the editor preview. Requires `template:read`. */
+		variables: (workspaceId: string, templateId: string) =>
+			run(templateArgs, { templateId, workspaceId }, (userId, args) => templates.listWorkspaceTemplateVariables(userId, args.workspaceId, args.templateId)),
 
 		/** Renders the draft with placeholder values, for the editor preview. Requires `template:read`. */
 		preview: (workspaceId: string, templateId: string, values?: PreviewValues) =>

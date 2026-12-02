@@ -54,6 +54,8 @@ function fakeTemplates(calls: string[]): TemplatesApi {
 			),
 		listTemplates: (userId, workspaceId, query) => Promise.resolve(access(userId, workspaceId, false) ?? { data: { items: [template], nextCursor: null, total: query.limit }, ok: true }),
 		listTemplateVersions: (userId, workspaceId) => Promise.resolve(access(userId, workspaceId, false) ?? { data: { items: [], nextCursor: null, total: 0 }, ok: true }),
+		listWorkspaceTemplateVariables: (userId, workspaceId, templateId) =>
+			Promise.resolve(access(userId, workspaceId, false) ?? found(templateId) ?? { data: [{ fallback: 'Acme', key: 'company' }], ok: true }),
 		publishTemplate: (userId, workspaceId) =>
 			Promise.resolve(access(userId, workspaceId, true) ?? { error: new TemplatesError('database_error', 'insert into template_versions failed: connection refused'), ok: false }),
 		renderWorkspaceTemplate: (userId, workspaceId) => Promise.resolve(access(userId, workspaceId, false) ?? { data: { html: '<p>Hi</p>', text: 'Hi' }, ok: true }),
@@ -131,6 +133,7 @@ describe('template operations', () => {
 
 		expect((await operations.list(OTHER_WORKSPACE_ID)).ok).toBe(true);
 		expect((await operations.preview(OTHER_WORKSPACE_ID, TEMPLATE_ID, { name: 'Jane' })).ok).toBe(true);
+		expect(await operations.variables(OTHER_WORKSPACE_ID, TEMPLATE_ID)).toEqual({ data: [{ fallback: 'Acme', key: 'company' }], ok: true });
 		expect(await operations.previewVersion(OTHER_WORKSPACE_ID, TEMPLATE_ID, 1, { name: 'Jane' })).toMatchObject({ data: { text: 'Hello' }, ok: true });
 		expect(await operations.previewVersion(OTHER_WORKSPACE_ID, TEMPLATE_ID, 2)).toMatchObject({ error: { code: 'not_found' }, ok: false });
 	});
