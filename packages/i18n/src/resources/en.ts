@@ -197,6 +197,8 @@ export const en = {
 			noFallback: 'No fallback: renders nothing when empty.',
 			failed: 'We could not render the preview. Please try again.',
 			download: 'Download HTML',
+			device: 'Screen size',
+			devices: { desktop: 'Desktop', tablet: 'Tablet', mobile: 'Mobile' },
 		},
 		versions: {
 			title: 'Versions',
