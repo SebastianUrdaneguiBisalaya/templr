@@ -12,6 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit --incremental false"
   },
   "dependencies": {
+    "@codemirror/lang-html": "catalog:",
     "@floating-ui/dom": "catalog:",
     "@hookform/resolvers": "catalog:",
     "@react-email/editor": "catalog:",
@@ -32,6 +33,7 @@
     "@tiptap/extension-node-range": "catalog:",
     "@tiptap/pm": "catalog:",
     "@tiptap/react": "catalog:",
+    "@uiw/react-codemirror": "catalog:",
     "@upflowi/core": "catalog:",
     "@upflowi/react": "catalog:",
     "@upflowi/transport-xhr": "catalog:",
