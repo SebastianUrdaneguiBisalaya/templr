@@ -194,8 +194,21 @@ export const es: Translation = {
 				fourColumns: { title: '4 columnas', description: 'Diseño de cuatro columnas' },
 				upload: { title: 'Subir imagen', description: 'Sube una imagen a este workspace' },
 				gallery: { title: 'Imagen de assets', description: 'Elige una imagen de este workspace' },
+				component: { title: 'Componente', description: 'Reutiliza un componente de este workspace' },
 			},
 			blockCategories: { text: 'Texto', layout: 'Diseño' },
+			component: {
+				label: 'Componente',
+				missing: 'Este componente fue eliminado. Quita el bloque o elige otro componente.',
+				failed: 'No pudimos cargar este componente. Inténtalo de nuevo.',
+			},
+			componentPicker: {
+				title: 'Insertar un componente',
+				description: 'Su contenido se mantiene sincronizado: edítalo desde la página Componentes.',
+				empty: 'Crea componentes en la página Componentes.',
+				failed: 'No pudimos cargar los componentes. Inténtalo de nuevo.',
+				loadMore: 'Cargar más',
+			},
 			gallery: {
 				title: 'Insertar una imagen',
 				description: 'Elige una de las imágenes de este workspace.',

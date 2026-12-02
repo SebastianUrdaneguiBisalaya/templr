@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { EDITOR_THEMES, setGlobalStyles, themeStylesToPanelOverrides } from '@react-email/editor/plugins';
 import { Editor } from '@tiptap/core';
+import { savedTemplateDocumentSchema } from '../manage/schemas';
 import { parseEditorDocument, type TemplateNode } from './document';
 import { createTemplateExtensions, TEMPLATE_THEME } from './extensions';
 import { type RenderTemplateInput, renderTemplate } from './render';
@@ -57,5 +58,21 @@ describe('inspector styles', () => {
 		if (!parsed.success) throw parsed.error;
 		expect(parsed.data.content[0]?.type).toBe('globalContent');
 		expect(await render(parsed.data)).toContain('#123456');
+	});
+});
+
+describe('component block', () => {
+	test('is a valid block that renders nothing until components are resolved', async () => {
+		const component: TemplateNode = { attrs: { componentId: '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70' }, type: 'component' };
+		const html = await render(doc(paragraph(text('Before')), component, paragraph(text('After'))));
+
+		expect(html).toContain('Before');
+		expect(html).toContain('After');
+		expect(html).not.toContain('0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70');
+	});
+
+	test('saves with a component, even one that was deleted', () => {
+		const deleted: TemplateNode = { attrs: { componentId: '5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d' }, type: 'component' };
+		expect(savedTemplateDocumentSchema.safeParse(doc(paragraph(text('Hi')), deleted)).success).toBeTrue();
 	});
 });

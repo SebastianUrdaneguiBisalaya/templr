@@ -39,6 +39,8 @@ function fakeComponents(calls: string[]): ComponentsApi {
 		deleteComponent: (userId, workspaceId, componentId) => Promise.resolve(access(userId, workspaceId, true) ?? found(componentId) ?? { data: { id: componentId }, ok: true }),
 		getComponent: (userId, workspaceId, componentId) => Promise.resolve(access(userId, workspaceId, false) ?? found(componentId) ?? { data: component, ok: true }),
 		listComponents: (userId, workspaceId, query) => Promise.resolve(access(userId, workspaceId, false) ?? { data: { items: [component], nextCursor: null, total: query.limit }, ok: true }),
+		previewComponent: (userId, workspaceId, componentId) =>
+			Promise.resolve(access(userId, workspaceId, false) ?? found(componentId) ?? { data: { html: '<p>Footer</p>', id: componentId, name: 'Footer' }, ok: true }),
 		updateComponent: (userId, workspaceId, componentId) =>
 			Promise.resolve(access(userId, workspaceId, true) ?? found(componentId) ?? { error: new ComponentsError('database_error', 'update components failed: connection refused'), ok: false }),
 	};
@@ -80,6 +82,7 @@ describe('component operations', () => {
 
 		expect((await operations.get(OTHER_WORKSPACE_ID, COMPONENT_ID)).ok).toBeTrue();
 		expect((await operations.list(OTHER_WORKSPACE_ID)).ok).toBeTrue();
+		expect(await operations.preview(OTHER_WORKSPACE_ID, COMPONENT_ID)).toEqual({ data: { html: '<p>Footer</p>', id: COMPONENT_ID, name: 'Footer' }, ok: true });
 		for (const result of [
 			await operations.create(OTHER_WORKSPACE_ID, { document: component.document, name: 'Nope' }),
 			await operations.update(OTHER_WORKSPACE_ID, COMPONENT_ID, { name: 'Nope' }),
@@ -95,6 +98,7 @@ describe('component operations', () => {
 
 		expect(await operations.list('11111111-2222-4333-8444-555555555555')).toMatchObject({ error: { code: 'not_found' }, ok: false });
 		expect(await operations.get(WORKSPACE_ID, '5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d')).toMatchObject({ error: { code: 'not_found' }, ok: false });
+		expect(await operations.preview(WORKSPACE_ID, '5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d')).toMatchObject({ error: { code: 'not_found' }, ok: false });
 	});
 
 	test('pass a parsed list query and reject an invalid one before the package', async () => {

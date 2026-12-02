@@ -1,0 +1,35 @@
+/*
+ * Components inside a template: their content as in the email, with a
+ * subtle frame and the component name, so it is clear they are edited
+ * elsewhere. The email is always white, so the colors are fixed rather than
+ * theme tokens.
+ */
+.tiptap .component-block {
+	position: relative;
+	margin: 0.5em 0;
+	border: 1px dashed rgb(0 0 0 / 0.15);
+	border-radius: 0.375rem;
+	cursor: default;
+	user-select: none;
+}
+
+.tiptap .component-block-label {
+	position: absolute;
+	top: -0.65rem;
+	left: 0.5rem;
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0 0.35rem;
+	border-radius: 0.25rem;
+	background-color: white;
+	color: rgb(0 0 0 / 0.55);
+	font-size: 0.6875rem;
+	line-height: 1.25rem;
+}
+
+.tiptap .component-block.ProseMirror-selectednode {
+	outline: 2px solid rgb(14 116 144 / 0.45);
+	outline-offset: 1px;
+}

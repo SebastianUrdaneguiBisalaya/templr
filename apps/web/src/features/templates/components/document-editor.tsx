@@ -7,18 +7,20 @@ import { imageSlashCommand, useEditorImage } from '@react-email/editor/plugins';
 import { BULLET_LIST, BUTTON, CODE, DIVIDER, FOUR_COLUMNS, H1, H2, H3, NUMBERED_LIST, QUOTE, SECTION, type SlashCommandItem, TEXT, THREE_COLUMNS, TWO_COLUMNS } from '@react-email/editor/ui';
 import { useTranslation } from '@templr/i18n/react';
 import { createTemplateExtensions } from '@templr/templates/extensions';
-import { parseEditorDocument, type TemplateDocument, type TemplateNode } from '@templr/templates/schemas';
+import { COMPONENT_NODE_TYPE, parseEditorDocument, type TemplateDocument, type TemplateNode } from '@templr/templates/schemas';
 import { Button } from '@templr/ui/components/button';
 import { toast } from '@templr/ui/components/toast';
 import type { Editor } from '@tiptap/core';
 import { useHotkeys } from '@usehotkeys/react';
-import { ImagesIcon } from 'lucide-react';
+import { BlocksIcon, ImagesIcon } from 'lucide-react';
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import { uploadAssetImage } from '@/features/assets/uploads';
 import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
 import { useUnsavedChanges } from '@/features/dashboard/components/unsaved-changes';
 import { AssetPickerDialog } from './asset-picker-dialog';
 import { ColumnReorder } from './column-reorder';
+import { ComponentBlock, ComponentWorkspaceContext } from './component-block';
+import { ComponentPickerDialog } from './component-picker-dialog';
 import { EditorSidebar } from './editor-sidebar';
 import { EmailCanvas } from './email-canvas';
 import { VariableChip } from './variable-chip';
@@ -50,6 +52,9 @@ const BLOCKS = [
 
 /** The key of the translated name of each `@react-email/editor` block category. */
 const BLOCK_CATEGORIES: Readonly<Record<string, 'layout' | 'text'>> = { Layout: 'layout', Text: 'text' };
+
+/** The server extensions the editor replaces with its own version (same name, attributes and output). */
+const REPLACED_EXTENSIONS: ReadonlySet<string> = new Set(['image', 'variable', COMPONENT_NODE_TYPE]);
 
 /** Whether a node, or any node inside it, is an image still uploading (its `src` is a local `blob:` URL). */
 function hasUploadingImage(node: TemplateNode): boolean {
@@ -167,6 +172,8 @@ export function SaveControls({ onSave, status }: SaveControlsProps) {
 }
 
 interface DocumentCanvasProps {
+	/** Whether reusable components can be inserted (templates); a component cannot contain components. */
+	readonly components?: boolean;
 	/** The saved document. */
 	readonly document: TemplateDocument;
 	readonly editable: boolean;
@@ -181,16 +188,19 @@ interface DocumentCanvasProps {
  * `/` menu and the side panel (blocks, properties, variables). Images are
  * uploaded to the workspace images (with the upload toasts) from the `/`
  * menu, by pasting or dropping them, or picked from the workspace images.
- * Read-only when not `editable`.
+ * With `components`, components of the workspace are inserted from the `/`
+ * menu and shown read-only with their current content. Read-only when not
+ * `editable`.
  */
-export function DocumentCanvas({ document, editable, editor, workspaceId }: DocumentCanvasProps) {
+export function DocumentCanvas({ components = false, document, editable, editor, workspaceId }: DocumentCanvasProps) {
 	const { t } = useTranslation();
 	const [galleryOpen, setGalleryOpen] = useState(false);
+	const [componentPickerOpen, setComponentPickerOpen] = useState(false);
 	// The browser image node uploads images; it has the same name, attributes and output as the template one.
 	const imageExtension = useEditorImage({ uploadImage: file => uploadAssetImage(file, workspaceId) });
-	// Column reordering and typing `{{ }}` only change how the document is edited, so the server does not need them.
+	// Column reordering, typing `{{ }}` and showing components only change how the document is edited, so the server does not need them.
 	const extensions = useMemo(
-		() => [...createTemplateExtensions().filter(extension => extension.name !== 'image' && extension.name !== 'variable'), imageExtension, VariableChip, ColumnReorder],
+		() => [...createTemplateExtensions().filter(extension => !REPLACED_EXTENSIONS.has(extension.name)), imageExtension, VariableChip, ComponentBlock, ColumnReorder],
 		[imageExtension]
 	);
 	const slashCommands = useMemo<SlashCommandItem[]>(() => {
@@ -209,8 +219,20 @@ export function DocumentCanvas({ document, editable, editor, workspaceId }: Docu
 				title,
 			};
 		});
+		const component: SlashCommandItem = {
+			category: category('Layout'),
+			command: ({ editor: tiptap, range }) => {
+				tiptap.chain().focus().deleteRange(range).run();
+				setComponentPickerOpen(true);
+			},
+			description: t('templates.editor.blocks.component.description'),
+			icon: <BlocksIcon size={20} />,
+			searchTerms: ['component', 'reusable', 'header', 'footer', t('templates.editor.blocks.component.title').toLowerCase()],
+			title: t('templates.editor.blocks.component.title'),
+		};
 		return [
 			...translated,
+			...(components ? [component] : []),
 			{
 				category: category(imageSlashCommand.category),
 				command: ({ editor: tiptap, range }) => {
@@ -223,10 +245,10 @@ export function DocumentCanvas({ document, editable, editor, workspaceId }: Docu
 				title: t('templates.editor.blocks.gallery.title'),
 			},
 		];
-	}, [t]);
+	}, [components, t]);
 
 	return (
-		<>
+		<ComponentWorkspaceContext value={workspaceId}>
 			<EmailCanvas
 				content={document}
 				editable={editable}
@@ -239,6 +261,14 @@ export function DocumentCanvas({ document, editable, editor, workspaceId }: Docu
 				slashCommands={slashCommands}
 			/>
 			<AssetPickerDialog onOpenChange={setGalleryOpen} onPick={src => editor.editorRef.current?.chain().focus().setImage({ src }).run()} open={galleryOpen} workspaceId={workspaceId} />
-		</>
+			{components && (
+				<ComponentPickerDialog
+					onOpenChange={setComponentPickerOpen}
+					onPick={componentId => editor.editorRef.current?.chain().focus().insertContent({ attrs: { componentId }, type: COMPONENT_NODE_TYPE }).run()}
+					open={componentPickerOpen}
+					workspaceId={workspaceId}
+				/>
+			)}
+		</ComponentWorkspaceContext>
 	);
 }

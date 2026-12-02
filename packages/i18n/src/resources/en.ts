@@ -192,8 +192,21 @@ export const en = {
 				fourColumns: { title: '4 columns', description: 'Four column layout' },
 				upload: { title: 'Upload image', description: 'Upload an image to this workspace' },
 				gallery: { title: 'Image from assets', description: 'Pick an image of this workspace' },
+				component: { title: 'Component', description: 'Reuse a component of this workspace' },
 			},
 			blockCategories: { text: 'Text', layout: 'Layout' },
+			component: {
+				label: 'Component',
+				missing: 'This component was deleted. Remove the block or pick another component.',
+				failed: 'We could not load this component. Please try again.',
+			},
+			componentPicker: {
+				title: 'Insert a component',
+				description: 'Its content stays in sync: edit it from the Components page.',
+				empty: 'Create components in the Components page.',
+				failed: 'We could not load the components. Please try again.',
+				loadMore: 'Load more',
+			},
 			gallery: {
 				title: 'Insert an image',
 				description: 'Pick one of the images of this workspace.',

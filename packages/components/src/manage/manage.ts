@@ -7,7 +7,8 @@
 
 import { recordAuditEvent } from '@templr/audit';
 import { requireWorkspaceAccess } from '@templr/auth';
-import { failure, success } from '../errors';
+import { renderTemplate } from '@templr/templates';
+import { ComponentsError, failure, success } from '../errors';
 import { fromAuthError } from './permissions';
 import { databaseComponentRepository } from './repository';
 import { componentService } from './service';
@@ -18,6 +19,12 @@ const service = componentService({
 		return access.ok ? success(access.data.workspaceId) : failure(fromAuthError(access.error));
 	},
 	record: recordAuditEvent,
+	render: async document => {
+		const rendered = await renderTemplate({ document });
+		if (rendered.ok) return success({ html: rendered.data.html });
+		const code = rendered.error.code === 'invalid_document' ? 'invalid_document' : 'render_failed';
+		return failure(new ComponentsError(code, rendered.error.message, { cause: rendered.error, issues: rendered.error.issues }));
+	},
 	repository: databaseComponentRepository,
 });
 
@@ -32,6 +39,9 @@ export const listComponents = service.list;
 
 /** Updates the name, the document or both. Requires `template:update`. */
 export const updateComponent = service.update;
+
+/** Renders a component to email HTML with its current content. Requires `template:read`. */
+export const previewComponent = service.preview;
 
 /** Deletes a component. Requires `template:delete`. */
 export const deleteComponent = service.delete;

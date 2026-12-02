@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { type SessionDeps, sessionRunners } from '../actions/run';
 
 /** The `@templr/components` functions the operations use. */
-export type ComponentsApi = Pick<typeof componentsPackage, 'createComponent' | 'deleteComponent' | 'getComponent' | 'listComponents' | 'updateComponent'>;
+export type ComponentsApi = Pick<typeof componentsPackage, 'createComponent' | 'deleteComponent' | 'getComponent' | 'listComponents' | 'previewComponent' | 'updateComponent'>;
 
 /** What the operations depend on. */
 export interface ComponentOperationsDeps extends SessionDeps {
@@ -59,6 +59,10 @@ export function componentOperations(deps: ComponentOperationsDeps) {
 
 		/** Lists the workspace's components, most recently updated first. Requires `template:read`. */
 		list: (workspaceId: string, query?: ComponentListQueryInput) => run(listArgs, { query, workspaceId }, (userId, args) => components.listComponents(userId, args.workspaceId, args.query)),
+
+		/** Renders a component to email HTML with its current content, e.g. to show it inside a template. Requires `template:read`. */
+		preview: (workspaceId: string, componentId: string) =>
+			run(componentArgs, { componentId, workspaceId }, (userId, args) => components.previewComponent(userId, args.workspaceId, args.componentId)),
 
 		/** Updates the name, the document or both. Requires `template:update`. */
 		update: (workspaceId: string, componentId: string, input: UpdateComponentInput) =>
