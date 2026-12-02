@@ -82,6 +82,19 @@ export const OPERATIONS: readonly OperationSpec[] = [
 	},
 	{
 		access: 'read',
+		description:
+			'Lists the variables of the latest published version (404 when never published), or of the draft with `draft=true`: the same version the render route renders, so they are the values to send. Each key appears once, in document order; not paginated.',
+		errors: [400, 404],
+		method: 'get',
+		operationId: 'listTemplateVariables',
+		path: '/api/v1/templates/{id}/variables',
+		query: templateQuery,
+		success: { description: 'The variables of the template.', schema: 'TemplateVariableList', status: 200 },
+		summary: 'List template variables',
+		tag: 'Templates',
+	},
+	{
+		access: 'read',
 		description: 'Lists the confirmed images of the workspace, newest first, with their public URLs.',
 		errors: [400, 503],
 		method: 'get',

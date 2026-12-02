@@ -5,7 +5,15 @@
  */
 
 import { requireApiKey } from '@templr/auth';
-import { readPublishedTemplates, readPublishedVersion, readTemplate, readTemplates, renderDraftTemplate, renderPublishedTemplate } from '@templr/templates';
+import {
+	listTemplateVariables as listDocumentVariables,
+	readPublishedTemplates,
+	readPublishedVersion,
+	readTemplate,
+	readTemplates,
+	renderDraftTemplate,
+	renderPublishedTemplate,
+} from '@templr/templates';
 import { MAX_BODY_BYTES, readJsonBody } from '../http/body';
 import { searchParamsOf } from '../http/draft';
 import { errorResponse, httpErrorResponse, invalidInputResponse } from '../http/responses';
@@ -50,6 +58,28 @@ export const getTemplate = apiRoute('/api/v1/templates/[id]', async (request: Re
 	const { id } = await context.params;
 	const template = query.data.draft ? await readTemplate(access.data.workspaceId, id) : await readPublishedVersion(access.data.workspaceId, id);
 	return template.ok ? Response.json(template.data) : errorResponse(template.error);
+});
+
+/**
+ * `GET /api/v1/templates/:id/variables?draft`: lists the variables of a
+ * template of the API key's workspace as `{ items: [{ key, fallback }] }`,
+ * once per key, in document order, without pagination. Reads the same
+ * version the render route renders: by default the latest published version
+ * (404 when never published); with `draft=true`, the draft. Templates of
+ * other workspaces and malformed ids return 404. Requires a `read` or
+ * `write` key.
+ */
+export const listTemplateVariables = apiRoute('/api/v1/templates/[id]/variables', async (request: Request, context: IdRouteContext, log) => {
+	const access = await requireApiKey(request.headers, { template: ['read'] });
+	if (!access.ok) return errorResponse(access.error);
+	log.workspaceId = access.data.workspaceId;
+
+	const query = templateQuery.safeParse(searchParamsOf(request));
+	if (!query.success) return invalidInputResponse(query.error);
+
+	const { id } = await context.params;
+	const template = query.data.draft ? await readTemplate(access.data.workspaceId, id) : await readPublishedVersion(access.data.workspaceId, id);
+	return template.ok ? Response.json({ items: listDocumentVariables(template.data.document) }) : errorResponse(template.error);
 });
 
 /**

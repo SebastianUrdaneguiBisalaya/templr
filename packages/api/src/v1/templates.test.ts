@@ -7,12 +7,12 @@ const OTHER_WORKSPACE_ID = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const TEMPLATE_ID = '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70';
 const UNPUBLISHED_ID = '1f2e3d4c-5b6a-4978-8a6b-5c4d3e2f1a0b';
 
-const greeting = (word: string) => ({
+const greeting = (word: string, fallback = 'friend') => ({
 	content: [
 		{
 			content: [
 				{ text: `${word} `, type: 'text' },
-				{ attrs: { fallback: 'friend', key: 'name' }, type: 'variable' },
+				{ attrs: { fallback, key: 'name' }, type: 'variable' },
 			],
 			type: 'paragraph',
 		},
@@ -20,10 +20,10 @@ const greeting = (word: string) => ({
 	type: 'doc' as const,
 });
 
-/** The drafts say "Hi"; the published version says "Hello", so tests can tell which one was served. */
+/** The drafts say "Hi" with the fallback "there"; the published version says "Hello" with "friend", so tests can tell which one was served. */
 const draft = (id: string) => ({
 	createdAt: new Date('2026-11-30T00:00:00Z'),
-	document: greeting('Hi'),
+	document: greeting('Hi', 'there'),
 	id,
 	name: 'Welcome draft',
 	updatedAt: new Date('2026-11-30T00:00:00Z'),
@@ -100,6 +100,7 @@ const { V1_ROUTES } = await import('./routes');
 const list = V1_ROUTES['/api/v1/templates'];
 const get = V1_ROUTES['/api/v1/templates/[id]'];
 const render = V1_ROUTES['/api/v1/templates/[id]/render'];
+const variables = V1_ROUTES['/api/v1/templates/[id]/variables'];
 
 const headers = (key?: string): HeadersInit => (key === undefined ? {} : { 'x-api-key': key });
 // Next.js builds the route context; the routes only read `params`, so tests pass just that.
@@ -111,10 +112,12 @@ const listTemplates = (key?: string, search = '') => list.GET(new Request(`http:
 const getTemplate = (key?: string, id = TEMPLATE_ID, search = '') => get.GET(new Request(`http://localhost/api/v1/templates/${id}${search}`, { headers: headers(key) }), templateContext(id));
 const renderTemplate = (key?: string, body?: string, id = TEMPLATE_ID, search = '') =>
 	render.POST(new Request(`http://localhost/api/v1/templates/${id}/render${search}`, { body, headers: headers(key), method: 'POST' }), renderContext(id));
+const listVariables = (key?: string, id = TEMPLATE_ID, search = '') =>
+	variables.GET(new Request(`http://localhost/api/v1/templates/${id}/variables${search}`, { headers: headers(key) }), templateContext(id));
 
 describe('authentication', () => {
 	test('every endpoint rejects requests without an api key with 401', async () => {
-		for (const response of [await listTemplates(), await getTemplate(), await renderTemplate()]) {
+		for (const response of [await listTemplates(), await getTemplate(), await renderTemplate(), await listVariables()]) {
 			expect(response.status).toBe(401);
 			expect((await response.json()).error.code).toBe('unauthorized');
 		}
@@ -131,7 +134,8 @@ describe('scopes', () => {
 		await listTemplates('read-key');
 		await getTemplate('read-key');
 		await renderTemplate('read-key', '{}');
-		expect(requested).toEqual([{ template: ['read'] }, { template: ['read'] }, { template: ['read'] }]);
+		await listVariables('read-key');
+		expect(requested).toEqual([{ template: ['read'] }, { template: ['read'] }, { template: ['read'] }, { template: ['read'] }]);
 	});
 });
 
@@ -184,7 +188,7 @@ describe('GET /api/v1/templates/:id', () => {
 
 	test('returns the draft with draft=true', async () => {
 		const body = await (await getTemplate('read-key', TEMPLATE_ID, '?draft=true')).json();
-		expect(body.document).toEqual(greeting('Hi'));
+		expect(body.document).toEqual(greeting('Hi', 'there'));
 	});
 
 	test('returns 404 for a template that was never published, unless draft=true', async () => {
@@ -237,5 +241,33 @@ describe('POST /api/v1/templates/:id/render', () => {
 		const response = await renderTemplate('read-key', JSON.stringify({ values: { name: 'x'.repeat(1024 * 1024) } }));
 		expect(response.status).toBe(413);
 		expect(await response.json()).toMatchObject({ error: { code: 'payload_too_large', issues: [] } });
+	});
+});
+
+describe('GET /api/v1/templates/:id/variables', () => {
+	test('lists the variables of the latest published version by default', async () => {
+		const response = await listVariables('read-key');
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ items: [{ fallback: 'friend', key: 'name' }] });
+	});
+
+	test('lists the variables of the draft with draft=true', async () => {
+		expect(await (await listVariables('read-key', TEMPLATE_ID, '?draft=true')).json()).toEqual({ items: [{ fallback: 'there', key: 'name' }] });
+	});
+
+	test('returns 404 for a template that was never published, unless draft=true', async () => {
+		expect((await listVariables('read-key', UNPUBLISHED_ID)).status).toBe(404);
+		expect((await listVariables('read-key', UNPUBLISHED_ID, '?draft=true')).status).toBe(200);
+	});
+
+	test('returns 404 for a template of another workspace', async () => {
+		const response = await listVariables('other-workspace-key');
+		expect(response.status).toBe(404);
+		expect((await response.json()).error.code).toBe('not_found');
+		expect((await listVariables('other-workspace-key', TEMPLATE_ID, '?draft=true')).status).toBe(404);
+	});
+
+	test('rejects an invalid draft flag with 400', async () => {
+		expect((await listVariables('read-key', TEMPLATE_ID, '?draft=maybe')).status).toBe(400);
 	});
 });

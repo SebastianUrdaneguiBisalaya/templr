@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import type { Asset, AssetUpload } from '@templr/assets';
-import type { RenderedTemplate, Template, TemplateVersion } from '@templr/templates';
+import type { RenderedTemplate, Template, TemplateVariable, TemplateVersion } from '@templr/templates';
 import type { z } from 'zod';
-import { API_ERROR_CODES, apiError, asset, assetUpload, page, renderedTemplate, template, templateVersion } from './schemas';
+import { API_ERROR_CODES, apiError, asset, assetUpload, page, renderedTemplate, template, templateVariableList, templateVersion } from './schemas';
 
 /** What a client receives: the value serialized to JSON, as `Response.json` does. */
 const overTheWire = <T>(value: T) => JSON.parse(JSON.stringify(value));
@@ -34,6 +34,15 @@ describe('response schemas match the package types', () => {
 		expectMatches(templateVersion, version);
 		expectMatches(renderedTemplate, rendered);
 		expectMatches(page(template), { items: [draft], nextCursor: null, total: 1 });
+	});
+
+	test('template variables', () => {
+		const variables: readonly TemplateVariable[] = [
+			{ fallback: 'friend', key: 'name' },
+			{ fallback: null, key: 'plan' },
+		];
+
+		expectMatches(templateVariableList, { items: variables });
 	});
 
 	test('assets and uploads', () => {
