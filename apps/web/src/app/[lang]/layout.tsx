@@ -6,6 +6,7 @@ import { I18nProvider } from '@templr/i18n/react';
 import { Toaster } from '@templr/ui/components/toast';
 import { TooltipProvider } from '@templr/ui/components/tooltip';
 import { cn } from '@templr/ui/lib/utils';
+import { z } from 'zod';
 import { getLocale, getT } from '@/lib/i18n';
 
 const geistSans = Geist({ subsets: ['latin'], variable: '--font-sans' });
@@ -19,7 +20,10 @@ export function generateStaticParams() {
 
 export async function generateMetadata(): Promise<Metadata> {
 	const t = await getT();
+	// Share images need absolute URLs; social crawlers resolve them against the public base URL.
+	const baseUrl = z.url().safeParse(process.env.BETTER_AUTH_URL);
 	return {
+		...(baseUrl.success && { metadataBase: new URL(baseUrl.data) }),
 		title: { default: 'Templr', template: '%s · Templr' },
 		description: t('metadata.description'),
 	};
