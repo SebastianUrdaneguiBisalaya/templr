@@ -44,6 +44,8 @@ function fakeTemplates(calls: string[]): TemplatesApi {
 				access(userId, workspaceId, false) ?? { data: { items: query.q === 'missing' ? [] : [{ ...template, latestVersion: null, publishedAt: null }], nextCursor: null, total: 1 }, ok: true }
 			),
 		createTemplate: (userId, workspaceId) => Promise.resolve(access(userId, workspaceId, true) ?? { data: template, ok: true }),
+		importTemplate: (userId, workspaceId) =>
+			Promise.resolve(access(userId, workspaceId, true) ?? { data: { report: { darkModeRules: 0, dropped: 0, htmlBlocks: 1, mediaQueries: 0, outlookComments: 0 }, template }, ok: true }),
 		deleteTemplate: (userId, workspaceId, templateId) => Promise.resolve(access(userId, workspaceId, true) ?? found(templateId) ?? { data: { id: templateId }, ok: true }),
 		getTemplate: (userId, workspaceId, templateId) => Promise.resolve(access(userId, workspaceId, false) ?? found(templateId) ?? { data: template, ok: true }),
 		getTemplateVersion: (userId, workspaceId, templateId, version) =>
@@ -89,6 +91,14 @@ describe('template operations', () => {
 		expect(refreshes()).toBe(1);
 	});
 
+	test('import an HTML email as the session user and refresh the page', async () => {
+		const { calls, operations, refreshes } = setup();
+
+		expect(await operations.import(WORKSPACE_ID, { html: '<p>Hi</p>', name: 'Imported' })).toMatchObject({ data: { report: { htmlBlocks: 1 }, template }, ok: true });
+		expect(calls).toEqual([USER_ID]);
+		expect(refreshes()).toBe(1);
+	});
+
 	test('return unauthorized without a session and never reach the package', async () => {
 		const { calls, operations, refreshes } = setup(false);
 
@@ -104,6 +114,7 @@ describe('template operations', () => {
 
 		for (const result of [
 			await operations.create(OTHER_WORKSPACE_ID, { document: template.document, name: 'Nope' }),
+			await operations.import(OTHER_WORKSPACE_ID, { html: '<p>Hi</p>', name: 'Nope' }),
 			await operations.update(OTHER_WORKSPACE_ID, TEMPLATE_ID, { name: 'Nope' }),
 			await operations.delete(OTHER_WORKSPACE_ID, TEMPLATE_ID),
 			await operations.publish(OTHER_WORKSPACE_ID, TEMPLATE_ID),
