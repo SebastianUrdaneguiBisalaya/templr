@@ -31,11 +31,11 @@ describe('dark mode colors', () => {
 		const head = html.slice(0, html.indexOf('</head>'));
 
 		expect(head).toContain('<meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/>');
-		expect(head).toMatch(/@media \(prefers-color-scheme: dark\)\{body,body > table > tbody > tr > td\{background-color:#121212 !important\}/);
+		expect(head).toMatch(/@media \(prefers-color-scheme: dark\)\{body,body > table > tbody > tr > td,body > table > tbody > tr > td > table\{background-color:#121212 !important\}/);
 		expect(head).toContain('a,a span{color:#7ab7ff !important}');
 		expect(head).toContain('a.button,a.button span{color:#000000 !important;-webkit-text-fill-color:#000000 !important}');
 		expect(head).toContain('[data-ogsc] p');
-		expect(head).toContain('[data-ogsb] body,[data-ogsb] body > table > tbody > tr > td{background-color:#121212 !important}');
+		expect(head).toContain('[data-ogsb] body,[data-ogsb] body > table > tbody > tr > td,[data-ogsb] body > table > tbody > tr > td > table{background-color:#121212 !important}');
 		expect(head).not.toContain('[data-ogsb] a.button');
 	});
 

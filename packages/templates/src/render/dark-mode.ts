@@ -56,8 +56,8 @@ export const globalContentDataSchema = z.looseObject({ [DARK_COLORS_KEY]: darkCo
 
 /** The text elements whose color the dark text color sets; links and buttons have their own. */
 const TEXT_SELECTORS = ['body', 'td', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote', 'span'];
-/** The email background: the body and the cell that holds the content. */
-const BACKGROUND_SELECTORS = ['body', 'body > table > tbody > tr > td'];
+/** The email background: the body, the cell that holds the content and the email container (the 600 px box) inside it. */
+const BACKGROUND_SELECTORS = ['body', 'body > table > tbody > tr > td', 'body > table > tbody > tr > td > table'];
 /** The links, but not the buttons, which are links too. */
 const LINK_SELECTORS = ['a', 'a span'];
 /** The buttons (`a.button`) and their text. */
