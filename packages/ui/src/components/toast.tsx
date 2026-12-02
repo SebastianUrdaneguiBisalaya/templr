@@ -189,9 +189,9 @@ function ToastList() {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <ToastTitle />
           <ToastDescription />
+          <ToastAction className="mt-2 self-start" />
         </div>
-        <ToastAction />
-        <ToastClose />
+        <ToastClose className="self-center" />
       </ToastContent>
     </Toast>
   ))

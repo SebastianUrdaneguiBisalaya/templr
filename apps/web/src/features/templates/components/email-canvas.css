@@ -1,0 +1,23 @@
+/*
+ * Subtle guides for the layout blocks of the email (sections and columns),
+ * only while editing: a dashed outline on hover, a stronger one when the block
+ * is selected or holds the selected block. The email is always white, so the
+ * colors are fixed rather than theme tokens.
+ */
+.email-canvas .tiptap[contenteditable="true"] :is(.node-section, .node-columns, .node-column) {
+	outline: 1px dashed transparent;
+	outline-offset: 2px;
+	transition: outline-color 150ms ease;
+}
+
+.email-canvas .tiptap[contenteditable="true"] .node-column {
+	outline-offset: -1px;
+}
+
+.email-canvas .tiptap[contenteditable="true"] :is(.node-section, .node-columns, .node-column):hover {
+	outline-color: rgb(0 0 0 / 0.14);
+}
+
+.email-canvas .tiptap[contenteditable="true"] :is(.node-section, .node-columns, .node-column):is(.ProseMirror-selectednode, :has(.ProseMirror-selectednode)) {
+	outline-color: rgb(14 116 144 / 0.45);
+}

@@ -1,9 +1,14 @@
 'use client';
 
+import './email-canvas.css';
+import { offset } from '@floating-ui/dom';
 import { BubbleMenu, SlashCommand, type SlashCommandItem } from '@react-email/editor/ui';
 import type { Content, Editor, Extensions } from '@tiptap/core';
+import { DragHandle, type DragHandleProps } from '@tiptap/extension-drag-handle-react';
 import { EditorContent, EditorContext, useEditor } from '@tiptap/react';
-import { type ReactNode, useEffect, useMemo } from 'react';
+import { GripHorizontalIcon, GripVerticalIcon } from 'lucide-react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { columnDragRules, type DragTargetKind, dragTargetKind, type Pointer } from './drag-targets';
 
 interface EmailCanvasProps {
 	readonly content: Content;
@@ -22,26 +27,71 @@ interface EmailCanvasProps {
 /**
  * The `@react-email/editor` editing surface, composed like its `EmailEditor`
  * (bubble menus and the `/` menu) but with our own `/` commands and room for a
- * side panel. The email is a white card as wide as the rendered email.
+ * side panel. The email is a white card as wide as the rendered email. While
+ * editing, every block, also inside sections and columns, has a handle to drag
+ * it to a new place, and sections and columns show subtle guides.
  */
 export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate, sidebar, slashCommands }: EmailCanvasProps) {
+	// While the editor starts, `@react-email/editor` normalizes the document (e.g. wraps it in its
+	// email container); those changes are not edits, so updates count only once it is created.
+	const created = useRef(false);
 	const editor = useEditor(
 		{
 			content,
 			editable,
 			extensions,
 			immediatelyRender: false,
-			onCreate: ({ editor: created }) => onEditor(created),
-			onDestroy: () => onEditor(null),
-			onUpdate,
+			onCreate: ({ editor: ready }) => {
+				created.current = true;
+				onEditor(ready);
+			},
+			onDestroy: () => {
+				created.current = false;
+				onEditor(null);
+			},
+			onUpdate: () => {
+				if (created.current) onUpdate();
+			},
 		},
 		[extensions]
 	);
 	const context = useMemo(() => ({ editor }), [editor]);
+	const pointer = useRef<Pointer | null>(null);
+	// Read by the handle's position while it moves; the state only switches its icon.
+	const targetKind = useRef<DragTargetKind>('block');
+	const [handleKind, setHandleKind] = useState<DragTargetKind>('block');
+	const nested = useMemo<NonNullable<DragHandleProps['nested']>>(() => ({ edgeDetection: 'none', rules: columnDragRules(() => pointer.current) }), []);
+	// Blocks in a column keep their handle inside their left edge, and a column at the middle of its
+	// top edge: outside, the handle would sit over the previous column, and reaching it would target
+	// that column instead. Other blocks have it at their left.
+	const handlePosition = useMemo<NonNullable<DragHandleProps['computePositionConfig']>>(
+		() => ({
+			middleware: [
+				offset(({ rects }) => {
+					if (targetKind.current === 'column') return { crossAxis: 2, mainAxis: -(rects.reference.width + rects.floating.width) / 2 };
+					return targetKind.current === 'inColumn' ? -rects.floating.width : 4;
+				}),
+			],
+			placement: 'left-start',
+			strategy: 'absolute',
+		}),
+		[]
+	);
 
 	useEffect(() => {
 		editor?.setEditable(editable);
 	}, [editable, editor]);
+
+	// The drag rules for columns need the pointer; the handle finds its target on the next frame.
+	useEffect(() => {
+		if (!editor) return;
+		const dom = editor.view.dom;
+		const track = (event: MouseEvent) => {
+			pointer.current = { x: event.clientX, y: event.clientY };
+		};
+		dom.addEventListener('mousemove', track);
+		return () => dom.removeEventListener('mousemove', track);
+	}, [editor]);
 
 	return (
 		<EditorContext value={context}>
@@ -54,7 +104,7 @@ export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate,
 					 * as wide as the rendered email (600px, the React Email container), so lines break like in
 					 * the inbox; narrower screens scroll sideways.
 					 */}
-					<div className='mx-auto flex w-[calc(600px+5rem)] shrink-0 grow flex-col overflow-hidden rounded-xl border bg-white px-10 py-8 shadow-xs'>
+					<div className='email-canvas relative mx-auto flex w-[calc(600px+5rem)] shrink-0 grow flex-col overflow-hidden rounded-xl border bg-white px-10 py-8 shadow-xs'>
 						<EditorContent className='flex flex-1 flex-col [&>.ProseMirror]:flex-1' editor={editor} />
 					</div>
 				</div>
@@ -62,6 +112,22 @@ export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate,
 			</div>
 			{editor && (
 				<>
+					{editable && (
+						<DragHandle
+							computePositionConfig={handlePosition}
+							editor={editor}
+							nested={nested}
+							onNodeChange={({ editor: current, node, pos }) => {
+								const kind = node === null ? 'block' : dragTargetKind(current, node.type.name, pos);
+								targetKind.current = kind;
+								setHandleKind(kind);
+							}}
+						>
+							<div className='flex size-6 cursor-grab items-center justify-center rounded-sm bg-white/90 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 active:cursor-grabbing'>
+								{handleKind === 'column' ? <GripHorizontalIcon className='size-4' /> : <GripVerticalIcon className='size-4' />}
+							</div>
+						</DragHandle>
+					)}
 					<BubbleMenu hideWhenActiveMarks={['link']} hideWhenActiveNodes={['button', 'horizontalRule']} />
 					<BubbleMenu.LinkDefault />
 					<BubbleMenu.ButtonDefault />
