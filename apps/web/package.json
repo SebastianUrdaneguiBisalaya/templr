@@ -20,6 +20,7 @@
     "@templr/assets": "workspace:*",
     "@templr/audit": "workspace:*",
     "@templr/auth": "workspace:*",
+    "@templr/components": "workspace:*",
     "@templr/database": "workspace:*",
     "@templr/i18n": "workspace:*",
     "@templr/logging": "workspace:*",

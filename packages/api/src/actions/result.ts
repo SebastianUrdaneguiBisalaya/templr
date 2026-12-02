@@ -8,12 +8,13 @@
 
 import type { AssetsError, AssetsErrorCode } from '@templr/assets';
 import type { AuthError, AuthErrorCode } from '@templr/auth';
+import type { ComponentsError, ComponentsErrorCode } from '@templr/components';
 import { logger } from '@templr/logging';
 import type { TemplatesError, TemplatesErrorCode } from '@templr/templates';
 import type { z } from 'zod';
 
 /** Every error code a Server Action returns. */
-export type ActionErrorCode = AuthErrorCode | TemplatesErrorCode | AssetsErrorCode | 'invalid_input';
+export type ActionErrorCode = AuthErrorCode | TemplatesErrorCode | AssetsErrorCode | ComponentsErrorCode | 'invalid_input';
 
 /** A plain, serializable error. */
 export interface ActionError {
@@ -37,9 +38,9 @@ const log = logger.child({ module: 'actions' });
 /**
  * Converts an error of a package into an {@link ActionError}, logging server errors.
  *
- * @param error - The error returned by `@templr/auth`, `@templr/templates` or `@templr/assets`.
+ * @param error - The error returned by `@templr/auth`, `@templr/templates`, `@templr/assets` or `@templr/components`.
  */
-export function toActionError(error: AuthError | TemplatesError | AssetsError): ActionError {
+export function toActionError(error: AuthError | TemplatesError | AssetsError | ComponentsError): ActionError {
 	const issues = 'issues' in error ? error.issues : [];
 	if (!SERVER_ERROR_CODES.has(error.code)) return { code: error.code, issues, message: error.message };
 	log.error({ code: error.code, err: error }, 'Server action failed');
@@ -51,7 +52,9 @@ export function toActionError(error: AuthError | TemplatesError | AssetsError): 
  *
  * @param result - The result returned by a package.
  */
-export function toActionResult<T>(result: { readonly data: T; readonly ok: true } | { readonly error: AuthError | TemplatesError | AssetsError; readonly ok: false }): ActionResult<T> {
+export function toActionResult<T>(
+	result: { readonly data: T; readonly ok: true } | { readonly error: AuthError | TemplatesError | AssetsError | ComponentsError; readonly ok: false }
+): ActionResult<T> {
 	return result.ok ? { data: result.data, ok: true } : { error: toActionError(result.error), ok: false };
 }
 
