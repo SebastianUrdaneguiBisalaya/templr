@@ -2,7 +2,7 @@
 
 import { SidebarInset, SidebarProvider } from '@templr/ui/components/sidebar';
 import { UploadProvider } from '@upflowi/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import { UploadToasts } from '@/features/assets/components/upload-toasts';
 import { assetUploads } from '@/features/assets/uploads';
 import { BreadcrumbLabelsProvider } from './breadcrumb-labels';
@@ -29,7 +29,10 @@ export function DashboardShell({ children, sidebar }: DashboardShellProps) {
 				{sidebar}
 				<SidebarInset>
 					<BreadcrumbLabelsProvider>
-						<PageHeader />
+						{/* It reads the URL, which a dynamic route only knows at request time. */}
+						<Suspense fallback={null}>
+							<PageHeader />
+						</Suspense>
 						{children}
 					</BreadcrumbLabelsProvider>
 				</SidebarInset>
