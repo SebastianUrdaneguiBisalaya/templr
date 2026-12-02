@@ -28,7 +28,7 @@ export function TemplateDocumentSkeleton({ toolbar = true }: TemplateDocumentSke
 	if (!toolbar) {
 		return (
 			<div className='flex flex-1 flex-col bg-muted/30 p-6'>
-				<Skeleton className='mx-auto w-full max-w-2xl flex-1 rounded-xl' />
+				<Skeleton className='mx-auto w-[calc(600px+5rem)] max-w-full flex-1 rounded-xl' />
 			</div>
 		);
 	}

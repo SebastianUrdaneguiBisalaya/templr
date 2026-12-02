@@ -9,11 +9,26 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from '@templr/ui/comp
 import { Input } from '@templr/ui/components/input';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@templr/ui/components/sheet';
 import { Spinner } from '@templr/ui/components/spinner';
-import { DownloadIcon, EyeIcon } from 'lucide-react';
+import { ToggleGroup, ToggleGroupItem } from '@templr/ui/components/toggle-group';
+import { DownloadIcon, EyeIcon, MonitorIcon, SmartphoneIcon, TabletIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { z } from 'zod';
 
 /** How long to wait after the last keystroke in a variable before rendering again. */
 const RENDER_DELAY_MS = 400;
+
+/** The screen widths the preview can show the email at, in CSS pixels; desktop takes the whole panel. */
+const DEVICE_WIDTHS = { desktop: null, mobile: 375, tablet: 768 } as const;
+
+const DEVICES = [
+	{ icon: MonitorIcon, value: 'desktop' },
+	{ icon: TabletIcon, value: 'tablet' },
+	{ icon: SmartphoneIcon, value: 'mobile' },
+] as const;
+
+const deviceSchema = z.enum(['desktop', 'tablet', 'mobile']);
+
+type Device = z.infer<typeof deviceSchema>;
 
 /** Characters that file names cannot contain on common systems. */
 const UNSAFE_FILE_NAME = /[\\/:*?"<>|]+/g;
@@ -31,8 +46,9 @@ type PreviewState = { readonly status: 'error' } | { readonly status: 'loading' 
 
 /**
  * "Preview" button and its side panel: the template rendered on the server, as
- * email clients get it, with an input per variable. The preview renders again
- * as values change, and the rendered HTML can be downloaded.
+ * email clients get it, with an input per variable, at a desktop, tablet or
+ * mobile width. The preview renders again as values change, and the rendered
+ * HTML can be downloaded.
  */
 export function TemplatePreview({ fileName, loadVariables, render }: TemplatePreviewProps) {
 	const { t } = useTranslation();
@@ -41,6 +57,7 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 	const [variables, setVariables] = useState<readonly TemplateVariable[]>([]);
 	const [values, setValues] = useState<Readonly<Record<string, string>>>({});
 	const [preview, setPreview] = useState<PreviewState>({ status: 'loading' });
+	const [device, setDevice] = useState<Device>('desktop');
 	// Only the latest render may update the preview.
 	const request = useRef(0);
 
@@ -71,6 +88,14 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 		return () => clearTimeout(timer);
 	}, [open, render, values]);
 
+	function changeDevice(value: readonly string[]) {
+		// A toggle group allows no selection; keep the current device then.
+		const parsed = deviceSchema.safeParse(value[0]);
+		if (parsed.success) setDevice(parsed.data);
+	}
+
+	const width = DEVICE_WIDTHS[device];
+
 	function download() {
 		if (preview.status !== 'ready') return;
 		const url = URL.createObjectURL(new Blob([preview.html], { type: 'text/html;charset=utf-8' }));
@@ -88,7 +113,7 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 				{t('templates.preview.open')}
 			</Button>
 			<Sheet onOpenChange={setOpen} open={open}>
-				<SheetContent className='w-full data-[side=right]:sm:max-w-3xl'>
+				<SheetContent className='w-full data-[side=right]:sm:max-w-5xl'>
 					<SheetHeader>
 						<SheetTitle>{t('templates.preview.title')}</SheetTitle>
 						<SheetDescription>{variables.length === 0 ? t('templates.preview.noVariables') : t('templates.preview.description')}</SheetDescription>
@@ -109,7 +134,17 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 							))}
 						</FieldGroup>
 					)}
-					<div className='relative min-h-0 flex-1 px-4'>
+					<div className='flex justify-center px-4'>
+						<ToggleGroup aria-label={t('templates.preview.device')} onValueChange={changeDevice} size='sm' value={[device]} variant='outline'>
+							{DEVICES.map(({ icon: Icon, value }) => (
+								<ToggleGroupItem aria-label={t(`templates.preview.devices.${value}`)} key={value} value={value}>
+									<Icon />
+									{t(`templates.preview.devices.${value}`)}
+								</ToggleGroupItem>
+							))}
+						</ToggleGroup>
+					</div>
+					<div className='relative flex min-h-0 flex-1 justify-center overflow-x-auto px-4'>
 						{preview.status === 'error' ? (
 							<p className='text-sm text-destructive'>{t('templates.preview.failed')}</p>
 						) : preview.status === 'loading' ? (
@@ -118,7 +153,13 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 							</div>
 						) : (
 							// No scripts run in the preview: the sandbox has no permissions.
-							<iframe className='h-full w-full rounded-md border bg-white' sandbox='' srcDoc={preview.html} title={t('templates.preview.title')} />
+							<iframe
+								className='h-full max-w-none shrink-0 rounded-md border bg-white transition-[width] duration-200'
+								sandbox=''
+								srcDoc={preview.html}
+								style={{ width: width === null ? '100%' : `${width}px` }}
+								title={t('templates.preview.title')}
+							/>
 						)}
 					</div>
 					<SheetFooter>

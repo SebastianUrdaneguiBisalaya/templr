@@ -199,6 +199,8 @@ export const es: Translation = {
 			noFallback: 'Sin valor por defecto: no muestra nada si está vacía.',
 			failed: 'No pudimos generar la vista previa. Inténtalo de nuevo.',
 			download: 'Descargar HTML',
+			device: 'Tamaño de pantalla',
+			devices: { desktop: 'Escritorio', tablet: 'Tablet', mobile: 'Móvil' },
 		},
 		versions: {
 			title: 'Versiones',
