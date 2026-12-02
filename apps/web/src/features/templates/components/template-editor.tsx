@@ -225,7 +225,7 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 					editorRef.current = editor;
 				}}
 				onUpdate={onUpdate}
-				sidebar={canEdit && <EditorSidebar blocks={slashCommands} />}
+				sidebar={<EditorSidebar blocks={slashCommands} editable={canEdit} />}
 				slashCommands={slashCommands}
 			/>
 			<AssetPickerDialog onOpenChange={setGalleryOpen} onPick={src => editorRef.current?.chain().focus().setImage({ src }).run()} open={galleryOpen} workspaceId={workspaceId} />
