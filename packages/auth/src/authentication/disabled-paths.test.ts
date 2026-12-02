@@ -10,6 +10,10 @@ describe('DISABLED_AUTH_PATHS', () => {
 		expect(DISABLED_AUTH_PATHS).toEqual(expect.arrayContaining(['/email-otp/request-password-reset', '/email-otp/reset-password', '/forget-password/email-otp']));
 	});
 
+	test('turns off client profile and email changes', () => {
+		expect(DISABLED_AUTH_PATHS).toEqual(expect.arrayContaining(['/update-user', '/change-email']));
+	});
+
 	test('keeps verification available to the server', () => {
 		expect(DISABLED_AUTH_PATHS).not.toContain('/api-key/verify');
 	});
