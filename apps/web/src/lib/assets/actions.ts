@@ -14,7 +14,7 @@
  */
 
 import type { ActionResult } from '@templr/api';
-import type { Asset, AssetUpload, CreateUploadInput } from '@templr/assets';
+import type { Asset, AssetPage, AssetUpload, CreateUploadInput } from '@templr/assets';
 import { assetsForRequest } from './server';
 
 /** Starts an image upload. Editors and above. */
@@ -25,6 +25,11 @@ export async function createAssetUploadAction(workspaceId: string, input: Create
 /** Confirms an image upload after the browser sent the file. Editors and above. */
 export async function confirmAssetUploadAction(workspaceId: string, assetId: string): Promise<ActionResult<Asset>> {
 	return await assetsForRequest.confirmUpload(workspaceId, assetId);
+}
+
+/** Lists a page of the workspace images, newest first; the template editor picks from them. Every role. */
+export async function listAssetsAction(workspaceId: string, cursor?: string): Promise<ActionResult<AssetPage>> {
+	return await assetsForRequest.list(workspaceId, { cursor });
 }
 
 /** Deletes an image. Editors and above. */

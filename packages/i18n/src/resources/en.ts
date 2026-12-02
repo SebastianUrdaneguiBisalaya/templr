@@ -173,6 +173,19 @@ export const en = {
 			loadFailed: 'We could not load the template. Please try again.',
 			invalid: 'The template has content we cannot save.',
 			saveFailed: 'We could not save the draft. Please try again.',
+			imagesUploading: 'Wait for the images to finish uploading before saving.',
+			commands: {
+				upload: { title: 'Upload image', description: 'Upload an image to this workspace' },
+				gallery: { title: 'Image from assets', description: 'Pick an image of this workspace' },
+			},
+			gallery: {
+				title: 'Insert an image',
+				description: 'Pick one of the images of this workspace.',
+				empty: 'Upload images in Assets, or use “Upload image” in the / menu.',
+				failed: 'We could not load the images. Please try again.',
+				pick: 'Insert this image',
+				loadMore: 'Load more',
+			},
 			status: {
 				saved: 'Saved',
 				saving: 'Saving…',

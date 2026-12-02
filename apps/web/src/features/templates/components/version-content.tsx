@@ -31,7 +31,13 @@ export async function VersionContent({ params }: VersionContentProps) {
 	const t = await getT();
 	if (!found.ok) {
 		if (found.error.code === 'not_found') notFound();
-		return <p className='p-4 text-sm text-destructive'>{t('templates.versions.loadFailed')}</p>;
+		return (
+			<>
+				{/* No name to show: hide the id and version instead of a breadcrumb skeleton. */}
+				<BreadcrumbLabels labels={{ [id]: null, [version]: null, versions: null }} />
+				<p className='p-4 text-sm text-destructive'>{t('templates.versions.loadFailed')}</p>
+			</>
+		);
 	}
 
 	const locale = await getLocale();
