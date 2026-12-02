@@ -23,6 +23,7 @@
         "@templr/assets": "workspace:*",
         "@templr/audit": "workspace:*",
         "@templr/auth": "workspace:*",
+        "@templr/components": "workspace:*",
         "@templr/database": "workspace:*",
         "@templr/i18n": "workspace:*",
         "@templr/logging": "workspace:*",
@@ -67,6 +68,7 @@
         "@templr/assets": "workspace:*",
         "@templr/audit": "workspace:*",
         "@templr/auth": "workspace:*",
+        "@templr/components": "workspace:*",
         "@templr/database": "workspace:*",
         "@templr/logging": "workspace:*",
         "@templr/templates": "workspace:*",
@@ -119,6 +121,20 @@
       },
       "devDependencies": {
         "auth": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/components": {
+      "name": "@templr/components",
+      "dependencies": {
+        "@templr/audit": "workspace:*",
+        "@templr/auth": "workspace:*",
+        "@templr/database": "workspace:*",
+        "@templr/templates": "workspace:*",
+        "drizzle-orm": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
         "typescript": "catalog:",
       },
     },
@@ -763,6 +779,8 @@
     "@templr/audit": ["@templr/audit@workspace:packages/audit"],
 
     "@templr/auth": ["@templr/auth@workspace:packages/auth"],
+
+    "@templr/components": ["@templr/components@workspace:packages/components"],
 
     "@templr/database": ["@templr/database@workspace:packages/database"],
 

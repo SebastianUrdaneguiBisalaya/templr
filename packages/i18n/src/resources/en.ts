@@ -535,7 +535,7 @@ export const en = {
 			loadFailed: 'We could not load the audit log. Please try again.',
 			empty: {
 				title: 'No activity yet',
-				description: 'Changes to templates, assets, members and API keys will show here.',
+				description: 'Changes to templates, components, assets, members and API keys will show here.',
 			},
 			columns: {
 				date: 'Date',
@@ -555,6 +555,11 @@ export const en = {
 				asset: {
 					deleted: 'Image deleted',
 					uploaded: 'Image uploaded',
+				},
+				component: {
+					created: 'Component created',
+					deleted: 'Component deleted',
+					updated: 'Component updated',
 				},
 				invitation: {
 					sent: 'Invitation sent',

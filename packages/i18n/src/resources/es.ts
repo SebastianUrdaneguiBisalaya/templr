@@ -537,7 +537,7 @@ export const es: Translation = {
 			loadFailed: 'No pudimos cargar el registro de auditoría. Inténtalo de nuevo.',
 			empty: {
 				title: 'Aún no hay actividad',
-				description: 'Aquí aparecerán los cambios en plantillas, imágenes, miembros y API keys.',
+				description: 'Aquí aparecerán los cambios en plantillas, componentes, imágenes, miembros y API keys.',
 			},
 			columns: {
 				date: 'Fecha',
@@ -557,6 +557,11 @@ export const es: Translation = {
 				asset: {
 					deleted: 'Imagen eliminada',
 					uploaded: 'Imagen subida',
+				},
+				component: {
+					created: 'Componente creado',
+					deleted: 'Componente eliminado',
+					updated: 'Componente actualizado',
 				},
 				invitation: {
 					sent: 'Invitación enviada',

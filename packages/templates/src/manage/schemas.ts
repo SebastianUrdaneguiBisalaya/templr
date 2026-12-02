@@ -22,8 +22,8 @@ export const templateNameSchema = z.string().trim().min(1).max(MAX_TEMPLATE_NAME
 /** A template id. Anything else is reported as `not_found`. */
 export const templateIdSchema = z.uuid();
 
-/** A document to save: valid, and every variable key follows the key rule. */
-const savedDocumentSchema = templateDocumentSchema.superRefine((document, context) => {
+/** A document to save: valid, and every variable key follows the key rule. Components validate their documents with it too. */
+export const savedTemplateDocumentSchema = templateDocumentSchema.superRefine((document, context) => {
 	for (const key of listInvalidVariableKeys(document)) {
 		context.addIssue({ code: 'custom', message: `Invalid variable key: ${key}. Use letters, digits and _, starting with a letter or _.`, path: ['content'] });
 	}
@@ -31,14 +31,14 @@ const savedDocumentSchema = templateDocumentSchema.superRefine((document, contex
 
 /** The fields of a new template. */
 export const createTemplateInputSchema = z.object({
-	document: savedDocumentSchema,
+	document: savedTemplateDocumentSchema,
 	name: templateNameSchema,
 });
 
 /** The fields of a template update; at least one is required. */
 export const updateTemplateInputSchema = z
 	.object({
-		document: savedDocumentSchema.optional(),
+		document: savedTemplateDocumentSchema.optional(),
 		name: templateNameSchema.optional(),
 	})
 	.refine(input => input.document !== undefined || input.name !== undefined, { message: 'Nothing to update.' });

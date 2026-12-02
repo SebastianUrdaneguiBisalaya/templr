@@ -8,7 +8,7 @@
  *   request and response schemas and the OpenAPI document.
  * - **Actions** (`actions/`): the result type of server actions and the
  *   session runners.
- * - **Operations** (`api-keys/`, `assets/`, `audit/`, `templates/`,
+ * - **Operations** (`api-keys/`, `assets/`, `audit/`, `components/`, `templates/`,
  *   `workspaces/`): what the server actions do, with their dependencies
  *   injected so the web app passes the session and cache.
  *
@@ -28,6 +28,7 @@ export { type PackageResult, type Runner, type SessionDeps, sessionRunners } fro
 export { type ApiKeyOperations, type ApiKeyOperationsDeps, type ApiKeysApi, apiKeyOperations } from './api-keys/operations';
 export { type AssetListQueryInput, type AssetOperations, type AssetOperationsDeps, type AssetsApi, assetOperations } from './assets/operations';
 export { type AuditApi, type AuditListQueryInput, type AuditOperationsDeps, auditOperations } from './audit/operations';
+export { type ComponentListQueryInput, type ComponentOperations, type ComponentOperationsDeps, type ComponentsApi, componentOperations } from './components/operations';
 export { type JsonBody, MAX_BODY_BYTES, readJsonBody } from './http/body';
 export { type CorsOrigins, corsHeaders, isOriginAllowed, PREFLIGHT_MAX_AGE_SECONDS, parseCorsOrigins, preflightHeaders } from './http/cors';
 export { healthResponse } from './http/health';

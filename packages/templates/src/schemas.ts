@@ -7,9 +7,18 @@
  */
 
 export { MAX_TEMPLATE_SEARCH_LENGTH, type TemplateBrowseQuery, type TemplateListItem, templateBrowseQuerySchema } from './browse/schemas';
-export { createTemplateInputSchema, MAX_TEMPLATE_NAME_LENGTH, templateIdSchema, templateListQuerySchema, templateNameSchema, updateTemplateInputSchema } from './manage/schemas';
+export {
+	createTemplateInputSchema,
+	MAX_TEMPLATE_NAME_LENGTH,
+	savedTemplateDocumentSchema,
+	templateIdSchema,
+	templateListQuerySchema,
+	templateNameSchema,
+	updateTemplateInputSchema,
+} from './manage/schemas';
 export {
 	BLANK_TEMPLATE_DOCUMENT,
+	COMPONENT_NODE_TYPE,
 	parseEditorDocument,
 	type TemplateDocument,
 	type TemplateNode,
