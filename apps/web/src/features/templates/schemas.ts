@@ -6,7 +6,7 @@
  */
 
 import type { Translator } from '@templr/i18n';
-import { MAX_TEMPLATE_NAME_LENGTH, TEMPLATE_VARIABLE_KEY_PATTERN } from '@templr/templates/schemas';
+import { MAX_IMPORT_HTML_BYTES, MAX_TEMPLATE_NAME_LENGTH, TEMPLATE_VARIABLE_KEY_PATTERN } from '@templr/templates/schemas';
 import { z } from 'zod';
 
 /** Create a template: its name. */
@@ -22,6 +22,19 @@ export function createTemplateSchema(t: Translator) {
 
 /** Values of the create template form. */
 export type CreateTemplateValues = z.infer<ReturnType<typeof createTemplateSchema>>;
+
+/** Import an HTML email: the new template's name and the HTML, at most {@link MAX_IMPORT_HTML_BYTES} bytes. */
+export function importTemplateSchema(t: Translator) {
+	return createTemplateSchema(t).extend({
+		html: z
+			.string()
+			.refine(html => html.trim() !== '', { error: t('templates.import.htmlRequired') })
+			.refine(html => new TextEncoder().encode(html).byteLength <= MAX_IMPORT_HTML_BYTES, { error: t('templates.import.htmlTooLarge', { max: MAX_IMPORT_HTML_BYTES / 1024 }) }),
+	});
+}
+
+/** Values of the import template form. */
+export type ImportTemplateValues = z.infer<ReturnType<typeof importTemplateSchema>>;
 
 /** Create a variable: its key, following {@link TEMPLATE_VARIABLE_KEY_PATTERN}. */
 export function createVariableSchema(t: Translator) {

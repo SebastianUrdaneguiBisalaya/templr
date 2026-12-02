@@ -11,6 +11,7 @@ import { getActiveWorkspace } from '@/lib/workspaces/active';
 import { templatePath, templatesListPath } from '../paths';
 import { readTextParam } from '../schemas';
 import { CreateTemplateDialog } from './create-template-dialog';
+import { ImportTemplateDialog } from './import-template-dialog';
 import { TemplateRowActions } from './template-row-actions';
 import { TemplateSearch } from './template-search';
 
@@ -42,7 +43,10 @@ export async function TemplatesContent({ searchParams }: TemplatesContentProps) 
 			<div className='flex items-center justify-between gap-4'>
 				<h1 className='font-heading text-xl font-medium tracking-tight'>{t('templates.title')}</h1>
 				<PermissionGate permission={{ action: 'create', resource: 'template' }}>
-					<CreateTemplateDialog workspaceId={workspace.id} />
+					<div className='flex items-center gap-2'>
+						<ImportTemplateDialog workspaceId={workspace.id} />
+						<CreateTemplateDialog workspaceId={workspace.id} />
+					</div>
 				</PermissionGate>
 			</div>
 			<TemplateSearch initialQuery={q ?? ''} />
