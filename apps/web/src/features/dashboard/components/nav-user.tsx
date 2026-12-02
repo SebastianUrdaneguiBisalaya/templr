@@ -29,6 +29,7 @@ import { authClient } from '@/lib/auth-client';
 import { useCurrentUser } from '@/lib/current-user';
 import { initialsOf } from '../initials';
 import { withoutLocale } from '../navigation';
+import { useGuardedNavigate } from './unsaved-changes';
 
 /** The themes the user can choose; `system` follows the operating system. */
 const THEMES = ['light', 'dark', 'system'] as const;
@@ -46,6 +47,7 @@ export function NavUser() {
 	const { isMobile } = useSidebar();
 	const { setTheme, theme } = useTheme();
 	const router = useRouter();
+	const navigate = useGuardedNavigate();
 	const pathname = usePathname();
 	const initials = initialsOf(user.name) || user.email.charAt(0).toUpperCase();
 
@@ -103,7 +105,7 @@ export function NavUser() {
 						</DropdownMenuGroup>
 						<DropdownMenuSeparator />
 						<DropdownMenuGroup>
-							<DropdownMenuItem onClick={() => router.push(SETTINGS_PATH)}>
+							<DropdownMenuItem onClick={() => navigate(SETTINGS_PATH)}>
 								<SettingsIcon />
 								{t('dashboard.user.settings')}
 							</DropdownMenuItem>
