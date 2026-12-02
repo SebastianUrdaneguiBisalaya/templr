@@ -10,6 +10,7 @@
  * (whose policy makes the bucket reject wrong types and sizes), the browser
  * sends the file straight to the bucket, and the backend confirms it: the
  * asset appears in the gallery, or the avatar becomes the user's image.
+ * The template editor waits for its images with `uploadAssetImage`.
  *
  * @module
  */
@@ -41,12 +42,24 @@ function isImageType(type: string): type is ImageContentType {
 	return Object.hasOwn(IMAGE_TYPES, type);
 }
 
+/**
+ * The uploads the template editor waits for, by item id: the public URL of the
+ * image once confirmed, `null` until then. Other uploads are not kept here.
+ */
+const awaitedUrls = new Map<string, string | null>();
+
 /** The dashboard's image uploads. */
 export const uploads = createUploadStore<UploadContext, UploadMeta>({
-	finalize: async item => {
+	finalize: async (item, { itemId }) => {
 		if (item.meta === null) throw new Error('The upload has no id.');
-		const confirmed = item.context.kind === 'asset' ? await confirmAssetUploadAction(item.context.workspaceId, item.meta.id) : await confirmAvatarUploadAction(item.meta.id);
+		if (item.context.kind === 'avatar') {
+			const confirmed = await confirmAvatarUploadAction(item.meta.id);
+			if (!confirmed.ok) throw new Error(confirmed.error.code);
+			return;
+		}
+		const confirmed = await confirmAssetUploadAction(item.context.workspaceId, item.meta.id);
 		if (!confirmed.ok) throw new Error(confirmed.error.code);
+		if (awaitedUrls.has(itemId)) awaitedUrls.set(itemId, confirmed.data.url);
 	},
 	prepare: async (file, context) => {
 		if (!isImageType(file.type)) return new Error(ASSET_UPLOAD_REJECTIONS.invalidType);
@@ -71,3 +84,36 @@ export const uploads = createUploadStore<UploadContext, UploadMeta>({
 		return null;
 	},
 });
+
+/**
+ * Uploads an image of the template editor to the workspace images, with the
+ * same progress toasts as the gallery, and resolves to its public URL once
+ * confirmed. Rejects when the image is rejected, fails or is cancelled, so the
+ * editor removes it.
+ *
+ * @param file - The image.
+ * @param workspaceId - The workspace it belongs to.
+ */
+export function uploadAssetImage(file: File, workspaceId: string): Promise<{ readonly url: string }> {
+	const [added] = uploads.add([file], { kind: 'asset', workspaceId });
+	if (added === undefined) return Promise.reject(new Error('The image was not added.'));
+	const id = added;
+	awaitedUrls.set(id, null);
+	return new Promise((resolve, reject) => {
+		// Whether the store listed the item yet: once listed, leaving it means it was removed.
+		let listed = false;
+		function settle() {
+			const item = uploads.getSnapshot().items.find(current => current.id === id);
+			if (item === undefined && !listed) return;
+			listed = true;
+			if (item !== undefined && item.state !== 'done' && item.state !== 'failed' && item.state !== 'cancelled') return;
+			const url = awaitedUrls.get(id);
+			awaitedUrls.delete(id);
+			unsubscribe();
+			if (item?.state === 'done' && typeof url === 'string') resolve({ url });
+			else reject(new Error(item?.error?.code ?? 'upload_removed'));
+		}
+		const unsubscribe = uploads.subscribe(settle);
+		settle();
+	});
+}

@@ -175,6 +175,19 @@ export const es: Translation = {
 			loadFailed: 'No pudimos cargar la plantilla. Inténtalo de nuevo.',
 			invalid: 'La plantilla tiene contenido que no podemos guardar.',
 			saveFailed: 'No pudimos guardar el borrador. Inténtalo de nuevo.',
+			imagesUploading: 'Espera a que terminen de subirse las imágenes antes de guardar.',
+			commands: {
+				upload: { title: 'Subir imagen', description: 'Sube una imagen a este workspace' },
+				gallery: { title: 'Imagen de assets', description: 'Elige una imagen de este workspace' },
+			},
+			gallery: {
+				title: 'Insertar una imagen',
+				description: 'Elige una de las imágenes de este workspace.',
+				empty: 'Sube imágenes en Assets, o usa “Subir imagen” en el menú /.',
+				failed: 'No pudimos cargar las imágenes. Inténtalo de nuevo.',
+				pick: 'Insertar esta imagen',
+				loadMore: 'Cargar más',
+			},
 			status: {
 				saved: 'Guardado',
 				saving: 'Guardando…',
