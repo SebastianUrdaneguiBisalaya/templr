@@ -24,6 +24,10 @@ function memoryStorage() {
 			policies.push(policy);
 			return Promise.resolve({ fields: { key: policy.key }, url: 'https://bucket.example.com' });
 		},
+		put: object => {
+			objects.set(object.key, { contentType: object.contentType, sizeBytes: object.body.byteLength });
+			return Promise.resolve();
+		},
 		publicUrl: key => `https://cdn.example.com/${key}`,
 	};
 	return { objects, policies, storage };

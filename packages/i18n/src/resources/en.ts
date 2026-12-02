@@ -195,6 +195,7 @@ export const en = {
 				component: { title: 'Component', description: 'Reuse a component of this workspace' },
 				html: { title: 'HTML', description: 'Paste your own HTML and CSS' },
 				spacer: { title: 'Spacer', description: 'Empty vertical space' },
+				social: { title: 'Social', description: 'Icons linking to your social profiles' },
 			},
 			blockCategories: { text: 'Text', layout: 'Layout' },
 			component: {
@@ -216,6 +217,28 @@ export const en = {
 			spacer: {
 				height: 'Height (px)',
 				heightHint: 'From {{min}} to {{max}} px.',
+			},
+			social: {
+				label: 'Social',
+				empty: 'No networks yet. Add them in the Properties tab.',
+				networks: 'Networks',
+				network: 'Network',
+				url: 'Link of {{name}}',
+				urlInvalid: 'Enter a link starting with https:// or http://.',
+				add: 'Add network',
+				moveUp: 'Move {{name}} up',
+				moveDown: 'Move {{name}} down',
+				remove: 'Remove {{name}}',
+				icons: 'Icons',
+				colorIcons: 'Color logos',
+				monoColor: 'Icon color',
+				mono: { black: 'Black', gray: 'Gray', white: 'White' },
+				size: 'Size (px)',
+				sizeHint: 'From {{min}} to {{max}} px.',
+				alignment: 'Alignment',
+				align: { left: 'Left', center: 'Center', right: 'Right' },
+				publicUrlWarning:
+					'Emails load these icons from this instance, since it has no image storage. If the instance is not reachable from the internet, set up image storage (S3) so they show in every inbox.',
 			},
 			componentPicker: {
 				title: 'Insert a component',

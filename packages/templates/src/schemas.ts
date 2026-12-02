@@ -38,6 +38,25 @@ export {
 	templateMarkSchema,
 	templateNodeSchema,
 } from './render/document';
+export {
+	countInvalidSocialBlocks,
+	MAX_SOCIAL_ICON_SIZE,
+	MAX_SOCIAL_LINKS,
+	MIN_SOCIAL_ICON_SIZE,
+	SOCIAL_ICON_FILE_SIZE,
+	SOCIAL_ICON_STYLES,
+	SOCIAL_ICONS_PATH,
+	SOCIAL_NETWORK_IDS,
+	SOCIAL_NETWORKS,
+	SOCIAL_NODE_TYPE,
+	type SocialAttributes,
+	type SocialIconStyle,
+	type SocialLink,
+	type SocialNetwork,
+	socialAttributesSchema,
+	socialIconPath,
+	socialLinkSchema,
+} from './render/social';
 export { templateValuesSchema } from './render/values';
 export {
 	listHtmlVariableKeys,

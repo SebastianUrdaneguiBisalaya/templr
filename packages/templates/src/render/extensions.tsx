@@ -13,6 +13,7 @@ import type { Extensions } from '@tiptap/core';
 import { Img, Link } from 'react-email';
 import { z } from 'zod';
 import { COMPONENT_NODE_TYPE, DEFAULT_SPACER_HEIGHT, HTML_NODE_TYPE, SPACER_NODE_TYPE, spacerHeightSchema } from './document';
+import { SOCIAL_NETWORKS, SOCIAL_NODE_TYPE, socialAttributesSchema, socialIconPath } from './social';
 import type { TemplateValues } from './values';
 
 const imageAttributesSchema = z.object({
@@ -207,6 +208,75 @@ export const SpacerNode = EmailNode.create({
 });
 
 /**
+ * Creates the social block node: icons of social networks linking to the
+ * user's profiles, aligned in one row. The icons are the PNG files the
+ * instance serves ({@link socialIconPath}); links without a URL yet render
+ * nothing.
+ *
+ * @param publicUrl - The public URL of the instance the icons are served from, without a trailing slash; empty for paths relative to the page (the editor).
+ */
+export function createSocialNode(publicUrl: string) {
+	return EmailNode.create({
+		addAttributes() {
+			const defaults = socialAttributesSchema.parse({});
+			return {
+				alignment: { default: defaults.alignment },
+				links: { default: defaults.links },
+				size: { default: defaults.size },
+				style: { default: defaults.style },
+			};
+		},
+		atom: true,
+		draggable: true,
+		group: 'block',
+		name: SOCIAL_NODE_TYPE,
+		parseHTML() {
+			return [{ tag: 'div[data-social]' }];
+		},
+		renderHTML() {
+			return ['div', { 'data-social': '' }];
+		},
+		renderToReactEmail: ({ node, style }) => {
+			const attributes = socialAttributesSchema.parse(node.attrs ?? {});
+			const links = attributes.links.filter(link => link.url !== '');
+			if (links.length === 0) return null;
+			const size = `${attributes.size}px`;
+			return (
+				<table border={0} cellPadding={0} cellSpacing={0} role='presentation' style={style} width='100%'>
+					<tbody>
+						<tr>
+							<td align={attributes.alignment}>
+								{links.map((link, index) => (
+									// biome-ignore lint/suspicious/noArrayIndexKey: links may repeat a network, and the list is rendered once, never reordered.
+									<Link href={link.url} key={index} style={{ display: 'inline-block', padding: '0 4px', textDecoration: 'none' }}>
+										<Img
+											alt={SOCIAL_NETWORKS[link.network]}
+											height={attributes.size}
+											src={`${publicUrl}${socialIconPath(link.network, attributes.style)}`}
+											style={{ border: 0, display: 'block', height: size, width: size }}
+											width={attributes.size}
+										/>
+									</Link>
+								))}
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			);
+		},
+	});
+}
+
+/** The social block node of the editor, whose icons load from the page's own origin. */
+export const SocialNode = createSocialNode('');
+
+/** Options of {@link createTemplateExtensions}. */
+export interface TemplateExtensionOptions {
+	/** The public URL of the instance, without a trailing slash, for the social icons; empty for relative paths. */
+	readonly publicUrl?: string;
+}
+
+/**
  * The email theme of every template. The editor shows it and the server render
  * applies it, so the rendered HTML looks like the editor.
  */
@@ -217,7 +287,8 @@ export const TEMPLATE_THEME = 'basic';
  * theme ({@link TEMPLATE_THEME}).
  *
  * @param values - The values for the template variables, by key.
+ * @param options - Where the social icons are served from.
  */
-export function createTemplateExtensions(values: TemplateValues = {}): Extensions {
-	return [StarterKit, ImageNode, ComponentNode, HtmlNode, SpacerNode, createVariableNode(values), EmailTheming.configure({ theme: TEMPLATE_THEME })];
+export function createTemplateExtensions(values: TemplateValues = {}, options: TemplateExtensionOptions = {}): Extensions {
+	return [StarterKit, ImageNode, ComponentNode, HtmlNode, SpacerNode, createSocialNode(options.publicUrl ?? ''), createVariableNode(values), EmailTheming.configure({ theme: TEMPLATE_THEME })];
 }

@@ -69,10 +69,29 @@ export {
 	templateMarkSchema,
 	templateNodeSchema,
 } from './render/document';
-export { ComponentNode, createTemplateExtensions, createVariableNode, HtmlNode, ImageNode, SpacerNode } from './render/extensions';
+export { ComponentNode, createSocialNode, createTemplateExtensions, createVariableNode, HtmlNode, ImageNode, SocialNode, SpacerNode, type TemplateExtensionOptions } from './render/extensions';
 export { fillHtmlBlocks, sanitizeHtmlBlock, sanitizeHtmlBlocks } from './render/html';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
 export { resolveComponents } from './render/resolve';
+export {
+	countInvalidSocialBlocks,
+	MAX_SOCIAL_ICON_SIZE,
+	MAX_SOCIAL_LINKS,
+	MIN_SOCIAL_ICON_SIZE,
+	SOCIAL_ICON_FILE_SIZE,
+	SOCIAL_ICON_STYLES,
+	SOCIAL_ICONS_PATH,
+	SOCIAL_NETWORK_IDS,
+	SOCIAL_NETWORKS,
+	SOCIAL_NODE_TYPE,
+	type SocialAttributes,
+	type SocialIconStyle,
+	type SocialLink,
+	type SocialNetwork,
+	socialAttributesSchema,
+	socialIconPath,
+	socialLinkSchema,
+} from './render/social';
 export { listWorkspaceTemplateVariables, renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate, renderWorkspaceTemplateVersion } from './render/stored';
 export { parseTemplateValues, type TemplateValues, templateValuesSchema } from './render/values';
 export {

@@ -7,12 +7,21 @@ import { imageSlashCommand, useEditorImage } from '@react-email/editor/plugins';
 import { BULLET_LIST, BUTTON, CODE, DIVIDER, FOUR_COLUMNS, H1, H2, H3, NUMBERED_LIST, QUOTE, SECTION, type SlashCommandItem, TEXT, THREE_COLUMNS, TWO_COLUMNS } from '@react-email/editor/ui';
 import { useTranslation } from '@templr/i18n/react';
 import { createTemplateExtensions } from '@templr/templates/extensions';
-import { COMPONENT_NODE_TYPE, DEFAULT_SPACER_HEIGHT, HTML_NODE_TYPE, parseEditorDocument, SPACER_NODE_TYPE, type TemplateDocument, type TemplateNode } from '@templr/templates/schemas';
+import {
+	COMPONENT_NODE_TYPE,
+	DEFAULT_SPACER_HEIGHT,
+	HTML_NODE_TYPE,
+	parseEditorDocument,
+	SOCIAL_NODE_TYPE,
+	SPACER_NODE_TYPE,
+	type TemplateDocument,
+	type TemplateNode,
+} from '@templr/templates/schemas';
 import { Button } from '@templr/ui/components/button';
 import { toast } from '@templr/ui/components/toast';
 import type { Editor } from '@tiptap/core';
 import { useHotkeys } from '@usehotkeys/react';
-import { BlocksIcon, CodeIcon, ImagesIcon, MoveVerticalIcon } from 'lucide-react';
+import { BlocksIcon, CodeIcon, ImagesIcon, MoveVerticalIcon, Share2Icon } from 'lucide-react';
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import { uploadAssetImage } from '@/features/assets/uploads';
 import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
@@ -25,6 +34,7 @@ import { EditorSidebar } from './editor-sidebar';
 import { EmailCanvas } from './email-canvas';
 import { HtmlBlock } from './html-block';
 import { HtmlEditorDialog } from './html-editor-dialog';
+import { SocialBlock } from './social-block';
 import { VariableChip } from './variable-chip';
 
 /** The shortcut that saves right away. */
@@ -56,7 +66,7 @@ const BLOCKS = [
 const BLOCK_CATEGORIES: Readonly<Record<string, 'layout' | 'text'>> = { Layout: 'layout', Text: 'text' };
 
 /** The server extensions the editor replaces with its own version (same name, attributes and output). */
-const REPLACED_EXTENSIONS: ReadonlySet<string> = new Set(['image', 'variable', COMPONENT_NODE_TYPE, HTML_NODE_TYPE]);
+const REPLACED_EXTENSIONS: ReadonlySet<string> = new Set(['image', 'variable', COMPONENT_NODE_TYPE, HTML_NODE_TYPE, SOCIAL_NODE_TYPE]);
 
 /** Whether a node, or any node inside it, is an image still uploading (its `src` is a local `blob:` URL). */
 function hasUploadingImage(node: TemplateNode): boolean {
@@ -202,9 +212,9 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 	const [htmlDialogOpen, setHtmlDialogOpen] = useState(false);
 	// The browser image node uploads images; it has the same name, attributes and output as the template one.
 	const imageExtension = useEditorImage({ uploadImage: file => uploadAssetImage(file, workspaceId) });
-	// Column reordering, typing `{{ }}`, showing components and previewing HTML blocks only change how the document is edited, so the server does not need them.
+	// Column reordering, typing `{{ }}`, showing components and previewing HTML blocks and social icons only change how the document is edited, so the server does not need them.
 	const extensions = useMemo(
-		() => [...createTemplateExtensions().filter(extension => !REPLACED_EXTENSIONS.has(extension.name)), imageExtension, VariableChip, ComponentBlock, HtmlBlock, ColumnReorder],
+		() => [...createTemplateExtensions().filter(extension => !REPLACED_EXTENSIONS.has(extension.name)), imageExtension, VariableChip, ComponentBlock, HtmlBlock, SocialBlock, ColumnReorder],
 		[imageExtension]
 	);
 	const slashCommands = useMemo<SlashCommandItem[]>(() => {
@@ -260,9 +270,20 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 			searchTerms: ['spacer', 'space', 'gap', 'margin', t('templates.editor.blocks.spacer.title').toLowerCase()],
 			title: t('templates.editor.blocks.spacer.title'),
 		};
+		const social: SlashCommandItem = {
+			category: category('Layout'),
+			command: ({ editor: tiptap, range }) => {
+				tiptap.chain().focus().deleteRange(range).insertContent({ type: SOCIAL_NODE_TYPE }).run();
+			},
+			description: t('templates.editor.blocks.social.description'),
+			icon: <Share2Icon size={20} />,
+			searchTerms: ['social', 'networks', 'icons', 'follow', t('templates.editor.blocks.social.title').toLowerCase()],
+			title: t('templates.editor.blocks.social.title'),
+		};
 		return [
 			...translated,
 			spacer,
+			social,
 			...(components ? [component] : []),
 			html,
 			{

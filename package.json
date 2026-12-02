@@ -62,7 +62,9 @@
       "sanitize-html": "2.18.2",
       "@types/sanitize-html": "2.16.2",
       "@uiw/react-codemirror": "4.25.14",
-      "@codemirror/lang-html": "6.4.12"
+      "@codemirror/lang-html": "6.4.12",
+      "simple-icons": "16.39.0",
+      "@resvg/resvg-js": "2.6.2"
     }
   },
   "scripts": {

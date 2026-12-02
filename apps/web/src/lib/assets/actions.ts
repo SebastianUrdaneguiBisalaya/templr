@@ -14,7 +14,8 @@
  */
 
 import type { ActionResult } from '@templr/api';
-import type { Asset, AssetPage, AssetUpload, CreateUploadInput } from '@templr/assets';
+import { type Asset, type AssetPage, type AssetUpload, type CreateUploadInput, socialIconsPublicUrl } from '@templr/assets';
+import { getSession } from '../session';
 import { assetsForRequest } from './server';
 
 /** Starts an image upload. Editors and above. */
@@ -35,4 +36,10 @@ export async function listAssetsAction(workspaceId: string, cursor?: string): Pr
 /** Deletes an image. Editors and above. */
 export async function deleteAssetAction(workspaceId: string, assetId: string): Promise<ActionResult<{ readonly id: string }>> {
 	return await assetsForRequest.delete(workspaceId, assetId);
+}
+
+/** Whether emails load the social icons from the bucket (public) rather than from this instance. Signed-in users. */
+export async function socialIconsInBucketAction(): Promise<boolean> {
+	const session = await getSession();
+	return session.ok && socialIconsPublicUrl() !== null;
 }

@@ -4,10 +4,11 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "scripts": {
-    "build": "next build",
-    "dev": "next dev",
+    "build": "bun run social-icons && next build",
+    "dev": "bun run social-icons && next dev",
     "format": "biome format --write",
     "lint": "biome check",
+    "social-icons": "bun scripts/social-icons.tsx",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit --incremental false"
   },
@@ -52,11 +53,13 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "catalog:",
     "@tailwindcss/turbopack": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
+    "simple-icons": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:"
   },

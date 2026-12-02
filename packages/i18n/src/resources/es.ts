@@ -197,6 +197,7 @@ export const es: Translation = {
 				component: { title: 'Componente', description: 'Reutiliza un componente de este workspace' },
 				html: { title: 'HTML', description: 'Pega tu propio HTML y CSS' },
 				spacer: { title: 'Espaciador', description: 'Espacio vertical vacío' },
+				social: { title: 'Redes sociales', description: 'Iconos que enlazan a tus perfiles sociales' },
 			},
 			blockCategories: { text: 'Texto', layout: 'Diseño' },
 			component: {
@@ -218,6 +219,28 @@ export const es: Translation = {
 			spacer: {
 				height: 'Altura (px)',
 				heightHint: 'De {{min}} a {{max}} px.',
+			},
+			social: {
+				label: 'Redes sociales',
+				empty: 'Aún no hay redes. Agrégalas en la pestaña Propiedades.',
+				networks: 'Redes',
+				network: 'Red',
+				url: 'Enlace de {{name}}',
+				urlInvalid: 'Ingresa un enlace que empiece con https:// o http://.',
+				add: 'Agregar red',
+				moveUp: 'Subir {{name}}',
+				moveDown: 'Bajar {{name}}',
+				remove: 'Quitar {{name}}',
+				icons: 'Iconos',
+				colorIcons: 'Logos a color',
+				monoColor: 'Color de los iconos',
+				mono: { black: 'Negro', gray: 'Gris', white: 'Blanco' },
+				size: 'Tamaño (px)',
+				sizeHint: 'De {{min}} a {{max}} px.',
+				alignment: 'Alineación',
+				align: { left: 'Izquierda', center: 'Centro', right: 'Derecha' },
+				publicUrlWarning:
+					'Los correos cargan estos iconos desde esta instancia, porque no tiene almacenamiento de imágenes. Si la instancia no es accesible desde internet, configura el almacenamiento de imágenes (S3) para que se vean en todos los buzones.',
 			},
 			componentPicker: {
 				title: 'Insertar un componente',
