@@ -2,6 +2,7 @@
 node_modules/
 
 # build output
+apps/web/public/social/
 .next/
 out/
 build/
