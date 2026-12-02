@@ -188,6 +188,11 @@ export const es: Translation = {
 				pick: 'Insertar esta imagen',
 				loadMore: 'Cargar más',
 			},
+			sidebar: {
+				label: 'Bloques y propiedades',
+				blocks: 'Bloques',
+				properties: 'Propiedades',
+			},
 			status: {
 				saved: 'Guardado',
 				saving: 'Guardando…',

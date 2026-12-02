@@ -186,6 +186,11 @@ export const en = {
 				pick: 'Insert this image',
 				loadMore: 'Load more',
 			},
+			sidebar: {
+				label: 'Blocks and properties',
+				blocks: 'Blocks',
+				properties: 'Properties',
+			},
 			status: {
 				saved: 'Saved',
 				saving: 'Saving…',
