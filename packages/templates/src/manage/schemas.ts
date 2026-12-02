@@ -9,6 +9,7 @@ import { pageQuerySchema } from '@templr/database/pagination';
 import type { templates } from '@templr/database/schema';
 import { z } from 'zod';
 import { failure, fromZodError, success, TemplatesError } from '../errors';
+import { parseDarkColors } from '../render/dark-mode';
 import { countInvalidSpacers, countOversizedHtmlBlocks, MAX_HTML_BLOCK_BYTES, MAX_SPACER_HEIGHT, MIN_SPACER_HEIGHT, type TemplateDocument, templateDocumentSchema } from '../render/document';
 import { countInvalidSocialBlocks } from '../render/social';
 import { listInvalidVariableKeys } from '../render/variables';
@@ -41,6 +42,9 @@ export const savedTemplateDocumentSchema = templateDocumentSchema.superRefine((d
 	const invalidSocialBlocks = countInvalidSocialBlocks(document);
 	if (invalidSocialBlocks > 0) {
 		context.addIssue({ code: 'custom', message: `${invalidSocialBlocks} social block(s) with invalid networks, links (http or https URLs), icon size or style.`, path: ['content'] });
+	}
+	if (!parseDarkColors(document).success) {
+		context.addIssue({ code: 'custom', message: 'Invalid dark mode colors: use hex colors, #rrggbb, for background, text, link, buttonBackground and buttonText.', path: ['content'] });
 	}
 	const invalidSpacers = countInvalidSpacers(document);
 	if (invalidSpacers > 0) {

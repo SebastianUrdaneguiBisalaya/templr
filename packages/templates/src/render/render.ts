@@ -12,6 +12,7 @@ import { Editor, getSchema } from '@tiptap/core';
 import { z } from 'zod';
 import { failure, fromZodError, success, TemplatesError } from '../errors';
 import type { TemplatesResult } from '../types';
+import { addDarkMode, parseDarkColors } from './dark-mode';
 import { type TemplateDocument, templateDocumentSchema } from './document';
 import { createTemplateExtensions } from './extensions';
 import { fillHtmlBlocks, sanitizeHtmlBlocks } from './html';
@@ -37,7 +38,8 @@ export interface RenderedTemplate {
 
 /**
  * Renders a template document to email HTML and plain text. The variables of
- * HTML blocks are filled in and the blocks sanitized first.
+ * HTML blocks are filled in and the blocks sanitized first; the dark mode
+ * colors, when set, add their rules to the HTML.
  *
  * @example
  * ```ts
@@ -58,6 +60,9 @@ export async function renderTemplate(input: RenderTemplateInput): Promise<Templa
 	const values = parseTemplateValues(input.values);
 	if (!values.ok) return values;
 
+	const darkColors = parseDarkColors(parsed.data);
+	if (!darkColors.success) return failure(fromZodError('invalid_document', 'The dark mode colors of the template are invalid.', darkColors.error));
+
 	const extensions = createTemplateExtensions(values.data, { publicUrl: resolvePublicUrl(input.publicUrl) });
 	const checked = checkDocument(parsed.data, extensions);
 	if (!checked.ok) return checked;
@@ -68,7 +73,7 @@ export async function renderTemplate(input: RenderTemplateInput): Promise<Templa
 	try {
 		editor = new Editor({ content: document, element: null, extensions });
 		const rendered = await composeReactEmail({ editor, pretty: false });
-		return success({ html: rendered.unformattedHtml, text: rendered.text });
+		return success({ html: addDarkMode(rendered.unformattedHtml, darkColors.data), text: rendered.text });
 	} catch (error) {
 		if (error instanceof z.ZodError) {
 			return failure(fromZodError('invalid_document', 'The template document has invalid attributes.', error));

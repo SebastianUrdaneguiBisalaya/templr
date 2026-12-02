@@ -18,6 +18,18 @@ export {
 } from './manage/schemas';
 export { htmlForColorMode, INVERTED_FRAME_FILTER, PREVIEW_COLOR_MODES, type PreviewColorMode } from './render/color-modes';
 export {
+	DARK_COLOR_NAMES,
+	DARK_COLORS_KEY,
+	type DarkColorName,
+	type DarkColors,
+	DEFAULT_DARK_COLORS,
+	darkColorSchema,
+	darkColorsSchema,
+	GLOBAL_CONTENT_NODE_TYPE,
+	globalContentDataSchema,
+	parseDarkColors,
+} from './render/dark-mode';
+export {
 	BLANK_TEMPLATE_DOCUMENT,
 	COMPONENT_NODE_TYPE,
 	countInvalidSpacers,

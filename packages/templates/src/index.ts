@@ -49,6 +49,20 @@ export {
 } from './manage/schemas';
 export { inlineComponents, listComponentIds } from './render/components';
 export {
+	addDarkMode,
+	DARK_COLOR_NAMES,
+	DARK_COLORS_KEY,
+	type DarkColorName,
+	type DarkColors,
+	DEFAULT_DARK_COLORS,
+	darkColorSchema,
+	darkColorsSchema,
+	darkModeCss,
+	GLOBAL_CONTENT_NODE_TYPE,
+	globalContentDataSchema,
+	parseDarkColors,
+} from './render/dark-mode';
+export {
 	BLANK_TEMPLATE_DOCUMENT,
 	COMPONENT_NODE_TYPE,
 	countInvalidSpacers,
