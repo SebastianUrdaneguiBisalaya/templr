@@ -1,13 +1,15 @@
 /**
  * Create, read, list, update and delete components over their dependencies
- * (the workspace access check and the stored rows), so the rules run without
- * a database in tests. Every operation checks the caller's access first, then
- * passes the authorized workspace to every query; components of other
- * workspaces are reported as `not_found`.
+ * (the workspace access check, the stored rows and the audit log), so the
+ * rules run without a database in tests. Every operation checks the caller's
+ * access first, then passes the authorized workspace to every query;
+ * components of other workspaces are reported as `not_found`. Every change is
+ * recorded in the audit log.
  *
  * @module
  */
 
+import { type AuditEventInput, userActor } from '@templr/audit/events';
 import type { WorkspacePermission } from '@templr/auth/permissions';
 import type { Page, PageQuery } from '@templr/database/pagination';
 import type { TemplateDocument } from '@templr/templates/schemas';
@@ -33,8 +35,8 @@ export interface ComponentRepository {
 	readonly insert: (values: { readonly document: TemplateDocument; readonly name: string; readonly workspaceId: string }) => Promise<ComponentRow>;
 	/** A page of the workspace's components without documents, most recently updated first. */
 	readonly list: (workspaceId: string, query: PageQuery) => Promise<Page<ComponentSummary>>;
-	/** Deletes the component with this id in the workspace and returns its id, or `undefined`. */
-	readonly remove: (workspaceId: string, id: string) => Promise<{ readonly id: string } | undefined>;
+	/** Deletes the component with this id in the workspace and returns its id and name, or `undefined`. */
+	readonly remove: (workspaceId: string, id: string) => Promise<{ readonly id: string; readonly name: string } | undefined>;
 	/** Changes the component with this id in the workspace and returns its row, or `undefined`. */
 	readonly update: (workspaceId: string, id: string, changes: { readonly document?: TemplateDocument; readonly name?: string }) => Promise<ComponentRow | undefined>;
 }
@@ -47,6 +49,8 @@ export interface ComponentServiceDeps {
 	 * `forbidden` when the role lacks the permission.
 	 */
 	readonly authorize: (userId: string, workspaceId: string, permission: WorkspacePermission) => Promise<ComponentsResult<string>>;
+	/** Records audit events (`recordAuditEvent`); never fails. */
+	readonly record: (event: AuditEventInput) => Promise<void>;
 	/** The stored components. */
 	readonly repository: ComponentRepository;
 }
@@ -61,7 +65,7 @@ const notFound = () => failure(new ComponentsError('not_found', 'Component not f
 /**
  * Creates the components service.
  *
- * @param deps - The access check and the stored components.
+ * @param deps - The access check, the stored components and the audit log.
  */
 export function componentService(deps: ComponentServiceDeps) {
 	const { repository } = deps;
@@ -72,7 +76,8 @@ export function componentService(deps: ComponentServiceDeps) {
 
 	return {
 		/**
-		 * Creates a component. Requires `template:create` (`viewer` gets `forbidden`).
+		 * Creates a component. Requires `template:create` (`viewer` gets `forbidden`). Recorded
+		 * as `component.created`.
 		 *
 		 * @param userId - The session user's id; never from the client.
 		 * @param workspaceId - The workspace from the request.
@@ -87,7 +92,9 @@ export function componentService(deps: ComponentServiceDeps) {
 			if (!parsed.ok) return parsed;
 
 			const row = await attempt('Could not create the component.', () => repository.insert({ ...parsed.data, workspaceId: workspace.data }));
-			return row.ok ? toComponent(row.data) : row;
+			if (!row.ok) return row;
+			await deps.record({ action: 'component.created', actor: userActor(userId), metadata: { name: row.data.name }, resourceId: row.data.id, workspaceId: workspace.data });
+			return toComponent(row.data);
 		},
 
 		/**
@@ -125,7 +132,7 @@ export function componentService(deps: ComponentServiceDeps) {
 
 		/**
 		 * Updates the name, the document or both. Requires `template:update`
-		 * (`viewer` gets `forbidden`).
+		 * (`viewer` gets `forbidden`). Recorded as `component.updated`.
 		 *
 		 * @param userId - The session user's id; never from the client.
 		 * @param workspaceId - The workspace from the request.
@@ -144,11 +151,21 @@ export function componentService(deps: ComponentServiceDeps) {
 			if (!parsed.ok) return parsed;
 
 			const row = await attempt('Could not update the component.', () => repository.update(workspace.data, id.data, parsed.data));
-			return row.ok ? fromRow(row.data) : row;
+			if (!row.ok) return row;
+			if (row.data === undefined) return notFound();
+			await deps.record({
+				action: 'component.updated',
+				actor: userActor(userId),
+				metadata: { documentChanged: parsed.data.document !== undefined, name: row.data.name },
+				resourceId: row.data.id,
+				workspaceId: workspace.data,
+			});
+			return toComponent(row.data);
 		},
 
 		/**
-		 * Deletes a component. Requires `template:delete` (`viewer` gets `forbidden`).
+		 * Deletes a component. Requires `template:delete` (`viewer` gets `forbidden`). Recorded
+		 * as `component.deleted`.
 		 *
 		 * @param userId - The session user's id; never from the client.
 		 * @param workspaceId - The workspace from the request.
@@ -164,7 +181,9 @@ export function componentService(deps: ComponentServiceDeps) {
 
 			const deleted = await attempt('Could not delete the component.', () => repository.remove(workspace.data, id.data));
 			if (!deleted.ok) return deleted;
-			return deleted.data === undefined ? notFound() : success(deleted.data);
+			if (deleted.data === undefined) return notFound();
+			await deps.record({ action: 'component.deleted', actor: userActor(userId), metadata: { name: deleted.data.name }, resourceId: deleted.data.id, workspaceId: workspace.data });
+			return success({ id: deleted.data.id });
 		},
 	};
 }

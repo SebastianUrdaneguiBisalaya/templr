@@ -1,10 +1,11 @@
 /**
  * The components operations for session users, wired to the workspace
- * access check of `@templr/auth` and to PostgreSQL.
+ * access check of `@templr/auth`, to PostgreSQL and to the audit log.
  *
  * @module
  */
 
+import { recordAuditEvent } from '@templr/audit';
 import { requireWorkspaceAccess } from '@templr/auth';
 import { failure, success } from '../errors';
 import { fromAuthError } from './permissions';
@@ -16,6 +17,7 @@ const service = componentService({
 		const access = await requireWorkspaceAccess(userId, workspaceId, permission);
 		return access.ok ? success(access.data.workspaceId) : failure(fromAuthError(access.error));
 	},
+	record: recordAuditEvent,
 	repository: databaseComponentRepository,
 });
 

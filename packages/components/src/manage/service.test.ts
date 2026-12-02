@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
+import { type AuditEventInput, userActor } from '@templr/audit/events';
 import { can, type WorkspaceRole } from '@templr/auth/permissions';
 import { toPage } from '@templr/database/pagination';
 import { ComponentsError, failure, success } from '../errors';
@@ -42,7 +43,7 @@ function memoryRepository() {
 		remove: (workspaceId, id) => {
 			const row = owned(workspaceId, id);
 			if (row) rows.delete(id);
-			return Promise.resolve(row && { id: row.id });
+			return Promise.resolve(row && { id: row.id, name: row.name });
 		},
 		update: (workspaceId, id, changes) => {
 			const row = owned(workspaceId, id);
@@ -57,9 +58,15 @@ function memoryRepository() {
 
 let store: ReturnType<typeof memoryRepository>;
 let service: ComponentService;
+const events: AuditEventInput[] = [];
+const record = (event: AuditEventInput) => {
+	events.push(event);
+	return Promise.resolve();
+};
 
 beforeEach(() => {
 	store = memoryRepository();
+	events.length = 0;
 	service = componentService({
 		// Mirrors `requireWorkspaceAccess`: non-members get not_found, roles without the permission get forbidden.
 		authorize: (_userId, workspaceId, permission) => {
@@ -67,6 +74,7 @@ beforeEach(() => {
 			if (role === undefined) return Promise.resolve(failure(new ComponentsError('not_found', 'Workspace not found.')));
 			return Promise.resolve(can([role], permission) ? success(workspaceId) : failure(new ComponentsError('forbidden', 'You cannot do this.')));
 		},
+		record,
 		repository: store.repository,
 	});
 });
@@ -110,6 +118,7 @@ describe('componentService', () => {
 			expect(!result.ok && result.error.code).toBe('forbidden');
 		}
 		expect(store.rows.get(row.id)?.name).toBe('Footer');
+		expect(events).toEqual([]);
 	});
 
 	test('returns not_found for components of other workspaces and filters every query by the authorized workspace', async () => {
@@ -125,6 +134,7 @@ describe('componentService', () => {
 		}
 		expect(store.workspaces).toEqual([EDITOR_WORKSPACE, EDITOR_WORKSPACE, EDITOR_WORKSPACE]);
 		expect(store.rows.get(other.id)?.name).toBe('Footer');
+		expect(events).toEqual([]);
 	});
 
 	test('returns not_found for a workspace the user cannot access or a malformed id, without querying', async () => {
@@ -148,11 +158,32 @@ describe('componentService', () => {
 		expect(!updated.ok && updated.error.code).toBe('invalid_document');
 		expect(store.rows.size).toBe(1);
 		expect(store.rows.get(row.id)?.document).toEqual(footer);
+		expect(events).toEqual([]);
+	});
+
+	test('records every change in the audit log with the session user', async () => {
+		const created = await service.create(USER_ID, EDITOR_WORKSPACE, { document: footer, name: 'Footer' });
+		if (!created.ok) throw created.error;
+		const id = created.data.id;
+		await service.get(USER_ID, EDITOR_WORKSPACE, id);
+		await service.list(USER_ID, EDITOR_WORKSPACE, { limit: 20 });
+		await service.update(USER_ID, EDITOR_WORKSPACE, id, { name: 'Header' });
+		await service.update(USER_ID, EDITOR_WORKSPACE, id, { document: header });
+		await service.delete(USER_ID, EDITOR_WORKSPACE, id);
+
+		const actor = userActor(USER_ID);
+		expect(events).toEqual([
+			{ action: 'component.created', actor, metadata: { name: 'Footer' }, resourceId: id, workspaceId: EDITOR_WORKSPACE },
+			{ action: 'component.updated', actor, metadata: { documentChanged: false, name: 'Header' }, resourceId: id, workspaceId: EDITOR_WORKSPACE },
+			{ action: 'component.updated', actor, metadata: { documentChanged: true, name: 'Header' }, resourceId: id, workspaceId: EDITOR_WORKSPACE },
+			{ action: 'component.deleted', actor, metadata: { name: 'Header' }, resourceId: id, workspaceId: EDITOR_WORKSPACE },
+		]);
 	});
 
 	test('returns database_error when the database fails', async () => {
 		const failing = componentService({
 			authorize: (_userId, workspaceId) => Promise.resolve(success(workspaceId)),
+			record,
 			repository: { ...store.repository, list: () => Promise.reject(new Error('connection refused')) },
 		});
 		const listed = await failing.list(USER_ID, EDITOR_WORKSPACE, { limit: 20 });

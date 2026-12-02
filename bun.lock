@@ -127,6 +127,7 @@
     "packages/components": {
       "name": "@templr/components",
       "dependencies": {
+        "@templr/audit": "workspace:*",
         "@templr/auth": "workspace:*",
         "@templr/database": "workspace:*",
         "@templr/templates": "workspace:*",

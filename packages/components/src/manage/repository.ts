@@ -49,7 +49,7 @@ export const databaseComponentRepository: ComponentRepository = {
 	},
 
 	async remove(workspaceId, id) {
-		const [row] = await db.delete(components).where(byId(workspaceId, id)).returning({ id: components.id });
+		const [row] = await db.delete(components).where(byId(workspaceId, id)).returning({ id: components.id, name: components.name });
 		return row;
 	},
 
