@@ -3,9 +3,10 @@
 import '@react-email/editor/styles/inspector.css';
 import { EditorFocusScope, Inspector, type SlashCommandItem } from '@react-email/editor/ui';
 import { useTranslation } from '@templr/i18n/react';
-import { DEFAULT_SPACER_HEIGHT, SPACER_NODE_TYPE } from '@templr/templates/schemas';
+import { DEFAULT_SPACER_HEIGHT, SOCIAL_NODE_TYPE, SPACER_NODE_TYPE, socialAttributesSchema } from '@templr/templates/schemas';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@templr/ui/components/tabs';
 import { useCurrentEditor } from '@tiptap/react';
+import { SocialProperties } from './social-properties';
 import { SpacerProperties } from './spacer-properties';
 import { VariablesPanel } from './variables-panel';
 
@@ -19,7 +20,8 @@ interface EditorSidebarProps {
 /**
  * The editor's right panel. "Blocks" inserts a block at the cursor (the same
  * blocks as the `/` menu); "Properties" edits the selected block with the
- * `@react-email/editor` inspector (a spacer, its height), or the email's
+ * `@react-email/editor` inspector (a spacer, its height; a social block, its
+ * networks and icons), or the email's
  * styles when nothing is selected; "Variables" lists the variables of the
  * email ({@link VariablesPanel}). Roles that cannot edit see only the
  * variables. The panel is a focus scope of the editor, so using it keeps the
@@ -86,6 +88,20 @@ export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 							<Inspector.Document />
 							<Inspector.Node>
 								{context => {
+									if (context.nodeType === SOCIAL_NODE_TYPE) {
+										const attributes = socialAttributesSchema.safeParse({
+											alignment: context.getAttr('alignment'),
+											links: context.getAttr('links'),
+											size: context.getAttr('size'),
+											style: context.getAttr('style'),
+										});
+										return (
+											<SocialProperties
+												attributes={attributes.success ? attributes.data : socialAttributesSchema.parse({})}
+												onChange={(name, value) => context.setAttr(name, value)}
+											/>
+										);
+									}
 									if (context.nodeType !== SPACER_NODE_TYPE) return <Inspector.Node />;
 									const height = context.getAttr('height');
 									const value = typeof height === 'number' ? height : DEFAULT_SPACER_HEIGHT;
