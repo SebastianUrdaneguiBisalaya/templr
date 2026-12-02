@@ -1,6 +1,8 @@
 import { describe, expect, mock, test } from 'bun:test';
+import type { AuditActor } from '@templr/audit/events';
 import { AuthError } from '@templr/auth/errors';
 import type { WorkspacePermission } from '@templr/auth/permissions';
+import type { TemplateVariableChange } from '@templr/templates/schemas';
 
 const WORKSPACE_ID = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
 const OTHER_WORKSPACE_ID = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
@@ -44,9 +46,13 @@ const published = {
 const KEYS: Readonly<Record<string, { readonly actions: readonly string[]; readonly workspaceId: string }>> = {
 	'other-workspace-key': { actions: ['read'], workspaceId: OTHER_WORKSPACE_ID },
 	'read-key': { actions: ['read'], workspaceId: WORKSPACE_ID },
+	'write-key': { actions: ['read', 'update'], workspaceId: WORKSPACE_ID },
+	'other-workspace-write-key': { actions: ['read', 'update'], workspaceId: OTHER_WORKSPACE_ID },
 };
 
 const requested: WorkspacePermission[] = [];
+/** The calls to `updateTemplateVariable`: the workspace and the actor it was given. */
+const updates: { readonly actor: AuditActor; readonly workspaceId: string }[] = [];
 
 // The real `requireApiKey` verifies keys through Better Auth and its database; tests replace it.
 function verifyKey(headers: Headers, permission: WorkspacePermission) {
@@ -57,7 +63,7 @@ function verifyKey(headers: Headers, permission: WorkspacePermission) {
 	if (known === undefined) return { error: new AuthError('unauthorized', 'Invalid or expired API key.'), ok: false };
 	const granted = (permission.template ?? []).every(action => known.actions.includes(action));
 	if (!granted) return { error: new AuthError('forbidden', 'This API key does not allow this action.'), ok: false };
-	return { data: { keyId: 'key', scope: 'read', workspaceId: known.workspaceId }, ok: true };
+	return { data: { keyId: key, scope: 'read', workspaceId: known.workspaceId }, ok: true };
 }
 mock.module('@templr/auth', () => ({
 	requireApiKey: (headers: Headers, permission: WorkspacePermission) => Promise.resolve(verifyKey(headers, permission)),
@@ -94,9 +100,17 @@ mock.module('@templr/templates', () => ({
 		const found = findPublished(workspaceId, templateId);
 		return found === undefined ? notFound() : await actual.renderTemplate({ document: found.document, values });
 	},
+	updateTemplateVariable: (workspaceId: string, templateId: string, key: string, change: TemplateVariableChange, actor: AuditActor) => {
+		updates.push({ actor, workspaceId });
+		const found = findDraft(workspaceId, templateId);
+		if (found === undefined) return Promise.resolve(notFound());
+		const changed = actual.changeTemplateVariable(found.document, key, change);
+		return Promise.resolve(changed.ok ? { data: changed.data.variable, ok: true } : changed);
+	},
 }));
 
 const { V1_ROUTES } = await import('./routes');
+const variable = V1_ROUTES['/api/v1/templates/[id]/variables/[key]'];
 const list = V1_ROUTES['/api/v1/templates'];
 const get = V1_ROUTES['/api/v1/templates/[id]'];
 const render = V1_ROUTES['/api/v1/templates/[id]/render'];
@@ -114,6 +128,9 @@ const renderTemplate = (key?: string, body?: string, id = TEMPLATE_ID, search = 
 	render.POST(new Request(`http://localhost/api/v1/templates/${id}/render${search}`, { body, headers: headers(key), method: 'POST' }), renderContext(id));
 const listVariables = (key?: string, id = TEMPLATE_ID, search = '') =>
 	variables.GET(new Request(`http://localhost/api/v1/templates/${id}/variables${search}`, { headers: headers(key) }), templateContext(id));
+const variableContext = (id: string, key: string) => ({ params: Promise.resolve({ id, key }) });
+const updateVariable = (key?: string, body?: string, id = TEMPLATE_ID, variableKey = 'name') =>
+	variable.PATCH(new Request(`http://localhost/api/v1/templates/${id}/variables/${variableKey}`, { body, headers: headers(key), method: 'PATCH' }), variableContext(id, variableKey));
 
 describe('authentication', () => {
 	test('every endpoint rejects requests without an api key with 401', async () => {
@@ -269,5 +286,76 @@ describe('GET /api/v1/templates/:id/variables', () => {
 
 	test('rejects an invalid draft flag with 400', async () => {
 		expect((await listVariables('read-key', TEMPLATE_ID, '?draft=maybe')).status).toBe(400);
+	});
+});
+
+describe('PATCH /api/v1/templates/:id/variables/:key', () => {
+	test('rejects requests without an api key with 401', async () => {
+		expect((await updateVariable(undefined, '{"key":"first_name"}')).status).toBe(401);
+	});
+
+	test('requires template:update, so read keys get 403', async () => {
+		requested.length = 0;
+		const response = await updateVariable('read-key', '{"key":"first_name"}');
+		expect(requested).toEqual([{ template: ['update'] }]);
+		expect(response.status).toBe(403);
+		expect((await response.json()).error.code).toBe('forbidden');
+	});
+
+	test('renames the variable of the draft and returns it', async () => {
+		const response = await updateVariable('write-key', '{"key":"first_name"}');
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ fallback: 'there', key: 'first_name' });
+	});
+
+	test('changes the fallback, or removes it with null', async () => {
+		expect(await (await updateVariable('write-key', '{"fallback":"pal"}')).json()).toEqual({ fallback: 'pal', key: 'name' });
+		expect(await (await updateVariable('write-key', '{"fallback":null}')).json()).toEqual({ fallback: null, key: 'name' });
+	});
+
+	test("updates the key's workspace as the api key, for the audit log", async () => {
+		updates.length = 0;
+		await updateVariable('write-key', '{"key":"first_name"}');
+		expect(updates).toEqual([{ actor: { id: 'write-key', type: 'api_key' }, workspaceId: WORKSPACE_ID }]);
+	});
+
+	test('returns 404 for a missing variable, a template of another workspace or a malformed id', async () => {
+		for (const response of [
+			await updateVariable('write-key', '{"key":"first_name"}', TEMPLATE_ID, 'missing'),
+			await updateVariable('other-workspace-write-key', '{"key":"first_name"}'),
+			await updateVariable('write-key', '{"key":"first_name"}', 'not-a-uuid'),
+		]) {
+			expect(response.status).toBe(404);
+			expect((await response.json()).error.code).toBe('not_found');
+		}
+	});
+
+	test('rejects a key that breaks the key rule, an empty body, unknown fields and invalid json with 400', async () => {
+		for (const body of ['{"key":"1name"}', '{"key":"first name"}', '{}', '{"label":"x"}', 'not json', undefined]) {
+			const response = await updateVariable('write-key', body);
+			expect(response.status).toBe(400);
+			expect((await response.json()).error.code).toBe('invalid_input');
+		}
+	});
+
+	test('returns 409 conflict when another variable already has the new key', async () => {
+		// The unpublished draft gets a second variable, `plan`, for this test only.
+		const target = drafts[1];
+		if (target === undefined) throw new Error('Missing draft.');
+		const original = target.document;
+		const withPlan = greeting('Hi', 'there');
+		withPlan.content[0]?.content.push({ attrs: { fallback: 'there', key: 'plan' }, type: 'variable' });
+		target.document = withPlan;
+		const response = await updateVariable('write-key', '{"key":"plan"}', UNPUBLISHED_ID).finally(() => {
+			target.document = original;
+		});
+
+		expect(response.status).toBe(409);
+		expect((await response.json()).error.code).toBe('conflict');
+	});
+
+	test('rejects a body over 1 MiB with 413 payload_too_large', async () => {
+		const response = await updateVariable('write-key', JSON.stringify({ fallback: 'x'.repeat(1024 * 1024) }));
+		expect(response.status).toBe(413);
 	});
 });

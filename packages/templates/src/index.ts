@@ -62,6 +62,9 @@ export {
 	templateVariableKeySchema,
 } from './render/variables';
 export type { TemplatesFailure, TemplatesResult, TemplatesSuccess } from './types';
+export { type ChangedTemplateVariable, changeTemplateVariable } from './variables/change';
+export { type TemplateVariableChange, templateVariableChangeSchema } from './variables/schemas';
+export { updateTemplateVariable } from './variables/update';
 export {
 	nextVersionNumber,
 	type TemplateVersion,
