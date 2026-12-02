@@ -13,14 +13,16 @@ import {
 	socialAttributesSchema,
 	socialLinkSchema,
 } from '@templr/templates/schemas';
+import { Alert, AlertDescription } from '@templr/ui/components/alert';
 import { Button } from '@templr/ui/components/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@templr/ui/components/field';
 import { Input } from '@templr/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@templr/ui/components/select';
 import { Switch } from '@templr/ui/components/switch';
 import { ToggleGroup, ToggleGroupItem } from '@templr/ui/components/toggle-group';
-import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react';
-import { useId, useState } from 'react';
+import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { socialIconsInBucketAction } from '@/lib/assets/actions';
 
 /** The monochrome sets, in the order they are offered. */
 const MONO_STYLES = ['black', 'gray', 'white'] as const;
@@ -141,12 +143,25 @@ function LinkRow({ index, link, links, onLinksChange }: LinkRowProps) {
 /**
  * The Properties tab of a selected social block: its networks and links
  * (added, removed and reordered), the icon style (color logos, or monochrome
- * icons in black, gray or white), the icon size and the alignment.
+ * icons in black, gray or white), the icon size and the alignment. When the
+ * instance has no bucket, it warns that emails load the icons from the
+ * instance, which must then be reachable from the internet.
  */
 export function SocialProperties({ attributes, onChange }: SocialPropertiesProps) {
 	const { t } = useTranslation();
 	const sizeId = useId();
 	const { alignment, links, size, style } = attributes;
+	const [inBucket, setInBucket] = useState(true);
+
+	useEffect(() => {
+		let active = true;
+		void socialIconsInBucketAction().then(result => {
+			if (active) setInBucket(result);
+		});
+		return () => {
+			active = false;
+		};
+	}, []);
 	const used = new Set(links.map(link => link.network));
 	const nextNetwork: SocialNetwork = SOCIAL_NETWORK_IDS.find(network => !used.has(network)) ?? SOCIAL_NETWORK_IDS[0];
 
@@ -158,6 +173,12 @@ export function SocialProperties({ attributes, onChange }: SocialPropertiesProps
 
 	return (
 		<div className='flex flex-col gap-5'>
+			{!inBucket && (
+				<Alert>
+					<TriangleAlertIcon />
+					<AlertDescription>{t('templates.editor.social.publicUrlWarning')}</AlertDescription>
+				</Alert>
+			)}
 			<section className='flex flex-col gap-2'>
 				<h3 className='text-xs font-medium text-muted-foreground'>{t('templates.editor.social.networks')}</h3>
 				{links.length > 0 && (

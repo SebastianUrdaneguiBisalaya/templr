@@ -237,6 +237,8 @@ export const en = {
 				sizeHint: 'From {{min}} to {{max}} px.',
 				alignment: 'Alignment',
 				align: { left: 'Left', center: 'Center', right: 'Right' },
+				publicUrlWarning:
+					'Emails load these icons from this instance, since it has no image storage. If the instance is not reachable from the internet, set up image storage (S3) so they show in every inbox.',
 			},
 			componentPicker: {
 				title: 'Insert a component',

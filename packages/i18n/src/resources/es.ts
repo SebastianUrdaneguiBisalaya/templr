@@ -239,6 +239,8 @@ export const es: Translation = {
 				sizeHint: 'De {{min}} a {{max}} px.',
 				alignment: 'Alineación',
 				align: { left: 'Izquierda', center: 'Centro', right: 'Derecha' },
+				publicUrlWarning:
+					'Los correos cargan estos iconos desde esta instancia, porque no tiene almacenamiento de imágenes. Si la instancia no es accesible desde internet, configura el almacenamiento de imágenes (S3) para que se vean en todos los buzones.',
 			},
 			componentPicker: {
 				title: 'Insertar un componente',
