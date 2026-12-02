@@ -1,9 +1,9 @@
-import { Badge } from '@templr/ui/components/badge';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@templr/ui/components/empty';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@templr/ui/components/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@templr/ui/components/table';
 import { FileTextIcon, SearchXIcon } from 'lucide-react';
 import Link from 'next/link';
+import { ToneBadge } from '@/features/dashboard/components/tone-badge';
 import { PermissionGate } from '@/features/permissions/permission-gate';
 import { getLocale, getT } from '@/lib/i18n';
 import { templatesForRequest } from '@/lib/templates/server';
@@ -79,9 +79,9 @@ export async function TemplatesContent({ searchParams }: TemplatesContentProps) 
 									</TableCell>
 									<TableCell>
 										{template.latestVersion === null ? (
-											<Badge variant='outline'>{t('templates.status.draft')}</Badge>
+											<ToneBadge tone='amber'>{t('templates.status.draft')}</ToneBadge>
 										) : (
-											<Badge variant='secondary'>{t('templates.status.published', { version: template.latestVersion })}</Badge>
+											<ToneBadge tone='green'>{t('templates.status.published', { version: template.latestVersion })}</ToneBadge>
 										)}
 									</TableCell>
 									<TableCell className='text-muted-foreground'>{dates.format(template.updatedAt)}</TableCell>

@@ -1,8 +1,8 @@
 import { can } from '@templr/auth/permissions';
-import { Badge } from '@templr/ui/components/badge';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@templr/ui/components/empty';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@templr/ui/components/table';
 import { KeyRoundIcon, LockIcon } from 'lucide-react';
+import { ToneBadge } from '@/features/dashboard/components/tone-badge';
 import { PermissionGate } from '@/features/permissions/permission-gate';
 import { apiKeysForRequest } from '@/lib/api-keys/server';
 import { getLocale, getT } from '@/lib/i18n';
@@ -91,14 +91,20 @@ export async function ApiKeysContent() {
 										<p className='font-medium'>{name}</p>
 										{key.start && <p className='font-mono text-xs text-muted-foreground'>{key.start}…</p>}
 									</TableCell>
-									<TableCell>{key.scope ? <Badge variant='outline'>{t(`apiKeys.scope.${key.scope}`)}</Badge> : <span className='text-muted-foreground'>—</span>}</TableCell>
+									<TableCell>
+										{key.scope ? (
+											<ToneBadge tone={key.scope === 'write' ? 'violet' : 'blue'}>{t(`apiKeys.scope.${key.scope}`)}</ToneBadge>
+										) : (
+											<span className='text-muted-foreground'>—</span>
+										)}
+									</TableCell>
 									<TableCell>
 										{expired ? (
-											<Badge variant='destructive'>{t('apiKeys.status.expired')}</Badge>
+											<ToneBadge tone='red'>{t('apiKeys.status.expired')}</ToneBadge>
 										) : expiresSoon(key.expiresAt, now) ? (
-											<Badge variant='outline'>{t('apiKeys.status.expiringSoon')}</Badge>
+											<ToneBadge tone='amber'>{t('apiKeys.status.expiringSoon')}</ToneBadge>
 										) : (
-											<Badge variant='secondary'>{t('apiKeys.status.active')}</Badge>
+											<ToneBadge tone='green'>{t('apiKeys.status.active')}</ToneBadge>
 										)}
 									</TableCell>
 									<TableCell className='text-muted-foreground'>{key.expiresAt === null ? t('apiKeys.never') : dates.format(key.expiresAt)}</TableCell>
