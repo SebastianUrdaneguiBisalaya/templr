@@ -194,6 +194,7 @@ export const en = {
 				gallery: { title: 'Image from assets', description: 'Pick an image of this workspace' },
 				component: { title: 'Component', description: 'Reuse a component of this workspace' },
 				html: { title: 'HTML', description: 'Paste your own HTML and CSS' },
+				spacer: { title: 'Spacer', description: 'Empty vertical space' },
 			},
 			blockCategories: { text: 'Text', layout: 'Layout' },
 			component: {
@@ -211,6 +212,10 @@ export const en = {
 				tooLarge: 'The HTML is larger than {{max}} KB.',
 				cancel: 'Cancel',
 				save: 'Apply',
+			},
+			spacer: {
+				height: 'Height (px)',
+				heightHint: 'From {{min}} to {{max}} px.',
 			},
 			componentPicker: {
 				title: 'Insert a component',

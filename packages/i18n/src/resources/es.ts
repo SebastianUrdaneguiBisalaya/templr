@@ -196,6 +196,7 @@ export const es: Translation = {
 				gallery: { title: 'Imagen de assets', description: 'Elige una imagen de este workspace' },
 				component: { title: 'Componente', description: 'Reutiliza un componente de este workspace' },
 				html: { title: 'HTML', description: 'Pega tu propio HTML y CSS' },
+				spacer: { title: 'Espaciador', description: 'Espacio vertical vacío' },
 			},
 			blockCategories: { text: 'Texto', layout: 'Diseño' },
 			component: {
@@ -213,6 +214,10 @@ export const es: Translation = {
 				tooLarge: 'El HTML pesa más de {{max}} KB.',
 				cancel: 'Cancelar',
 				save: 'Aplicar',
+			},
+			spacer: {
+				height: 'Altura (px)',
+				heightHint: 'De {{min}} a {{max}} px.',
 			},
 			componentPicker: {
 				title: 'Insertar un componente',

@@ -21,3 +21,22 @@
 .email-canvas .tiptap[contenteditable="true"] :is(.node-section, .node-columns, .node-column):is(.ProseMirror-selectednode, :has(.ProseMirror-selectednode)) {
 	outline-color: rgb(14 116 144 / 0.45);
 }
+
+/*
+ * Spacers are empty, so while editing they show a faint fill and the same
+ * outlines as the layout blocks, to be found and selected.
+ */
+.email-canvas .tiptap[contenteditable="true"] [data-spacer] {
+	background-color: rgb(0 0 0 / 0.03);
+	outline: 1px dashed transparent;
+	outline-offset: -1px;
+	transition: outline-color 150ms ease;
+}
+
+.email-canvas .tiptap[contenteditable="true"] [data-spacer]:hover {
+	outline-color: rgb(0 0 0 / 0.14);
+}
+
+.email-canvas .tiptap[contenteditable="true"] [data-spacer].ProseMirror-selectednode {
+	outline-color: rgb(14 116 144 / 0.45);
+}

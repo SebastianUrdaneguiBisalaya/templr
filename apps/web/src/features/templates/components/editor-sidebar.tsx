@@ -3,8 +3,10 @@
 import '@react-email/editor/styles/inspector.css';
 import { EditorFocusScope, Inspector, type SlashCommandItem } from '@react-email/editor/ui';
 import { useTranslation } from '@templr/i18n/react';
+import { DEFAULT_SPACER_HEIGHT, SPACER_NODE_TYPE } from '@templr/templates/schemas';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@templr/ui/components/tabs';
 import { useCurrentEditor } from '@tiptap/react';
+import { SpacerProperties } from './spacer-properties';
 import { VariablesPanel } from './variables-panel';
 
 interface EditorSidebarProps {
@@ -17,10 +19,11 @@ interface EditorSidebarProps {
 /**
  * The editor's right panel. "Blocks" inserts a block at the cursor (the same
  * blocks as the `/` menu); "Properties" edits the selected block with the
- * `@react-email/editor` inspector, or the email's styles when nothing is
- * selected; "Variables" lists the variables of the email ({@link VariablesPanel}).
- * Roles that cannot edit see only the variables. The panel is a focus scope of
- * the editor, so using it keeps the selection.
+ * `@react-email/editor` inspector (a spacer, its height), or the email's
+ * styles when nothing is selected; "Variables" lists the variables of the
+ * email ({@link VariablesPanel}). Roles that cannot edit see only the
+ * variables. The panel is a focus scope of the editor, so using it keeps the
+ * selection.
  */
 export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 	const { t } = useTranslation();
@@ -81,7 +84,14 @@ export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 						<Inspector.Root className='flex flex-col gap-4'>
 							<Inspector.Breadcrumb />
 							<Inspector.Document />
-							<Inspector.Node />
+							<Inspector.Node>
+								{context => {
+									if (context.nodeType !== SPACER_NODE_TYPE) return <Inspector.Node />;
+									const height = context.getAttr('height');
+									const value = typeof height === 'number' ? height : DEFAULT_SPACER_HEIGHT;
+									return <SpacerProperties height={value} key={value} onHeightChange={next => context.setAttr('height', next)} />;
+								}}
+							</Inspector.Node>
 							<Inspector.Text />
 						</Inspector.Root>
 					</TabsContent>
