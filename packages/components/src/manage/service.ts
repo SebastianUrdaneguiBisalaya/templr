@@ -51,8 +51,17 @@ export interface ComponentServiceDeps {
 	readonly authorize: (userId: string, workspaceId: string, permission: WorkspacePermission) => Promise<ComponentsResult<string>>;
 	/** Records audit events (`recordAuditEvent`); never fails. */
 	readonly record: (event: AuditEventInput) => Promise<void>;
+	/** Renders a component document to email HTML (`renderTemplate` of `@templr/templates`). */
+	readonly render: (document: TemplateDocument) => Promise<ComponentsResult<{ readonly html: string }>>;
 	/** The stored components. */
 	readonly repository: ComponentRepository;
+}
+
+/** A component rendered to email HTML, e.g. to show it inside a template. */
+export interface RenderedComponent {
+	readonly html: string;
+	readonly id: string;
+	readonly name: string;
 }
 
 /** The id of a deleted component. */
@@ -65,7 +74,7 @@ const notFound = () => failure(new ComponentsError('not_found', 'Component not f
 /**
  * Creates the components service.
  *
- * @param deps - The access check, the stored components and the audit log.
+ * @param deps - The access check, the stored components, the renderer and the audit log.
  */
 export function componentService(deps: ComponentServiceDeps) {
 	const { repository } = deps;
@@ -73,6 +82,25 @@ export function componentService(deps: ComponentServiceDeps) {
 
 	/** Validates a row, or reports a missing one as `not_found`. */
 	const fromRow = (row: ComponentRow | undefined): ComponentsResult<Component> => (row === undefined ? notFound() : toComponent(row));
+
+	/**
+	 * Reads a component with its document. Requires `template:read`.
+	 *
+	 * @param userId - The session user's id; never from the client.
+	 * @param workspaceId - The workspace from the request.
+	 * @param componentId - The component from the request.
+	 * @returns The component, an access error, or `not_found` when it does not exist or belongs to another workspace.
+	 */
+	async function get(userId: string, workspaceId: string, componentId: string): Promise<ComponentsResult<Component>> {
+		const workspace = await authorize(userId, workspaceId, 'get');
+		if (!workspace.ok) return workspace;
+
+		const id = parseComponentId(componentId);
+		if (!id.ok) return id;
+
+		const row = await attempt('Could not read the component.', () => repository.find(workspace.data, id.data));
+		return row.ok ? fromRow(row.data) : row;
+	}
 
 	return {
 		/**
@@ -97,23 +125,22 @@ export function componentService(deps: ComponentServiceDeps) {
 			return toComponent(row.data);
 		},
 
+		get,
+
 		/**
-		 * Reads a component with its document. Requires `template:read`.
+		 * Renders a component to email HTML with its current content. Requires
+		 * `template:read`.
 		 *
 		 * @param userId - The session user's id; never from the client.
 		 * @param workspaceId - The workspace from the request.
 		 * @param componentId - The component from the request.
-		 * @returns The component, an access error, or `not_found` when it does not exist or belongs to another workspace.
+		 * @returns The rendered component, an access error, `not_found`, `invalid_document` or `render_failed`.
 		 */
-		async get(userId: string, workspaceId: string, componentId: string): Promise<ComponentsResult<Component>> {
-			const workspace = await authorize(userId, workspaceId, 'get');
-			if (!workspace.ok) return workspace;
-
-			const id = parseComponentId(componentId);
-			if (!id.ok) return id;
-
-			const row = await attempt('Could not read the component.', () => repository.find(workspace.data, id.data));
-			return row.ok ? fromRow(row.data) : row;
+		async preview(userId: string, workspaceId: string, componentId: string): Promise<ComponentsResult<RenderedComponent>> {
+			const component = await get(userId, workspaceId, componentId);
+			if (!component.ok) return component;
+			const rendered = await deps.render(component.data.document);
+			return rendered.ok ? success({ html: rendered.data.html, id: component.data.id, name: component.data.name }) : rendered;
 		},
 
 		/**

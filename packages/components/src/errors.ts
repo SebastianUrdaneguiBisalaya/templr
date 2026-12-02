@@ -13,9 +13,10 @@ import type { z } from 'zod';
  * - `invalid_input`: any other input is invalid, e.g. an empty name (400).
  * - `not_found`: the component or workspace does not exist, or the caller cannot access it (404).
  * - `forbidden`: the caller is a member but their role lacks the permission (403).
+ * - `render_failed`: the component could not be rendered to email HTML (500).
  * - `database_error`: the database query failed (500).
  */
-export type ComponentsErrorCode = 'invalid_document' | 'invalid_input' | 'not_found' | 'forbidden' | 'database_error';
+export type ComponentsErrorCode = 'invalid_document' | 'invalid_input' | 'not_found' | 'forbidden' | 'render_failed' | 'database_error';
 
 /** The single error type produced by the components package. */
 export class ComponentsError extends Error {

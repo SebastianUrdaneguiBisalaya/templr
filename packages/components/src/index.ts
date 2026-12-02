@@ -17,7 +17,7 @@
  */
 
 export { ComponentsError, type ComponentsErrorCode, type ComponentsFailure, type ComponentsResult } from './errors';
-export { createComponent, deleteComponent, getComponent, listComponents, updateComponent } from './manage/manage';
+export { createComponent, deleteComponent, getComponent, listComponents, previewComponent, updateComponent } from './manage/manage';
 export { COMPONENT_PERMISSIONS, type ComponentOperation, fromAuthError } from './manage/permissions';
 export {
 	type Component,
@@ -32,4 +32,4 @@ export {
 	type UpdateComponentInput,
 	updateComponentInputSchema,
 } from './manage/schemas';
-export { type ComponentRepository, type ComponentService, type ComponentServiceDeps, componentService, type DeletedComponent } from './manage/service';
+export { type ComponentRepository, type ComponentService, type ComponentServiceDeps, componentService, type DeletedComponent, type RenderedComponent } from './manage/service';

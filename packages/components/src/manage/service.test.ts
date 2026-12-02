@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { type AuditEventInput, userActor } from '@templr/audit/events';
 import { can, type WorkspaceRole } from '@templr/auth/permissions';
 import { toPage } from '@templr/database/pagination';
+import type { TemplateDocument } from '@templr/templates/schemas';
 import { ComponentsError, failure, success } from '../errors';
 import type { ComponentRow } from './schemas';
 import { type ComponentRepository, type ComponentService, componentService } from './service';
@@ -63,6 +64,8 @@ const record = (event: AuditEventInput) => {
 	events.push(event);
 	return Promise.resolve();
 };
+/** Renders the text of the first paragraph, enough to tell documents apart. */
+const render = (document: TemplateDocument) => Promise.resolve(success({ html: `<p>${JSON.stringify(document.content)}</p>` }));
 
 beforeEach(() => {
 	store = memoryRepository();
@@ -75,6 +78,7 @@ beforeEach(() => {
 			return Promise.resolve(can([role], permission) ? success(workspaceId) : failure(new ComponentsError('forbidden', 'You cannot do this.')));
 		},
 		record,
+		render,
 		repository: store.repository,
 	});
 });
@@ -184,9 +188,44 @@ describe('componentService', () => {
 		const failing = componentService({
 			authorize: (_userId, workspaceId) => Promise.resolve(success(workspaceId)),
 			record,
+			render,
 			repository: { ...store.repository, list: () => Promise.reject(new Error('connection refused')) },
 		});
 		const listed = await failing.list(USER_ID, EDITOR_WORKSPACE, { limit: 20 });
 		expect(!listed.ok && listed.error.code).toBe('database_error');
+	});
+
+	test('renders the current content of a component, also for viewers', async () => {
+		const row = seed(VIEWER_WORKSPACE);
+		const rendered = await service.preview(USER_ID, VIEWER_WORKSPACE, row.id);
+		expect(rendered).toEqual({ data: { html: `<p>${JSON.stringify(footer.content)}</p>`, id: row.id, name: 'Footer' }, ok: true });
+
+		store.rows.set(row.id, { ...row, document: header });
+		const updated = await service.preview(USER_ID, VIEWER_WORKSPACE, row.id);
+		expect(updated.ok && updated.data.html).toContain('Header');
+	});
+
+	test('reports a deleted component or one of another workspace as not_found when rendering', async () => {
+		const other = seed(VIEWER_WORKSPACE);
+		for (const [workspaceId, id] of [
+			[EDITOR_WORKSPACE, other.id],
+			[EDITOR_WORKSPACE, crypto.randomUUID()],
+			[UNKNOWN_WORKSPACE, other.id],
+		] as const) {
+			const rendered = await service.preview(USER_ID, workspaceId, id);
+			expect(!rendered.ok && rendered.error.code).toBe('not_found');
+		}
+	});
+
+	test('returns render_failed when the component cannot be rendered', async () => {
+		const failing = componentService({
+			authorize: (_userId, workspaceId) => Promise.resolve(success(workspaceId)),
+			record,
+			render: () => Promise.resolve(failure(new ComponentsError('render_failed', 'The template could not be rendered.'))),
+			repository: store.repository,
+		});
+		const row = seed(EDITOR_WORKSPACE);
+		const rendered = await failing.preview(USER_ID, EDITOR_WORKSPACE, row.id);
+		expect(!rendered.ok && rendered.error.code).toBe('render_failed');
 	});
 });

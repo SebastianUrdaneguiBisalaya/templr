@@ -12,6 +12,7 @@ import { EmailTheming } from '@react-email/editor/plugins';
 import type { Extensions } from '@tiptap/core';
 import { Img, Link } from 'react-email';
 import { z } from 'zod';
+import { COMPONENT_NODE_TYPE } from './document';
 import type { TemplateValues } from './values';
 
 const imageAttributesSchema = z.object({
@@ -104,6 +105,32 @@ export function createVariableNode(values: TemplateValues) {
 }
 
 /**
+ * A reusable component block: references a component of the workspace by
+ * `componentId` instead of holding a copy, so editing the component updates
+ * the drafts that use it. Its content is not part of the template document;
+ * here it renders nothing, as a missing component does.
+ */
+export const ComponentNode = EmailNode.create({
+	addAttributes() {
+		return {
+			componentId: { default: null },
+		};
+	},
+	atom: true,
+	draggable: true,
+	group: 'block',
+	name: COMPONENT_NODE_TYPE,
+	parseHTML() {
+		return [{ tag: 'div[data-component]' }];
+	},
+	renderHTML({ node }) {
+		const componentId = node.attrs.componentId;
+		return ['div', { 'data-component': typeof componentId === 'string' ? componentId : '' }];
+	},
+	renderToReactEmail: () => null,
+});
+
+/**
  * The email theme of every template. The editor shows it and the server render
  * applies it, so the rendered HTML looks like the editor.
  */
@@ -116,5 +143,5 @@ export const TEMPLATE_THEME = 'basic';
  * @param values - The values for the template variables, by key.
  */
 export function createTemplateExtensions(values: TemplateValues = {}): Extensions {
-	return [StarterKit, ImageNode, createVariableNode(values), EmailTheming.configure({ theme: TEMPLATE_THEME })];
+	return [StarterKit, ImageNode, ComponentNode, createVariableNode(values), EmailTheming.configure({ theme: TEMPLATE_THEME })];
 }

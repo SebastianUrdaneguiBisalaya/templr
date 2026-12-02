@@ -57,7 +57,7 @@ export {
 	templateMarkSchema,
 	templateNodeSchema,
 } from './render/document';
-export { createTemplateExtensions, createVariableNode, ImageNode } from './render/extensions';
+export { ComponentNode, createTemplateExtensions, createVariableNode, ImageNode } from './render/extensions';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
 export { renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate, renderWorkspaceTemplateVersion } from './render/stored';
 export { parseTemplateValues, type TemplateValues, templateValuesSchema } from './render/values';
