@@ -53,6 +53,34 @@ export const HTML_NODE_TYPE = 'htmlBlock';
 /** The largest HTML an HTML block may hold, in bytes (UTF-8): 50 KB. */
 export const MAX_HTML_BLOCK_BYTES = 50 * 1024;
 
+/** The node type of a spacer: empty vertical space, as tall as its `height` attribute (pixels). */
+export const SPACER_NODE_TYPE = 'spacer';
+
+/** The height of a new spacer, in pixels. */
+export const DEFAULT_SPACER_HEIGHT = 32;
+
+/** The shortest spacer, in pixels. */
+export const MIN_SPACER_HEIGHT = 1;
+
+/** The tallest spacer, in pixels. */
+export const MAX_SPACER_HEIGHT = 400;
+
+/** The height of a spacer: whole pixels from {@link MIN_SPACER_HEIGHT} to {@link MAX_SPACER_HEIGHT}. */
+export const spacerHeightSchema = z.number().int().min(MIN_SPACER_HEIGHT).max(MAX_SPACER_HEIGHT);
+
+/**
+ * How many spacers of a document have a height outside
+ * {@link spacerHeightSchema}. A spacer without a height uses
+ * {@link DEFAULT_SPACER_HEIGHT}.
+ *
+ * @param document - A template document.
+ */
+export function countInvalidSpacers(document: TemplateDocument): number {
+	const invalid = (node: TemplateNode) => node.type === SPACER_NODE_TYPE && node.attrs?.height !== undefined && !spacerHeightSchema.safeParse(node.attrs.height).success;
+	const count = (nodes: readonly TemplateNode[]): number => nodes.reduce((total, node) => total + (invalid(node) ? 1 : 0) + count(node.content ?? []), 0);
+	return count(document.content);
+}
+
 /**
  * The HTML of an HTML block, or an empty string when it has none.
  *

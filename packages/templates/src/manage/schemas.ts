@@ -9,7 +9,7 @@ import { pageQuerySchema } from '@templr/database/pagination';
 import type { templates } from '@templr/database/schema';
 import { z } from 'zod';
 import { failure, fromZodError, success, TemplatesError } from '../errors';
-import { countOversizedHtmlBlocks, MAX_HTML_BLOCK_BYTES, type TemplateDocument, templateDocumentSchema } from '../render/document';
+import { countInvalidSpacers, countOversizedHtmlBlocks, MAX_HTML_BLOCK_BYTES, MAX_SPACER_HEIGHT, MIN_SPACER_HEIGHT, type TemplateDocument, templateDocumentSchema } from '../render/document';
 import { listInvalidVariableKeys } from '../render/variables';
 import type { TemplatesResult } from '../types';
 
@@ -24,7 +24,8 @@ export const templateIdSchema = z.uuid();
 
 /**
  * A document to save: valid, every variable key follows the key rule and no
- * HTML block is larger than {@link MAX_HTML_BLOCK_BYTES}. Components validate
+ * HTML block is larger than {@link MAX_HTML_BLOCK_BYTES} and every spacer
+ * height is in range ({@link spacerHeightSchema}). Components validate
  * their documents with it too.
  */
 export const savedTemplateDocumentSchema = templateDocumentSchema.superRefine((document, context) => {
@@ -34,6 +35,10 @@ export const savedTemplateDocumentSchema = templateDocumentSchema.superRefine((d
 	const oversized = countOversizedHtmlBlocks(document);
 	if (oversized > 0) {
 		context.addIssue({ code: 'custom', message: `${oversized} HTML block(s) larger than ${MAX_HTML_BLOCK_BYTES / 1024} KB.`, path: ['content'] });
+	}
+	const invalidSpacers = countInvalidSpacers(document);
+	if (invalidSpacers > 0) {
+		context.addIssue({ code: 'custom', message: `${invalidSpacers} spacer(s) with a height that is not a whole number from ${MIN_SPACER_HEIGHT} to ${MAX_SPACER_HEIGHT} px.`, path: ['content'] });
 	}
 });
 

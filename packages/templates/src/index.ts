@@ -51,19 +51,25 @@ export { inlineComponents, listComponentIds } from './render/components';
 export {
 	BLANK_TEMPLATE_DOCUMENT,
 	COMPONENT_NODE_TYPE,
+	countInvalidSpacers,
 	countOversizedHtmlBlocks,
+	DEFAULT_SPACER_HEIGHT,
 	HTML_NODE_TYPE,
 	htmlBlockBytes,
 	htmlOf,
 	MAX_HTML_BLOCK_BYTES,
+	MAX_SPACER_HEIGHT,
+	MIN_SPACER_HEIGHT,
 	parseEditorDocument,
+	SPACER_NODE_TYPE,
+	spacerHeightSchema,
 	type TemplateDocument,
 	type TemplateNode,
 	templateDocumentSchema,
 	templateMarkSchema,
 	templateNodeSchema,
 } from './render/document';
-export { ComponentNode, createTemplateExtensions, createVariableNode, HtmlNode, ImageNode } from './render/extensions';
+export { ComponentNode, createTemplateExtensions, createVariableNode, HtmlNode, ImageNode, SpacerNode } from './render/extensions';
 export { fillHtmlBlocks, sanitizeHtmlBlock, sanitizeHtmlBlocks } from './render/html';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
 export { resolveComponents } from './render/resolve';

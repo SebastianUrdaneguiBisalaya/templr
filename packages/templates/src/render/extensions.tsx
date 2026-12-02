@@ -12,7 +12,7 @@ import { EmailTheming } from '@react-email/editor/plugins';
 import type { Extensions } from '@tiptap/core';
 import { Img, Link } from 'react-email';
 import { z } from 'zod';
-import { COMPONENT_NODE_TYPE, HTML_NODE_TYPE } from './document';
+import { COMPONENT_NODE_TYPE, DEFAULT_SPACER_HEIGHT, HTML_NODE_TYPE, SPACER_NODE_TYPE, spacerHeightSchema } from './document';
 import type { TemplateValues } from './values';
 
 const imageAttributesSchema = z.object({
@@ -163,6 +163,49 @@ export const HtmlNode = EmailNode.create({
 	},
 });
 
+const spacerAttributesSchema = z.object({
+	height: spacerHeightSchema.default(DEFAULT_SPACER_HEIGHT),
+});
+
+/**
+ * A spacer: empty vertical space, as tall as its `height` attribute (pixels).
+ * Rendered as a one-cell table with a fixed height and line height, which
+ * email clients (Outlook included) keep.
+ */
+export const SpacerNode = EmailNode.create({
+	addAttributes() {
+		return {
+			height: { default: DEFAULT_SPACER_HEIGHT },
+		};
+	},
+	atom: true,
+	draggable: true,
+	group: 'block',
+	name: SPACER_NODE_TYPE,
+	parseHTML() {
+		return [{ tag: 'div[data-spacer]' }];
+	},
+	renderHTML({ node }) {
+		const height = spacerAttributesSchema.safeParse(node.attrs);
+		const pixels = height.success ? height.data.height : DEFAULT_SPACER_HEIGHT;
+		return ['div', { 'data-spacer': String(pixels), style: `height: ${pixels}px` }];
+	},
+	renderToReactEmail: ({ node, style }) => {
+		const { height } = spacerAttributesSchema.parse(node.attrs ?? {});
+		return (
+			<table border={0} cellPadding={0} cellSpacing={0} role='presentation' style={style} width='100%'>
+				<tbody>
+					<tr>
+						<td height={height} style={{ fontSize: '1px', height: `${height}px`, lineHeight: `${height}px` }}>
+							&nbsp;
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		);
+	},
+});
+
 /**
  * The email theme of every template. The editor shows it and the server render
  * applies it, so the rendered HTML looks like the editor.
@@ -176,5 +219,5 @@ export const TEMPLATE_THEME = 'basic';
  * @param values - The values for the template variables, by key.
  */
 export function createTemplateExtensions(values: TemplateValues = {}): Extensions {
-	return [StarterKit, ImageNode, ComponentNode, HtmlNode, createVariableNode(values), EmailTheming.configure({ theme: TEMPLATE_THEME })];
+	return [StarterKit, ImageNode, ComponentNode, HtmlNode, SpacerNode, createVariableNode(values), EmailTheming.configure({ theme: TEMPLATE_THEME })];
 }
