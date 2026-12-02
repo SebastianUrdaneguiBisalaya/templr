@@ -13,6 +13,7 @@ import { failure, fromZodError, success, TemplatesError } from '../errors';
 import type { TemplatesResult } from '../types';
 import { type TemplateDocument, templateDocumentSchema } from './document';
 import { createTemplateExtensions } from './extensions';
+import { sanitizeHtmlBlocks } from './html';
 import { parseTemplateValues, type templateValuesSchema } from './values';
 
 /** Input of {@link renderTemplate}. */
@@ -32,7 +33,8 @@ export interface RenderedTemplate {
 }
 
 /**
- * Renders a template document to email HTML and plain text.
+ * Renders a template document to email HTML and plain text. HTML blocks are
+ * sanitized first.
  *
  * @example
  * ```ts
@@ -57,9 +59,11 @@ export async function renderTemplate(input: RenderTemplateInput): Promise<Templa
 	const checked = checkDocument(parsed.data, extensions);
 	if (!checked.ok) return checked;
 
+	// Saved documents are already sanitized; documents rendered without saving (and older ones) are not.
+	const document = sanitizeHtmlBlocks(parsed.data);
 	let editor: Editor | null = null;
 	try {
-		editor = new Editor({ content: parsed.data, element: null, extensions });
+		editor = new Editor({ content: document, element: null, extensions });
 		const rendered = await composeReactEmail({ editor, pretty: false });
 		return success({ html: rendered.unformattedHtml, text: rendered.text });
 	} catch (error) {

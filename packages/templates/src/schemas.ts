@@ -19,6 +19,11 @@ export {
 export {
 	BLANK_TEMPLATE_DOCUMENT,
 	COMPONENT_NODE_TYPE,
+	countOversizedHtmlBlocks,
+	HTML_NODE_TYPE,
+	htmlBlockBytes,
+	htmlOf,
+	MAX_HTML_BLOCK_BYTES,
 	parseEditorDocument,
 	type TemplateDocument,
 	type TemplateNode,

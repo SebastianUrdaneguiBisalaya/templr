@@ -9,7 +9,7 @@ import { pageQuerySchema } from '@templr/database/pagination';
 import type { templates } from '@templr/database/schema';
 import { z } from 'zod';
 import { failure, fromZodError, success, TemplatesError } from '../errors';
-import { type TemplateDocument, templateDocumentSchema } from '../render/document';
+import { countOversizedHtmlBlocks, MAX_HTML_BLOCK_BYTES, type TemplateDocument, templateDocumentSchema } from '../render/document';
 import { listInvalidVariableKeys } from '../render/variables';
 import type { TemplatesResult } from '../types';
 
@@ -22,10 +22,18 @@ export const templateNameSchema = z.string().trim().min(1).max(MAX_TEMPLATE_NAME
 /** A template id. Anything else is reported as `not_found`. */
 export const templateIdSchema = z.uuid();
 
-/** A document to save: valid, and every variable key follows the key rule. Components validate their documents with it too. */
+/**
+ * A document to save: valid, every variable key follows the key rule and no
+ * HTML block is larger than {@link MAX_HTML_BLOCK_BYTES}. Components validate
+ * their documents with it too.
+ */
 export const savedTemplateDocumentSchema = templateDocumentSchema.superRefine((document, context) => {
 	for (const key of listInvalidVariableKeys(document)) {
 		context.addIssue({ code: 'custom', message: `Invalid variable key: ${key}. Use letters, digits and _, starting with a letter or _.`, path: ['content'] });
+	}
+	const oversized = countOversizedHtmlBlocks(document);
+	if (oversized > 0) {
+		context.addIssue({ code: 'custom', message: `${oversized} HTML block(s) larger than ${MAX_HTML_BLOCK_BYTES / 1024} KB.`, path: ['content'] });
 	}
 });
 

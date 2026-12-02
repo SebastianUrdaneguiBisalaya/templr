@@ -44,6 +44,47 @@ export const templateDocumentSchema = z.object({
  */
 export const COMPONENT_NODE_TYPE = 'component';
 
+/**
+ * The node type of an HTML block: HTML (with its CSS) the user pastes, kept
+ * as-is apart from sanitization. The HTML is in its `html` attribute.
+ */
+export const HTML_NODE_TYPE = 'htmlBlock';
+
+/** The largest HTML an HTML block may hold, in bytes (UTF-8): 50 KB. */
+export const MAX_HTML_BLOCK_BYTES = 50 * 1024;
+
+/**
+ * The HTML of an HTML block, or an empty string when it has none.
+ *
+ * @param node - A node of type {@link HTML_NODE_TYPE}.
+ */
+export function htmlOf(node: TemplateNode): string {
+	const html = node.attrs?.html;
+	return typeof html === 'string' ? html : '';
+}
+
+/**
+ * The size of an HTML block's HTML in bytes (UTF-8), as checked against
+ * {@link MAX_HTML_BLOCK_BYTES}.
+ *
+ * @param html - The HTML of the block.
+ */
+export function htmlBlockBytes(html: string): number {
+	return new TextEncoder().encode(html).length;
+}
+
+/**
+ * How many HTML blocks of a document hold more than
+ * {@link MAX_HTML_BLOCK_BYTES}.
+ *
+ * @param document - A template document.
+ */
+export function countOversizedHtmlBlocks(document: TemplateDocument): number {
+	const count = (nodes: readonly TemplateNode[]): number =>
+		nodes.reduce((total, node) => total + (node.type === HTML_NODE_TYPE && htmlBlockBytes(htmlOf(node)) > MAX_HTML_BLOCK_BYTES ? 1 : 0) + count(node.content ?? []), 0);
+	return count(document.content);
+}
+
 /** The document of a new template: one empty paragraph (a document needs at least one node). */
 export const BLANK_TEMPLATE_DOCUMENT = { content: [{ type: 'paragraph' }], type: 'doc' } as const satisfies z.input<typeof templateDocumentSchema>;
 

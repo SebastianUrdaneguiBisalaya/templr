@@ -12,6 +12,7 @@
 import { type AuditEventInput, userActor } from '@templr/audit/events';
 import type { WorkspacePermission } from '@templr/auth/permissions';
 import type { Page, PageQuery } from '@templr/database/pagination';
+import { sanitizeHtmlBlocks } from '@templr/templates/sanitize';
 import type { TemplateDocument } from '@templr/templates/schemas';
 import { attempt, ComponentsError, type ComponentsResult, failure, success } from '../errors';
 import { COMPONENT_PERMISSIONS, type ComponentOperation } from './permissions';
@@ -119,7 +120,7 @@ export function componentService(deps: ComponentServiceDeps) {
 			const parsed = parseCreateComponentInput(input);
 			if (!parsed.ok) return parsed;
 
-			const row = await attempt('Could not create the component.', () => repository.insert({ ...parsed.data, workspaceId: workspace.data }));
+			const row = await attempt('Could not create the component.', () => repository.insert({ ...parsed.data, document: sanitizeHtmlBlocks(parsed.data.document), workspaceId: workspace.data }));
 			if (!row.ok) return row;
 			await deps.record({ action: 'component.created', actor: userActor(userId), metadata: { name: row.data.name }, resourceId: row.data.id, workspaceId: workspace.data });
 			return toComponent(row.data);
@@ -177,7 +178,9 @@ export function componentService(deps: ComponentServiceDeps) {
 			const parsed = parseUpdateComponentInput(input);
 			if (!parsed.ok) return parsed;
 
-			const row = await attempt('Could not update the component.', () => repository.update(workspace.data, id.data, parsed.data));
+			const row = await attempt('Could not update the component.', () =>
+				repository.update(workspace.data, id.data, parsed.data.document === undefined ? parsed.data : { ...parsed.data, document: sanitizeHtmlBlocks(parsed.data.document) })
+			);
 			if (!row.ok) return row;
 			if (row.data === undefined) return notFound();
 			await deps.record({

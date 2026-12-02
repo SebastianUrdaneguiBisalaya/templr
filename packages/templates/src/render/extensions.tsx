@@ -12,7 +12,7 @@ import { EmailTheming } from '@react-email/editor/plugins';
 import type { Extensions } from '@tiptap/core';
 import { Img, Link } from 'react-email';
 import { z } from 'zod';
-import { COMPONENT_NODE_TYPE } from './document';
+import { COMPONENT_NODE_TYPE, HTML_NODE_TYPE } from './document';
 import type { TemplateValues } from './values';
 
 const imageAttributesSchema = z.object({
@@ -130,6 +130,39 @@ export const ComponentNode = EmailNode.create({
 	renderToReactEmail: () => null,
 });
 
+const htmlAttributesSchema = z.object({
+	html: z.string().default(''),
+});
+
+/**
+ * An HTML block: HTML (with its CSS) the user pastes, rendered as-is in the
+ * email. It holds the HTML in its `html` attribute; `renderTemplate` sanitizes
+ * it before rendering, so this node never sees unsafe HTML.
+ */
+export const HtmlNode = EmailNode.create({
+	addAttributes() {
+		return {
+			html: { default: '' },
+		};
+	},
+	atom: true,
+	draggable: true,
+	group: 'block',
+	name: HTML_NODE_TYPE,
+	parseHTML() {
+		return [{ tag: 'div[data-html-block]' }];
+	},
+	renderHTML({ node }) {
+		const html = node.attrs.html;
+		return ['div', { 'data-html': typeof html === 'string' ? html : '', 'data-html-block': '' }];
+	},
+	renderToReactEmail: ({ node, style }) => {
+		const attributes = htmlAttributesSchema.parse(node.attrs ?? {});
+		// biome-ignore lint/security/noDangerouslySetInnerHtml: the block's HTML is rendered as-is by design; `renderTemplate` sanitizes it first.
+		return <div dangerouslySetInnerHTML={{ __html: attributes.html }} style={style} />;
+	},
+});
+
 /**
  * The email theme of every template. The editor shows it and the server render
  * applies it, so the rendered HTML looks like the editor.
@@ -143,5 +176,5 @@ export const TEMPLATE_THEME = 'basic';
  * @param values - The values for the template variables, by key.
  */
 export function createTemplateExtensions(values: TemplateValues = {}): Extensions {
-	return [StarterKit, ImageNode, ComponentNode, createVariableNode(values), EmailTheming.configure({ theme: TEMPLATE_THEME })];
+	return [StarterKit, ImageNode, ComponentNode, HtmlNode, createVariableNode(values), EmailTheming.configure({ theme: TEMPLATE_THEME })];
 }
