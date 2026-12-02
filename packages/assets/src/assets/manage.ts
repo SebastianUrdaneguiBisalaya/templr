@@ -9,22 +9,10 @@ import { recordAuditEvent, userActor } from '@templr/audit';
 import { type AuthError, requireWorkspaceAccess, type WorkspacePermission } from '@templr/auth';
 import type { PageQuery } from '@templr/database/pagination';
 import { AssetsError, type AssetsErrorCode, type AssetsResult, success } from '../errors';
-import { readStorageConfig } from '../storage/env';
-import { createS3Storage, type ObjectStorage } from '../storage/storage';
+import { configuredStorage } from '../storage/configured';
 import { databaseAssetRepository } from './repository';
 import type { CreateUploadInput } from './schemas';
 import { type Asset, type AssetPage, type AssetUpload, assetService } from './service';
-
-let storage: AssetsResult<ObjectStorage> | undefined;
-
-/** Creates the S3 client on first use from the environment, so importing this module never fails. */
-function configuredStorage(): AssetsResult<ObjectStorage> {
-	if (storage === undefined) {
-		const config = readStorageConfig();
-		storage = config.ok ? success(createS3Storage(config.data)) : config;
-	}
-	return storage;
-}
 
 /**
  * The assets service for callers that already authorized the workspace,

@@ -1,5 +1,5 @@
 /**
- * `@templr/assets`: images for templates, stored in the S3-compatible bucket
+ * `@templr/assets`: images for templates and user avatars, stored in the S3-compatible bucket
  * each instance configures (`S3_*` variables). The server only signs
  * uploads; files go from the client straight to the bucket and are served
  * publicly, because email clients load them without credentials. Every
@@ -26,6 +26,9 @@ export { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets, workspa
 export type { AssetRecord, AssetRepository, NewAsset } from './assets/repository';
 export { assetKey, type CreateUploadInput, createUploadInputSchema, IMAGE_TYPES, type ImageContentType, MAX_ASSET_BYTES, UPLOAD_EXPIRES_IN_SECONDS } from './assets/schemas';
 export { type Asset, type AssetPage, type AssetService, type AssetServiceDeps, type AssetUpload, assetListQuerySchema, assetService } from './assets/service';
+export { confirmAvatarUpload, createAvatarUpload } from './avatars/manage';
+export { avatarContentType, avatarFolder, avatarKey } from './avatars/schemas';
+export { type Avatar, type AvatarProfile, type AvatarService, type AvatarServiceDeps, type AvatarUpload, avatarService } from './avatars/service';
 export { AssetsError, type AssetsErrorCode, type AssetsResult } from './errors';
 export { readStorageConfig, type StorageConfig, type StorageEnvironment } from './storage/env';
 export { createS3Storage, type ObjectStorage, type PresignedUpload, type StoredObject, type UploadPolicy } from './storage/storage';
