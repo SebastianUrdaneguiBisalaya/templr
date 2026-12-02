@@ -6,6 +6,7 @@ import { useTranslation } from '@templr/i18n/react';
 import { DEFAULT_SPACER_HEIGHT, SOCIAL_NODE_TYPE, SPACER_NODE_TYPE, socialAttributesSchema } from '@templr/templates/schemas';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@templr/ui/components/tabs';
 import { useCurrentEditor } from '@tiptap/react';
+import { DarkColorsProperties } from './dark-colors-properties';
 import { SocialProperties } from './social-properties';
 import { SpacerProperties } from './spacer-properties';
 import { VariablesPanel } from './variables-panel';
@@ -22,7 +23,7 @@ interface EditorSidebarProps {
  * blocks as the `/` menu); "Properties" edits the selected block with the
  * `@react-email/editor` inspector (a spacer, its height; a social block, its
  * networks and icons), or the email's
- * styles when nothing is selected; "Variables" lists the variables of the
+ * styles and dark mode colors when nothing is selected; "Variables" lists the variables of the
  * email ({@link VariablesPanel}). Roles that cannot edit see only the
  * variables. The panel is a focus scope of the editor, so using it keeps the
  * selection.
@@ -85,7 +86,14 @@ export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 					<TabsContent className='min-h-0 flex-1 overflow-y-auto p-3 text-sm' value='properties'>
 						<Inspector.Root className='flex flex-col gap-4'>
 							<Inspector.Breadcrumb />
-							<Inspector.Document />
+							<Inspector.Document>
+								{() => (
+									<>
+										<Inspector.Document />
+										<DarkColorsProperties />
+									</>
+								)}
+							</Inspector.Document>
 							<Inspector.Node>
 								{context => {
 									if (context.nodeType === SOCIAL_NODE_TYPE) {

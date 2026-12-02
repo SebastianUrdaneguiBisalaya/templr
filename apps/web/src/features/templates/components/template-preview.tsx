@@ -145,8 +145,9 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 							))}
 						</FieldGroup>
 					)}
-					<div className='flex flex-wrap justify-center gap-2 px-4'>
-						<ToggleGroup aria-label={t('templates.preview.device')} onValueChange={changeDevice} size='sm' value={[device]} variant='outline'>
+					<div className='flex flex-wrap items-center justify-between gap-2 px-4'>
+						{/* No spacing: the items join into one group, like a button group. */}
+						<ToggleGroup aria-label={t('templates.preview.device')} onValueChange={changeDevice} size='sm' spacing={0} value={[device]} variant='outline'>
 							{DEVICES.map(({ icon: Icon, value }) => (
 								<ToggleGroupItem aria-label={t(`templates.preview.devices.${value}`)} key={value} value={value}>
 									<Icon />
@@ -154,7 +155,7 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 								</ToggleGroupItem>
 							))}
 						</ToggleGroup>
-						<ToggleGroup aria-label={t('templates.preview.colorMode')} onValueChange={changeColorMode} size='sm' value={[colorMode]} variant='outline'>
+						<ToggleGroup aria-label={t('templates.preview.colorMode')} onValueChange={changeColorMode} size='sm' spacing={0} value={[colorMode]} variant='outline'>
 							{PREVIEW_COLOR_MODES.map(value => {
 								const Icon = COLOR_MODE_ICONS[value];
 								return (
@@ -167,7 +168,7 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 						</ToggleGroup>
 					</div>
 					{colorMode !== 'light' && (
-						<p className='flex items-start justify-center gap-1.5 px-4 text-xs text-muted-foreground'>
+						<p className='flex items-start gap-1.5 px-4 text-xs text-muted-foreground'>
 							<InfoIcon aria-hidden className='mt-0.5 size-3.5 shrink-0' />
 							{t(`templates.preview.colorModeNotes.${colorMode}`)}
 						</p>
@@ -182,7 +183,7 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 						) : (
 							// No scripts run in the preview: the sandbox has no permissions.
 							<iframe
-								className='h-full max-w-none shrink-0 rounded-md border bg-white transition-[width] duration-200'
+								className='h-full max-w-none shrink-0 border bg-white transition-[width] duration-200'
 								sandbox=''
 								srcDoc={htmlForColorMode(preview.html, colorMode)}
 								style={{ filter: colorMode === 'inverted' ? INVERTED_FRAME_FILTER : undefined, width: width === null ? '100%' : `${width}px` }}

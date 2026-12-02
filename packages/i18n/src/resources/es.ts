@@ -216,6 +216,14 @@ export const es: Translation = {
 				cancel: 'Cancelar',
 				save: 'Aplicar',
 			},
+			darkColors: {
+				title: 'Modo oscuro',
+				description: 'Colores opcionales para los clientes de correo en modo oscuro. Sin ellos, cada cliente oscurece el correo a su manera.',
+				colors: { background: 'Fondo', text: 'Texto', link: 'Enlaces', buttonBackground: 'Fondo de botones', buttonText: 'Texto de botones' },
+				set: 'Definir',
+				clear: 'Quitar {{name}}',
+				clearAll: 'Quitar todos',
+			},
 			spacer: {
 				height: 'Altura (px)',
 				heightHint: 'De {{min}} a {{max}} px.',
