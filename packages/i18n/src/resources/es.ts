@@ -304,6 +304,13 @@ export const es: Translation = {
 			download: 'Descargar HTML',
 			device: 'Tamaño de pantalla',
 			devices: { desktop: 'Escritorio', tablet: 'Tablet', mobile: 'Móvil' },
+			colorMode: 'Modo de color',
+			colorModes: { light: 'Claro', dark: 'Oscuro', inverted: 'Invertido' },
+			colorModeNotes: {
+				dark: 'Aproximación: aplica los estilos oscuros del correo, como hacen los clientes que los admiten (p. ej., Apple Mail). Cada cliente de correo maneja el modo oscuro a su manera.',
+				inverted:
+					'Aproximación: invierte los colores, como hacen los clientes que oscurecen los correos por su cuenta (p. ej., la app de Gmail, Outlook). Cada cliente de correo maneja el modo oscuro a su manera.',
+			},
 		},
 		versions: {
 			title: 'Versiones',

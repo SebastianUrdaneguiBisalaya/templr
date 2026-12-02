@@ -3,14 +3,14 @@
 import type { ActionResult, PreviewValues } from '@templr/api';
 import { useTranslation } from '@templr/i18n/react';
 import type { RenderedTemplate } from '@templr/templates';
-import type { TemplateVariable } from '@templr/templates/schemas';
+import { htmlForColorMode, INVERTED_FRAME_FILTER, PREVIEW_COLOR_MODES, type PreviewColorMode, type TemplateVariable } from '@templr/templates/schemas';
 import { Button } from '@templr/ui/components/button';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@templr/ui/components/field';
 import { Input } from '@templr/ui/components/input';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@templr/ui/components/sheet';
 import { Spinner } from '@templr/ui/components/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@templr/ui/components/toggle-group';
-import { DownloadIcon, EyeIcon, MonitorIcon, SmartphoneIcon, TabletIcon } from 'lucide-react';
+import { ContrastIcon, DownloadIcon, EyeIcon, InfoIcon, MonitorIcon, MoonIcon, SmartphoneIcon, SunIcon, TabletIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 
@@ -30,6 +30,10 @@ const deviceSchema = z.enum(['desktop', 'tablet', 'mobile']);
 
 type Device = z.infer<typeof deviceSchema>;
 
+const COLOR_MODE_ICONS = { dark: MoonIcon, inverted: ContrastIcon, light: SunIcon } as const;
+
+const colorModeSchema = z.enum(PREVIEW_COLOR_MODES);
+
 /** Characters that file names cannot contain on common systems. */
 const UNSAFE_FILE_NAME = /[\\/:*?"<>|]+/g;
 
@@ -47,8 +51,9 @@ type PreviewState = { readonly status: 'error' } | { readonly status: 'loading' 
 /**
  * "Preview" button and its side panel: the template rendered on the server, as
  * email clients get it, with an input per variable, at a desktop, tablet or
- * mobile width. The preview renders again as values change, and the rendered
- * HTML can be downloaded.
+ * mobile width, in light mode or in an approximation of dark mode (the
+ * email's dark styles, or inverted colors). The preview renders again as
+ * values change, and the rendered HTML can be downloaded as it is.
  */
 export function TemplatePreview({ fileName, loadVariables, render }: TemplatePreviewProps) {
 	const { t } = useTranslation();
@@ -58,6 +63,7 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 	const [values, setValues] = useState<Readonly<Record<string, string>>>({});
 	const [preview, setPreview] = useState<PreviewState>({ status: 'loading' });
 	const [device, setDevice] = useState<Device>('desktop');
+	const [colorMode, setColorMode] = useState<PreviewColorMode>('light');
 	// Only the latest render may update the preview.
 	const request = useRef(0);
 
@@ -92,6 +98,11 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 		// A toggle group allows no selection; keep the current device then.
 		const parsed = deviceSchema.safeParse(value[0]);
 		if (parsed.success) setDevice(parsed.data);
+	}
+
+	function changeColorMode(value: readonly string[]) {
+		const parsed = colorModeSchema.safeParse(value[0]);
+		if (parsed.success) setColorMode(parsed.data);
 	}
 
 	const width = DEVICE_WIDTHS[device];
@@ -134,7 +145,7 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 							))}
 						</FieldGroup>
 					)}
-					<div className='flex justify-center px-4'>
+					<div className='flex flex-wrap justify-center gap-2 px-4'>
 						<ToggleGroup aria-label={t('templates.preview.device')} onValueChange={changeDevice} size='sm' value={[device]} variant='outline'>
 							{DEVICES.map(({ icon: Icon, value }) => (
 								<ToggleGroupItem aria-label={t(`templates.preview.devices.${value}`)} key={value} value={value}>
@@ -143,7 +154,24 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 								</ToggleGroupItem>
 							))}
 						</ToggleGroup>
+						<ToggleGroup aria-label={t('templates.preview.colorMode')} onValueChange={changeColorMode} size='sm' value={[colorMode]} variant='outline'>
+							{PREVIEW_COLOR_MODES.map(value => {
+								const Icon = COLOR_MODE_ICONS[value];
+								return (
+									<ToggleGroupItem aria-label={t(`templates.preview.colorModes.${value}`)} key={value} value={value}>
+										<Icon />
+										{t(`templates.preview.colorModes.${value}`)}
+									</ToggleGroupItem>
+								);
+							})}
+						</ToggleGroup>
 					</div>
+					{colorMode !== 'light' && (
+						<p className='flex items-start justify-center gap-1.5 px-4 text-xs text-muted-foreground'>
+							<InfoIcon aria-hidden className='mt-0.5 size-3.5 shrink-0' />
+							{t(`templates.preview.colorModeNotes.${colorMode}`)}
+						</p>
+					)}
 					<div className='relative flex min-h-0 flex-1 justify-center overflow-x-auto px-4'>
 						{preview.status === 'error' ? (
 							<p className='text-sm text-destructive'>{t('templates.preview.failed')}</p>
@@ -156,8 +184,8 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 							<iframe
 								className='h-full max-w-none shrink-0 rounded-md border bg-white transition-[width] duration-200'
 								sandbox=''
-								srcDoc={preview.html}
-								style={{ width: width === null ? '100%' : `${width}px` }}
+								srcDoc={htmlForColorMode(preview.html, colorMode)}
+								style={{ filter: colorMode === 'inverted' ? INVERTED_FRAME_FILTER : undefined, width: width === null ? '100%' : `${width}px` }}
 								title={t('templates.preview.title')}
 							/>
 						)}

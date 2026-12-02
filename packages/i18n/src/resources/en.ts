@@ -302,6 +302,12 @@ export const en = {
 			download: 'Download HTML',
 			device: 'Screen size',
 			devices: { desktop: 'Desktop', tablet: 'Tablet', mobile: 'Mobile' },
+			colorMode: 'Color mode',
+			colorModes: { light: 'Light', dark: 'Dark', inverted: 'Inverted' },
+			colorModeNotes: {
+				dark: 'Approximation: applies the dark styles of the email, as clients that support them do (e.g. Apple Mail). Each email client handles dark mode in its own way.',
+				inverted: 'Approximation: inverts the colors, as clients that darken emails on their own do (e.g. the Gmail app, Outlook). Each email client handles dark mode in its own way.',
+			},
 		},
 		versions: {
 			title: 'Versions',
