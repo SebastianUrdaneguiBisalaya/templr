@@ -6,6 +6,7 @@ import { type ReactNode, Suspense } from 'react';
 import { UploadToasts } from '@/features/assets/components/upload-toasts';
 import { uploads } from '@/features/assets/uploads';
 import { BreadcrumbLabelsProvider } from './breadcrumb-labels';
+import { PageActionsProvider } from './page-actions';
 import { PageHeader } from './page-header';
 
 interface DashboardShellProps {
@@ -29,11 +30,13 @@ export function DashboardShell({ children, sidebar }: DashboardShellProps) {
 				{sidebar}
 				<SidebarInset>
 					<BreadcrumbLabelsProvider>
-						{/* It reads the URL, which a dynamic route only knows at request time. */}
-						<Suspense fallback={null}>
-							<PageHeader />
-						</Suspense>
-						{children}
+						<PageActionsProvider>
+							{/* It reads the URL, which a dynamic route only knows at request time. */}
+							<Suspense fallback={null}>
+								<PageHeader />
+							</Suspense>
+							{children}
+						</PageActionsProvider>
 					</BreadcrumbLabelsProvider>
 				</SidebarInset>
 			</SidebarProvider>

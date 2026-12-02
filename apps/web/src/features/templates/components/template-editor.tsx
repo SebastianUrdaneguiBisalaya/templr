@@ -14,6 +14,7 @@ import { toast } from '@templr/ui/components/toast';
 import { useHotkeys } from '@usehotkeys/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
+import { PageActions } from '@/features/dashboard/components/page-actions';
 import { useCan } from '@/features/permissions/schema';
 import { previewTemplateAction, updateTemplateAction } from '@/lib/templates/actions';
 import { PublishButton } from './publish-button';
@@ -44,7 +45,8 @@ interface TemplateEditorProps {
  * Edits a template's draft visually with `@react-email/editor`, using the same
  * extensions the server validates and renders with. Changes are saved a moment
  * after typing stops, or right away with `⌘S` / `Ctrl+S`. Roles that cannot
- * update templates see it read-only.
+ * update templates see it read-only. Its actions sit on the breadcrumb row
+ * and the email canvas fills the rest of the page.
  */
 export function TemplateEditor({ document, name, templateId, totalVersions, versions, workspaceId }: TemplateEditorProps) {
 	const { t } = useTranslation();
@@ -116,8 +118,9 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 
 	return (
 		<div className='flex flex-1 flex-col'>
-			<div className='flex items-center justify-between gap-4 border-b px-4 py-2'>
-				<h1 className='truncate font-heading text-base font-medium'>{name}</h1>
+			{/* The breadcrumbs show the name; the heading stays for screen readers. */}
+			<h1 className='sr-only'>{name}</h1>
+			<PageActions>
 				<div className='flex items-center gap-3'>
 					<TemplatePreview fileName={name} loadVariables={loadPreviewVariables} render={renderPreview} />
 					<VersionHistory templateId={templateId} total={totalVersions} versions={versions} />
@@ -136,11 +139,18 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 						<Badge variant='outline'>{t('templates.editor.readOnly')}</Badge>
 					)}
 				</div>
-			</div>
-			<div className='flex-1 overflow-auto bg-muted/30 p-6'>
-				<div className='mx-auto max-w-2xl rounded-lg border bg-background p-6'>
-					<EmailEditor content={document} editable={canEdit} extensions={extensions} onUpdate={onUpdate} placeholder={t('templates.editor.placeholder')} ref={editorRef} />
-				</div>
+			</PageActions>
+			<div className='flex flex-1 flex-col bg-muted/30 p-6'>
+				{/* The editor theme styles `.ProseMirror` as the email body; it grows to fill the canvas. */}
+				<EmailEditor
+					className='mx-auto flex w-full max-w-2xl flex-1 flex-col [&>.ProseMirror]:flex-1 [&>.ProseMirror]:rounded-lg [&>.ProseMirror]:border'
+					content={document}
+					editable={canEdit}
+					extensions={extensions}
+					onUpdate={onUpdate}
+					placeholder={t('templates.editor.placeholder')}
+					ref={editorRef}
+				/>
 			</div>
 		</div>
 	);

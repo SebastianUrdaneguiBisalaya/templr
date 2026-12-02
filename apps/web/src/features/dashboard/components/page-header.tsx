@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { Fragment } from 'react';
 import { NAV_ITEMS, withoutLocale } from '../navigation';
 import { useBreadcrumbLabels } from './breadcrumb-labels';
+import { PageActionsSlot } from './page-actions';
 
 interface Crumb {
 	readonly href: string;
@@ -16,7 +17,8 @@ interface Crumb {
 /**
  * The breadcrumbs of nested pages (e.g. a template), built from the URL; a
  * page can relabel or hide segments (`BreadcrumbLabels`). Top-level pages
- * render nothing: their title already names them.
+ * render nothing: their title already names them. A page can put its actions
+ * at the right end of the row (`PageActions`).
  */
 export function PageHeader() {
 	const { t } = useTranslation();
@@ -34,8 +36,8 @@ export function PageHeader() {
 	});
 
 	return (
-		<header className='flex h-12 shrink-0 items-center px-4'>
-			<Breadcrumb>
+		<header className='flex h-12 shrink-0 items-center justify-between gap-4 border-b px-4'>
+			<Breadcrumb className='min-w-0'>
 				<BreadcrumbList>
 					{crumbs.map((crumb, index) => (
 						<Fragment key={crumb.href}>
@@ -47,6 +49,7 @@ export function PageHeader() {
 					))}
 				</BreadcrumbList>
 			</Breadcrumb>
+			<PageActionsSlot />
 		</header>
 	);
 }
