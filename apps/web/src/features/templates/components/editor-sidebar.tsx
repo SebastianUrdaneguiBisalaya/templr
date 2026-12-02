@@ -5,20 +5,24 @@ import { EditorFocusScope, Inspector, type SlashCommandItem } from '@react-email
 import { useTranslation } from '@templr/i18n/react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@templr/ui/components/tabs';
 import { useCurrentEditor } from '@tiptap/react';
+import { VariablesPanel } from './variables-panel';
 
 interface EditorSidebarProps {
 	/** The blocks to insert: the same as the `/` menu. */
 	readonly blocks: readonly SlashCommandItem[];
+	/** Whether the template can be edited; otherwise only the variables are shown, read-only. */
+	readonly editable: boolean;
 }
 
 /**
  * The editor's right panel. "Blocks" inserts a block at the cursor (the same
  * blocks as the `/` menu); "Properties" edits the selected block with the
  * `@react-email/editor` inspector, or the email's styles when nothing is
- * selected. The panel is a focus scope of the editor, so using it keeps the
- * selection.
+ * selected; "Variables" lists the variables of the email ({@link VariablesPanel}).
+ * Roles that cannot edit see only the variables. The panel is a focus scope of
+ * the editor, so using it keeps the selection.
  */
-export function EditorSidebar({ blocks }: EditorSidebarProps) {
+export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 	const { t } = useTranslation();
 	const { editor } = useCurrentEditor();
 	const categories = [...new Set(blocks.map(block => block.category))];
@@ -36,11 +40,16 @@ export function EditorSidebar({ blocks }: EditorSidebarProps) {
 				aria-label={t('templates.editor.sidebar.label')}
 				className='flex w-80 shrink-0 flex-col border-l bg-background [--re-bg-hover:var(--muted)] [--re-bg:var(--background)] [--re-border:var(--border)] [--re-text-muted:var(--muted-foreground)] [--re-text:var(--foreground)]'
 			>
-				<Tabs className='flex min-h-0 flex-1 flex-col gap-0' defaultValue='blocks'>
+				<Tabs className='flex min-h-0 flex-1 flex-col gap-0' defaultValue={editable ? 'blocks' : 'variables'}>
 					<div className='border-b p-2'>
 						<TabsList className='w-full'>
-							<TabsTrigger value='blocks'>{t('templates.editor.sidebar.blocks')}</TabsTrigger>
-							<TabsTrigger value='properties'>{t('templates.editor.sidebar.properties')}</TabsTrigger>
+							{editable && (
+								<>
+									<TabsTrigger value='blocks'>{t('templates.editor.sidebar.blocks')}</TabsTrigger>
+									<TabsTrigger value='properties'>{t('templates.editor.sidebar.properties')}</TabsTrigger>
+								</>
+							)}
+							<TabsTrigger value='variables'>{t('templates.editor.sidebar.variables')}</TabsTrigger>
 						</TabsList>
 					</div>
 					<TabsContent className='min-h-0 flex-1 overflow-y-auto p-3' value='blocks'>
@@ -75,6 +84,9 @@ export function EditorSidebar({ blocks }: EditorSidebarProps) {
 							<Inspector.Node />
 							<Inspector.Text />
 						</Inspector.Root>
+					</TabsContent>
+					<TabsContent className='min-h-0 flex-1 overflow-y-auto p-3 text-sm' value='variables'>
+						<VariablesPanel editable={editable} />
 					</TabsContent>
 				</Tabs>
 			</aside>
