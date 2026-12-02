@@ -4,6 +4,7 @@
  * @module
  */
 
+import { apiKeyActor } from '@templr/audit';
 import { requireApiKey } from '@templr/auth';
 import {
 	listTemplateVariables as listDocumentVariables,
@@ -13,13 +14,14 @@ import {
 	readTemplates,
 	renderDraftTemplate,
 	renderPublishedTemplate,
+	updateTemplateVariable as updateDraftVariable,
 } from '@templr/templates';
 import { MAX_BODY_BYTES, readJsonBody } from '../http/body';
 import { searchParamsOf } from '../http/draft';
 import { errorResponse, httpErrorResponse, invalidInputResponse } from '../http/responses';
 import { apiRoute } from '../http/route';
-import type { IdRouteContext, StaticRouteContext } from './context';
-import { renderBody, templateListQuery, templateQuery } from './schemas';
+import type { IdKeyRouteContext, IdRouteContext, StaticRouteContext } from './context';
+import { renderBody, templateListQuery, templateQuery, updateVariableBody } from './schemas';
 
 /**
  * `GET /api/v1/templates?cursor&limit&draft`: lists the templates of the API
@@ -105,4 +107,28 @@ export const renderTemplate = apiRoute('/api/v1/templates/[id]/render', async (r
 	const render = query.data.draft ? renderDraftTemplate : renderPublishedTemplate;
 	const rendered = await render(access.data.workspaceId, id, body.data.values);
 	return rendered.ok ? Response.json(rendered.data) : errorResponse(rendered.error);
+});
+
+/**
+ * `PATCH /api/v1/templates/:id/variables/:key`: renames a variable of the
+ * draft of a template of the API key's workspace, changes its fallback or
+ * both, at every occurrence, and returns the variable as `{ key, fallback }`.
+ * Published versions are not changed. 404 when the template (or another
+ * workspace's) or the variable does not exist, 400 for an invalid body or
+ * key, 409 `conflict` when another variable already has the new key.
+ * Recorded in the audit log. Requires a `write` key.
+ */
+export const updateTemplateVariable = apiRoute('/api/v1/templates/[id]/variables/[key]', async (request: Request, context: IdKeyRouteContext, log) => {
+	const access = await requireApiKey(request.headers, { template: ['update'] });
+	if (!access.ok) return errorResponse(access.error);
+	log.workspaceId = access.data.workspaceId;
+
+	const json = await readJsonBody(request);
+	if (!json.ok && json.reason === 'too_large') return httpErrorResponse('payload_too_large', `The request body must be at most ${MAX_BODY_BYTES} bytes.`);
+	const body = updateVariableBody.safeParse(json.ok ? json.data : null);
+	if (!body.success) return invalidInputResponse(body.error);
+
+	const { id, key } = await context.params;
+	const updated = await updateDraftVariable(access.data.workspaceId, id, key, body.data, apiKeyActor(access.data.keyId));
+	return updated.ok ? Response.json(updated.data) : errorResponse(updated.error);
 });

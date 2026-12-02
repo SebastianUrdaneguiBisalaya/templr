@@ -9,16 +9,17 @@
  */
 
 import { API_KEY_HEADER } from '@templr/auth/api-keys/request';
+import { TEMPLATE_VARIABLE_KEY_PATTERN } from '@templr/templates/schemas';
 import { z } from 'zod';
 import { MAX_BODY_BYTES } from '../http/body';
 import { API_ERROR_STATUS } from '../http/responses';
-import { assetListQuery, COMPONENT_SCHEMAS, type ComponentName, createUploadBody, renderBody, templateListQuery, templateQuery } from './schemas';
+import { assetListQuery, COMPONENT_SCHEMAS, type ComponentName, createUploadBody, renderBody, templateListQuery, templateQuery, updateVariableBody } from './schemas';
 
 /** A JSON Schema as produced by Zod. */
 export type JsonSchema = z.core.JSONSchema.BaseSchema;
 
 /** An HTTP method of the API. */
-export type HttpMethod = 'delete' | 'get' | 'post';
+export type HttpMethod = 'delete' | 'get' | 'patch' | 'post';
 
 /** Who may call an operation. */
 type Access = 'public' | 'read' | 'write';
@@ -91,6 +92,19 @@ export const OPERATIONS: readonly OperationSpec[] = [
 		query: templateQuery,
 		success: { description: 'The variables of the template.', schema: 'TemplateVariableList', status: 200 },
 		summary: 'List template variables',
+		tag: 'Templates',
+	},
+	{
+		access: 'write',
+		body: updateVariableBody,
+		description:
+			'Renames a variable of the draft, changes its fallback (`null` for nothing) or both, at every occurrence, and returns the variable as it is now. Published versions are not changed. 404 when the template or the variable does not exist; 409 `conflict` when another variable already has the new key. Recorded in the audit log.',
+		errors: [400, 404, 409, 413],
+		method: 'patch',
+		operationId: 'updateTemplateVariable',
+		path: '/api/v1/templates/{id}/variables/{key}',
+		success: { description: 'The updated variable.', schema: 'TemplateVariable', status: 200 },
+		summary: 'Update a template variable',
 		tag: 'Templates',
 	},
 	{
@@ -167,12 +181,18 @@ const STATUS_DESCRIPTIONS: Readonly<Record<number, string>> = {
 	401: 'Missing, unknown or expired API key (`unauthorized`).',
 	403: 'The API key scope does not allow this (`forbidden`).',
 	404: 'Not found, or it belongs to another workspace (`not_found`).',
-	409: 'The file is not in the bucket yet (`upload_missing`).',
+	409: 'The file is not in the bucket yet (`upload_missing`), or the change clashes with what exists (`conflict`).',
 	413: `The body is over ${MAX_BODY_BYTES} bytes (\`payload_too_large\`).`,
 	429: 'The API key is over its rate limit (`rate_limited`); see `Retry-After`.',
 	500: 'Unexpected error (`internal_error`, `database_error`, `render_failed`).',
 	502: 'The bucket failed the request (`storage_error`).',
 	503: 'Image uploads are not configured on this instance (`storage_not_configured`).',
+};
+
+/** Path parameters are resource ids (UUIDs), except those listed here. */
+const UUID_SCHEMA: JsonSchema = { format: 'uuid', type: 'string' };
+const PATH_PARAMETER_SCHEMAS: Readonly<Record<string, JsonSchema>> = {
+	key: { description: 'The key of a template variable.', pattern: TEMPLATE_VARIABLE_KEY_PATTERN.source, type: 'string' },
 };
 
 const ref = (name: ComponentName) => ({ $ref: `#/components/schemas/${name}` });
@@ -212,7 +232,7 @@ function successContent(spec: OperationSpec) {
 
 /** Turns an {@link OperationSpec} into an OpenAPI operation. */
 function toOperation(spec: OperationSpec) {
-	const pathParameters = [...spec.path.matchAll(/\{([^}]+)\}/g)].map(([, name = '']) => ({ in: 'path' as const, name, required: true, schema: { format: 'uuid', type: 'string' as const } }));
+	const pathParameters = [...spec.path.matchAll(/\{([^}]+)\}/g)].map(([, name = '']) => ({ in: 'path' as const, name, required: true, schema: PATH_PARAMETER_SCHEMAS[name] ?? UUID_SCHEMA }));
 	const errors = [...new Set([...(spec.access === 'public' ? [] : AUTH_ERRORS), ...spec.errors])].sort((a, b) => a - b);
 	const responses = Object.fromEntries([
 		[String(spec.success.status), { content: successContent(spec), description: spec.success.description }],

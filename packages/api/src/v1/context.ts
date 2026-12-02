@@ -13,3 +13,8 @@ export type StaticRouteContext = object;
 export interface IdRouteContext {
 	readonly params: Promise<{ readonly id: string }>;
 }
+
+/** A route with `[id]` and `[key]` segments, e.g. a variable of a template. */
+export interface IdKeyRouteContext {
+	readonly params: Promise<{ readonly id: string; readonly key: string }>;
+}

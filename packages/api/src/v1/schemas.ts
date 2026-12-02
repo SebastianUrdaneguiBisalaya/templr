@@ -12,7 +12,15 @@
 
 import { createUploadInputSchema } from '@templr/assets/schemas';
 import { pageQuerySchema } from '@templr/database/pagination';
-import { templateAttributeValueSchema, templateDocumentSchema, templateListQuerySchema, templateMarkSchema, templateNodeSchema, templateValuesSchema } from '@templr/templates/schemas';
+import {
+	templateAttributeValueSchema,
+	templateDocumentSchema,
+	templateListQuerySchema,
+	templateMarkSchema,
+	templateNodeSchema,
+	templateValuesSchema,
+	templateVariableChangeSchema,
+} from '@templr/templates/schemas';
 import { z } from 'zod';
 import { draftQuerySchema } from '../http/draft';
 import { API_ERROR_STATUS } from '../http/responses';
@@ -27,6 +35,9 @@ export const templateQuery = draftQuerySchema;
 
 /** `POST /api/v1/templates/:id/render`: values for the placeholders, by key; missing keys use the placeholder's fallback. */
 export const renderBody = z.object({ values: templateValuesSchema.optional() });
+
+/** `PATCH /api/v1/templates/:id/variables/:key`: the new key, the new fallback (`null` for nothing) or both. */
+export const updateVariableBody = templateVariableChangeSchema;
 
 /** `GET /api/v1/assets`: `cursor` and `limit`. */
 export const assetListQuery = pageQuerySchema;

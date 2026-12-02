@@ -34,6 +34,7 @@ export interface ApiErrorBody {
 
 /** The HTTP status of every error code. */
 export const API_ERROR_STATUS: Readonly<Record<ApiErrorCode, number>> = {
+	conflict: 409,
 	cors_forbidden: 403,
 	database_error: 500,
 	forbidden: 403,
