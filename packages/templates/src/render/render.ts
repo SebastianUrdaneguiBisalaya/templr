@@ -20,6 +20,8 @@ import { parseTemplateValues, type templateValuesSchema } from './values';
 export interface RenderTemplateInput {
 	/** The template document, usually read from the database. Validated before rendering. */
 	readonly document: z.input<typeof templateDocumentSchema>;
+	/** The public URL of the instance the social icons are served from. Defaults to `BETTER_AUTH_URL`; without either, icon paths are relative. */
+	readonly publicUrl?: string;
 	/** Values for the template placeholders, by key. Validated before rendering; missing keys use the placeholder's fallback. */
 	readonly values?: z.input<typeof templateValuesSchema>;
 }
@@ -55,7 +57,7 @@ export async function renderTemplate(input: RenderTemplateInput): Promise<Templa
 	const values = parseTemplateValues(input.values);
 	if (!values.ok) return values;
 
-	const extensions = createTemplateExtensions(values.data);
+	const extensions = createTemplateExtensions(values.data, { publicUrl: resolvePublicUrl(input.publicUrl) });
 	const checked = checkDocument(parsed.data, extensions);
 	if (!checked.ok) return checked;
 
@@ -74,6 +76,12 @@ export async function renderTemplate(input: RenderTemplateInput): Promise<Templa
 	} finally {
 		editor?.destroy();
 	}
+}
+
+/** The public URL of the instance without a trailing slash: the given one, else `BETTER_AUTH_URL`, else empty. */
+function resolvePublicUrl(publicUrl: string | undefined): string {
+	const url = z.url().safeParse(publicUrl ?? process.env.BETTER_AUTH_URL);
+	return url.success ? url.data.replace(/\/+$/, '') : '';
 }
 
 /**
