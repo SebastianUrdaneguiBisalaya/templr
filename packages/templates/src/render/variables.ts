@@ -91,3 +91,35 @@ export function listTemplateVariables(document: TemplateDocument): readonly Temp
 	visit(document.content);
 	return [...variables.values()];
 }
+
+/** A variable of a template document, with how many times it is used. */
+export interface TemplateVariableUsage extends TemplateVariable {
+	/** How many times the document uses it. */
+	readonly count: number;
+}
+
+/**
+ * Lists the variables of a template document like
+ * {@link listTemplateVariables}, with how many times each key is used.
+ *
+ * @example
+ * ```ts
+ * listTemplateVariableUsages(document); // [{ key: 'name', fallback: 'there', count: 2 }]
+ * ```
+ *
+ * @param document - A validated template document.
+ */
+export function listTemplateVariableUsages(document: TemplateDocument): readonly TemplateVariableUsage[] {
+	const counts = new Map<string, number>();
+	const visit = (nodes: readonly TemplateNode[]) => {
+		for (const node of nodes) {
+			if (node.type === 'variable') {
+				const attributes = variableAttributesSchema.safeParse(node.attrs ?? {});
+				if (attributes.success) counts.set(attributes.data.key, (counts.get(attributes.data.key) ?? 0) + 1);
+			}
+			if (node.content) visit(node.content);
+		}
+	};
+	visit(document.content);
+	return listTemplateVariables(document).map(variable => ({ ...variable, count: counts.get(variable.key) ?? 0 }));
+}

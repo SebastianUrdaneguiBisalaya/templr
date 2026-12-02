@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { TemplateDocument, TemplateNode } from './document';
-import { listInvalidVariableKeys, listTemplateVariables, TEMPLATE_VARIABLE_KEY_PATTERN, TEMPLATE_VARIABLE_TEXT_PATTERN } from './variables';
+import { listInvalidVariableKeys, listTemplateVariables, listTemplateVariableUsages, TEMPLATE_VARIABLE_KEY_PATTERN, TEMPLATE_VARIABLE_TEXT_PATTERN } from './variables';
 
 const variable = (key: string, fallback: string | null = null): TemplateNode => ({ attrs: { fallback, key }, type: 'variable' });
 const paragraph = (...content: TemplateNode[]): TemplateNode => ({ content, type: 'paragraph' });
@@ -22,6 +22,21 @@ describe('listTemplateVariables', () => {
 
 	test('returns nothing for a document without variables', () => {
 		expect(listTemplateVariables(doc(paragraph({ text: 'Hi', type: 'text' })))).toEqual([]);
+	});
+});
+
+describe('listTemplateVariableUsages', () => {
+	test('counts every use of each key, nested ones included', () => {
+		const document = doc(paragraph(variable('name', 'there'), variable('plan')), { content: [paragraph(variable('name', 'friend'))], type: 'section' });
+
+		expect(listTemplateVariableUsages(document)).toEqual([
+			{ count: 2, fallback: 'there', key: 'name' },
+			{ count: 1, fallback: null, key: 'plan' },
+		]);
+	});
+
+	test('returns nothing for a document without variables', () => {
+		expect(listTemplateVariableUsages(doc(paragraph({ text: 'Hi', type: 'text' })))).toEqual([]);
 	});
 });
 

@@ -22,9 +22,11 @@ export { templateValuesSchema } from './render/values';
 export {
 	listInvalidVariableKeys,
 	listTemplateVariables,
+	listTemplateVariableUsages,
 	TEMPLATE_VARIABLE_KEY_PATTERN,
 	TEMPLATE_VARIABLE_TEXT_PATTERN,
 	type TemplateVariable,
+	type TemplateVariableUsage,
 	templateVariableKeySchema,
 } from './render/variables';
 export { templateVersionListQuerySchema, templateVersionNumberSchema, versionCursorSchema } from './versions/schemas';
