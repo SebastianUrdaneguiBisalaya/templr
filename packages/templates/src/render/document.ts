@@ -46,3 +46,15 @@ export type TemplateNode = z.output<typeof templateNodeSchema>;
 
 /** A template document as stored: TipTap JSON with a `doc` root. */
 export type TemplateDocument = z.output<typeof templateDocumentSchema>;
+
+/**
+ * Validates the document the editor holds (`editor.getJSON()`). The editor
+ * keeps `undefined` in some attributes (e.g. the email styles left unset in the
+ * inspector), which JSON cannot hold, so they are dropped first, as storing
+ * the document as JSON would.
+ *
+ * @param content - The editor's document.
+ */
+export function parseEditorDocument(content: object) {
+	return templateDocumentSchema.safeParse(JSON.parse(JSON.stringify(content)));
+}
