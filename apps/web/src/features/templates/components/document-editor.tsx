@@ -7,12 +7,12 @@ import { imageSlashCommand, useEditorImage } from '@react-email/editor/plugins';
 import { BULLET_LIST, BUTTON, CODE, DIVIDER, FOUR_COLUMNS, H1, H2, H3, NUMBERED_LIST, QUOTE, SECTION, type SlashCommandItem, TEXT, THREE_COLUMNS, TWO_COLUMNS } from '@react-email/editor/ui';
 import { useTranslation } from '@templr/i18n/react';
 import { createTemplateExtensions } from '@templr/templates/extensions';
-import { COMPONENT_NODE_TYPE, HTML_NODE_TYPE, parseEditorDocument, type TemplateDocument, type TemplateNode } from '@templr/templates/schemas';
+import { COMPONENT_NODE_TYPE, DEFAULT_SPACER_HEIGHT, HTML_NODE_TYPE, parseEditorDocument, SPACER_NODE_TYPE, type TemplateDocument, type TemplateNode } from '@templr/templates/schemas';
 import { Button } from '@templr/ui/components/button';
 import { toast } from '@templr/ui/components/toast';
 import type { Editor } from '@tiptap/core';
 import { useHotkeys } from '@usehotkeys/react';
-import { BlocksIcon, CodeIcon, ImagesIcon } from 'lucide-react';
+import { BlocksIcon, CodeIcon, ImagesIcon, MoveVerticalIcon } from 'lucide-react';
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import { uploadAssetImage } from '@/features/assets/uploads';
 import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
@@ -245,8 +245,24 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 			searchTerms: ['html', 'code', 'css', 'custom', 'embed', t('templates.editor.blocks.html.title').toLowerCase()],
 			title: t('templates.editor.blocks.html.title'),
 		};
+		const spacer: SlashCommandItem = {
+			category: category('Layout'),
+			command: ({ editor: tiptap, range }) => {
+				tiptap
+					.chain()
+					.focus()
+					.deleteRange(range)
+					.insertContent({ attrs: { height: DEFAULT_SPACER_HEIGHT }, type: SPACER_NODE_TYPE })
+					.run();
+			},
+			description: t('templates.editor.blocks.spacer.description'),
+			icon: <MoveVerticalIcon size={20} />,
+			searchTerms: ['spacer', 'space', 'gap', 'margin', t('templates.editor.blocks.spacer.title').toLowerCase()],
+			title: t('templates.editor.blocks.spacer.title'),
+		};
 		return [
 			...translated,
+			spacer,
 			...(components ? [component] : []),
 			html,
 			{
