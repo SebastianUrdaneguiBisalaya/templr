@@ -248,6 +248,7 @@ export const es: Translation = {
 				fallbackLabel: 'Valor por defecto de {{key}}',
 				fallbackPlaceholder: 'Valor por defecto (si no se pasa uno)',
 				fallback: 'Valor por defecto: {{value}}',
+				htmlOnly: 'Solo se usa en bloques HTML. Insértala en el texto para darle un valor por defecto.',
 			},
 			status: {
 				saved: 'Guardado',

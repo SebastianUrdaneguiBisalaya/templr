@@ -246,6 +246,7 @@ export const en = {
 				fallbackLabel: 'Fallback of {{key}}',
 				fallbackPlaceholder: 'Fallback (when no value is passed)',
 				fallback: 'Fallback: {{value}}',
+				htmlOnly: 'Only used in HTML blocks. Insert it in the text to give it a fallback.',
 			},
 			status: {
 				saved: 'Saved',

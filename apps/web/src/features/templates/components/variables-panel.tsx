@@ -86,6 +86,17 @@ export function VariablesPanel({ editable }: VariablesPanelProps) {
 			return parsed.success ? listTemplateVariableUsages(parsed.data) : [];
 		},
 	});
+	// Keys with a variable node; the others are only written in HTML blocks, which have no fallback.
+	const nodeKeys = useEditorState({
+		editor,
+		selector: ({ editor: current }) => {
+			const keys: string[] = [];
+			current?.state.doc.descendants(node => {
+				if (node.type.name === 'variable' && typeof node.attrs.key === 'string') keys.push(node.attrs.key);
+			});
+			return keys;
+		},
+	});
 	const schema = useMemo(() => createVariableSchema(t), [t]);
 	const form = useForm<CreateVariableValues>({ defaultValues: { key: '' }, resolver: zodResolver(schema) });
 
@@ -130,7 +141,9 @@ export function VariablesPanel({ editable }: VariablesPanelProps) {
 								)}
 								<Badge variant='secondary'>{t('templates.editor.variables.uses', { count: variable.count })}</Badge>
 							</div>
-							{editable && editor ? (
+							{!nodeKeys?.includes(variable.key) ? (
+								<p className='text-xs text-muted-foreground'>{t('templates.editor.variables.htmlOnly')}</p>
+							) : editable && editor ? (
 								<FallbackInput editor={editor} key={variable.fallback ?? ''} variable={variable} />
 							) : (
 								variable.fallback !== null && <p className='truncate text-xs text-muted-foreground'>{t('templates.editor.variables.fallback', { value: variable.fallback })}</p>
