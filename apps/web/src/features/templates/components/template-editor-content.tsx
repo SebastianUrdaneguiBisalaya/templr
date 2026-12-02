@@ -28,7 +28,13 @@ export async function TemplateEditorContent({ params }: TemplateEditorContentPro
 	if (!template.ok) {
 		if (template.error.code === 'not_found') notFound();
 		const t = await getT();
-		return <p className='p-4 text-sm text-destructive'>{t('templates.editor.loadFailed')}</p>;
+		return (
+			<>
+				{/* No name to show: hide the id instead of a breadcrumb skeleton. */}
+				<BreadcrumbLabels labels={{ [id]: null }} />
+				<p className='p-4 text-sm text-destructive'>{t('templates.editor.loadFailed')}</p>
+			</>
+		);
 	}
 
 	const versions = await templatesForRequest.listVersions(workspace.id, id, { limit: VERSION_HISTORY_LIMIT });
