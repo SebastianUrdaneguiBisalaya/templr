@@ -4,7 +4,7 @@ import '@react-email/editor/themes/default.css';
 import '@react-email/editor/styles/bubble-menu.css';
 import '@react-email/editor/styles/slash-command.css';
 import { imageSlashCommand, useEditorImage } from '@react-email/editor/plugins';
-import { defaultSlashCommands, type SlashCommandItem } from '@react-email/editor/ui';
+import { BULLET_LIST, BUTTON, CODE, DIVIDER, FOUR_COLUMNS, H1, H2, H3, NUMBERED_LIST, QUOTE, SECTION, type SlashCommandItem, TEXT, THREE_COLUMNS, TWO_COLUMNS } from '@react-email/editor/ui';
 import type { PreviewValues } from '@templr/api';
 import { useTranslation } from '@templr/i18n/react';
 import { createTemplateExtensions } from '@templr/templates/extensions';
@@ -33,6 +33,28 @@ import { VersionHistory, type VersionItem } from './version-history';
 const SAVE_HOTKEY = 'mod+s';
 
 type SaveStatus = 'error' | 'saved' | 'saving' | 'unsaved';
+
+/** The `@react-email/editor` blocks of the `/` menu and the side panel, with the key of their translated texts. */
+const BLOCKS = [
+	[TEXT, 'text'],
+	[H1, 'title'],
+	[H2, 'subtitle'],
+	[H3, 'heading'],
+	[BULLET_LIST, 'bulletList'],
+	[NUMBERED_LIST, 'numberedList'],
+	[QUOTE, 'quote'],
+	[CODE, 'code'],
+	[BUTTON, 'button'],
+	[DIVIDER, 'divider'],
+	[SECTION, 'section'],
+	[TWO_COLUMNS, 'twoColumns'],
+	[THREE_COLUMNS, 'threeColumns'],
+	[FOUR_COLUMNS, 'fourColumns'],
+	[imageSlashCommand, 'upload'],
+] as const;
+
+/** The key of the translated name of each `@react-email/editor` block category. */
+const BLOCK_CATEGORIES: Readonly<Record<string, 'layout' | 'text'>> = { Layout: 'layout', Text: 'text' };
 
 /** Whether a node, or any node inside it, is an image still uploading (its `src` is a local `blob:` URL). */
 function hasUploadingImage(node: TemplateNode): boolean {
@@ -74,24 +96,37 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 	// The browser image node uploads images; it has the same name, attributes and output as the template one.
 	const imageExtension = useEditorImage({ uploadImage: file => uploadAssetImage(file, workspaceId) });
 	const extensions = useMemo(() => [...createTemplateExtensions().filter(extension => extension.name !== 'image'), imageExtension], [imageExtension]);
-	const slashCommands = useMemo<SlashCommandItem[]>(
-		() => [
-			...defaultSlashCommands,
-			{ ...imageSlashCommand, description: t('templates.editor.commands.upload.description'), title: t('templates.editor.commands.upload.title') },
+	const slashCommands = useMemo<SlashCommandItem[]>(() => {
+		const category = (name: string) => {
+			const key = BLOCK_CATEGORIES[name];
+			return key === undefined ? name : t(`templates.editor.blockCategories.${key}`);
+		};
+		// Translated, and also found by their translated name in the `/` menu.
+		const translated = BLOCKS.map(([block, key]): SlashCommandItem => {
+			const title = t(`templates.editor.blocks.${key}.title`);
+			return {
+				...block,
+				category: category(block.category),
+				description: t(`templates.editor.blocks.${key}.description`),
+				searchTerms: [...(block.searchTerms ?? []), title.toLowerCase()],
+				title,
+			};
+		});
+		return [
+			...translated,
 			{
-				category: imageSlashCommand.category,
+				category: category(imageSlashCommand.category),
 				command: ({ editor, range }) => {
 					editor.chain().focus().deleteRange(range).run();
 					setGalleryOpen(true);
 				},
-				description: t('templates.editor.commands.gallery.description'),
+				description: t('templates.editor.blocks.gallery.description'),
 				icon: <ImagesIcon size={20} />,
-				searchTerms: ['image', 'gallery', 'asset', 'picture', 'photo'],
-				title: t('templates.editor.commands.gallery.title'),
+				searchTerms: ['image', 'gallery', 'asset', 'picture', 'photo', t('templates.editor.blocks.gallery.title').toLowerCase()],
+				title: t('templates.editor.blocks.gallery.title'),
 			},
-		],
-		[t]
-	);
+		];
+	}, [t]);
 
 	/** Saves the draft; resolves to whether it is saved. */
 	const save = useCallback(async (): Promise<boolean> => {
