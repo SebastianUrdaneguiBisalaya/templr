@@ -13,6 +13,50 @@ const variableAttributesSchema = z.object({
 	key: z.string().min(1),
 });
 
+const KEY = '[A-Za-z_][A-Za-z0-9_]*';
+
+/**
+ * A valid variable key: letters, digits and `_`, starting with a letter or `_`,
+ * e.g. `name` or `first_name`.
+ */
+export const TEMPLATE_VARIABLE_KEY_PATTERN = new RegExp(`^${KEY}$`);
+
+/**
+ * A variable written as text, `{{ key }}`, with any spaces around the key. The
+ * key is the first group. Global, to find every one in a text.
+ *
+ * @example
+ * ```ts
+ * [...'Hi {{ name }}!'.matchAll(TEMPLATE_VARIABLE_TEXT_PATTERN)][0]?.[1]; // 'name'
+ * ```
+ */
+export const TEMPLATE_VARIABLE_TEXT_PATTERN = new RegExp(`\\{\\{\\s*(${KEY})\\s*\\}\\}`, 'g');
+
+/** A variable key, validated with {@link TEMPLATE_VARIABLE_KEY_PATTERN}. */
+export const templateVariableKeySchema = z.string().regex(TEMPLATE_VARIABLE_KEY_PATTERN, 'Use letters, digits and _, starting with a letter or _.');
+
+/**
+ * Lists the keys of the variables of a document that break
+ * {@link TEMPLATE_VARIABLE_KEY_PATTERN}, once each, in document order.
+ *
+ * @param document - A template document.
+ */
+export function listInvalidVariableKeys(document: TemplateDocument): readonly string[] {
+	const invalid = new Set<string>();
+	const visit = (nodes: readonly TemplateNode[]) => {
+		for (const node of nodes) {
+			if (node.type === 'variable') {
+				const key = node.attrs?.key;
+				if (typeof key !== 'string') invalid.add(JSON.stringify(key ?? null));
+				else if (!TEMPLATE_VARIABLE_KEY_PATTERN.test(key)) invalid.add(key);
+			}
+			if (node.content) visit(node.content);
+		}
+	};
+	visit(document.content);
+	return [...invalid];
+}
+
 /** A variable of a template document. */
 export interface TemplateVariable {
 	/** What renders when no value is passed, or `null` for nothing. */

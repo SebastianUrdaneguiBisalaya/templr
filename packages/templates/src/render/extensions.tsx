@@ -92,7 +92,8 @@ export function createVariableNode(values: TemplateValues) {
 		},
 		renderHTML({ node }) {
 			const attributes = variableAttributesSchema.parse(node.attrs);
-			return ['span', { 'data-variable': attributes.key }, `{{${attributes.key}}}`];
+			const fallback = attributes.fallback === null ? {} : { 'data-fallback': attributes.fallback };
+			return ['span', { 'data-variable': attributes.key, ...fallback }, `{{${attributes.key}}}`];
 		},
 		renderToReactEmail: ({ node }) => {
 			const attributes = variableAttributesSchema.parse(node.attrs ?? {});

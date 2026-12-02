@@ -1,0 +1,19 @@
+/*
+ * Template variables as chips, in the editor and in read-only documents. The
+ * chip stays inline, so the formatting around it (bold, underline, link, font
+ * size) applies to it as it applies to the value in the email. The email is
+ * always white, so the colors are fixed rather than theme tokens.
+ */
+.tiptap span[data-variable] {
+	padding: 0.05em 0.35em;
+	border: 1px solid rgb(0 0 0 / 0.08);
+	border-radius: 0.375em;
+	background-color: rgb(0 0 0 / 0.05);
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+.tiptap span[data-variable].ProseMirror-selectednode {
+	outline: 2px solid rgb(14 116 144 / 0.45);
+	outline-offset: 1px;
+}

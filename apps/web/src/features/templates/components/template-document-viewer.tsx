@@ -5,6 +5,7 @@ import { EmailEditor } from '@react-email/editor';
 import { createTemplateExtensions } from '@templr/templates/extensions';
 import type { TemplateDocument } from '@templr/templates/schemas';
 import { useMemo } from 'react';
+import './variable-chip.css';
 
 interface TemplateDocumentViewerProps {
 	readonly document: TemplateDocument;

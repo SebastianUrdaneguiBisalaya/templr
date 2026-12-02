@@ -51,7 +51,14 @@ export { createTemplateExtensions, createVariableNode, ImageNode } from './rende
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
 export { renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate, renderWorkspaceTemplateVersion } from './render/stored';
 export { parseTemplateValues, type TemplateValues, templateValuesSchema } from './render/values';
-export { listTemplateVariables, type TemplateVariable } from './render/variables';
+export {
+	listInvalidVariableKeys,
+	listTemplateVariables,
+	TEMPLATE_VARIABLE_KEY_PATTERN,
+	TEMPLATE_VARIABLE_TEXT_PATTERN,
+	type TemplateVariable,
+	templateVariableKeySchema,
+} from './render/variables';
 export type { TemplatesFailure, TemplatesResult, TemplatesSuccess } from './types';
 export {
 	nextVersionNumber,

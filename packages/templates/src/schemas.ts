@@ -19,5 +19,12 @@ export {
 	templateNodeSchema,
 } from './render/document';
 export { templateValuesSchema } from './render/values';
-export { listTemplateVariables, type TemplateVariable } from './render/variables';
+export {
+	listInvalidVariableKeys,
+	listTemplateVariables,
+	TEMPLATE_VARIABLE_KEY_PATTERN,
+	TEMPLATE_VARIABLE_TEXT_PATTERN,
+	type TemplateVariable,
+	templateVariableKeySchema,
+} from './render/variables';
 export { templateVersionListQuerySchema, templateVersionNumberSchema, versionCursorSchema } from './versions/schemas';

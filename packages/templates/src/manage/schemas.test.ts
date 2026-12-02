@@ -19,6 +19,13 @@ describe('parseCreateInput and parseUpdateInput', () => {
 		expect(result.data?.name).toBe('Welcome');
 	});
 
+	test('rejects documents with invalid variable keys as invalid_document', () => {
+		const withVariable = (key: string) => ({ content: [{ content: [{ attrs: { fallback: null, key }, type: 'variable' }], type: 'paragraph' }], type: 'doc' as const });
+		expect(parseCreateInput({ document: withVariable('first name'), name: 'Welcome' }).error?.code).toBe('invalid_document');
+		expect(parseUpdateInput({ document: withVariable('2fa') }).error?.code).toBe('invalid_document');
+		expect(parseUpdateInput({ document: withVariable('first_name') }).ok).toBeTrue();
+	});
+
 	test('reports an invalid document as invalid_document', () => {
 		const result = parseCreateInput({ document: { content: [], type: 'doc' }, name: 'Welcome' });
 		expect(result.error?.code).toBe('invalid_document');

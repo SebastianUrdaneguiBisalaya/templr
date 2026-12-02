@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { TemplateDocument, TemplateNode } from './document';
-import { listTemplateVariables } from './variables';
+import { listInvalidVariableKeys, listTemplateVariables, TEMPLATE_VARIABLE_KEY_PATTERN, TEMPLATE_VARIABLE_TEXT_PATTERN } from './variables';
 
 const variable = (key: string, fallback: string | null = null): TemplateNode => ({ attrs: { fallback, key }, type: 'variable' });
 const paragraph = (...content: TemplateNode[]): TemplateNode => ({ content, type: 'paragraph' });
@@ -22,5 +22,41 @@ describe('listTemplateVariables', () => {
 
 	test('returns nothing for a document without variables', () => {
 		expect(listTemplateVariables(doc(paragraph({ text: 'Hi', type: 'text' })))).toEqual([]);
+	});
+});
+
+describe('TEMPLATE_VARIABLE_KEY_PATTERN', () => {
+	test('accepts letters, digits and _, starting with a letter or _', () => {
+		for (const key of ['name', 'first_name', '_id', 'Plan2']) expect(TEMPLATE_VARIABLE_KEY_PATTERN.test(key)).toBeTrue();
+	});
+
+	test('rejects spaces, symbols, a leading digit and empty keys', () => {
+		for (const key of ['first name', 'first-name', '2fa', '', ' name', 'name}']) expect(TEMPLATE_VARIABLE_KEY_PATTERN.test(key)).toBeFalse();
+	});
+});
+
+describe('TEMPLATE_VARIABLE_TEXT_PATTERN', () => {
+	const keys = (text: string) => [...text.matchAll(TEMPLATE_VARIABLE_TEXT_PATTERN)].map(match => match[1]);
+
+	test('finds the trimmed key whatever the spaces around it', () => {
+		expect(keys('{{name}} {{ name }} {{name }} {{ name}} {{  name\t}}')).toEqual(['name', 'name', 'name', 'name', 'name']);
+	});
+
+	test('leaves out invalid keys', () => {
+		expect(keys('Hi {{ first name }}, {{}}, {{ 2fa }}, {{ plan }}')).toEqual(['plan']);
+	});
+});
+
+describe('listInvalidVariableKeys', () => {
+	test('lists each invalid key once', () => {
+		expect(listInvalidVariableKeys(doc(paragraph(variable('name'), variable('first name'), variable('first name'), variable(''))))).toEqual(['first name', '']);
+	});
+
+	test('reports variables without a text key', () => {
+		expect(listInvalidVariableKeys(doc(paragraph({ type: 'variable' }, { attrs: { key: 3 }, type: 'variable' })))).toEqual(['null', '3']);
+	});
+
+	test('returns nothing when every key is valid', () => {
+		expect(listInvalidVariableKeys(doc(paragraph(variable('name'), variable('plan_2'))))).toEqual([]);
 	});
 });
