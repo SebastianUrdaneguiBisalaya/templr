@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { AppSidebarSkeleton } from '@/features/dashboard/components/app-sidebar-skeleton';
 import { DashboardShell } from '@/features/dashboard/components/dashboard-shell';
 import { SessionSidebar } from '@/features/dashboard/components/session-sidebar';
+import { ThemeProvider } from '@/lib/theme/theme-provider';
 
 /**
  * Every protected page. The proxy only checks that a session cookie exists;
@@ -11,14 +12,16 @@ import { SessionSidebar } from '@/features/dashboard/components/session-sidebar'
  */
 export default function DashboardLayout({ children }: LayoutProps<'/[lang]'>) {
 	return (
-		<DashboardShell
-			sidebar={
-				<Suspense fallback={<AppSidebarSkeleton />}>
-					<SessionSidebar />
-				</Suspense>
-			}
-		>
-			{children}
-		</DashboardShell>
+		<ThemeProvider>
+			<DashboardShell
+				sidebar={
+					<Suspense fallback={<AppSidebarSkeleton />}>
+						<SessionSidebar />
+					</Suspense>
+				}
+			>
+				{children}
+			</DashboardShell>
+		</ThemeProvider>
 	);
 }

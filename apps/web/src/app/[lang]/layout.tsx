@@ -7,7 +7,6 @@ import { Toaster } from '@templr/ui/components/toast';
 import { TooltipProvider } from '@templr/ui/components/tooltip';
 import { cn } from '@templr/ui/lib/utils';
 import { getLocale, getT } from '@/lib/i18n';
-import { ThemeProvider } from '@/lib/theme/theme-provider';
 
 const geistSans = Geist({ subsets: ['latin'], variable: '--font-sans' });
 
@@ -32,10 +31,8 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
 		<html lang={locale} suppressHydrationWarning className={cn('h-full', 'antialiased', 'font-sans', geistSans.variable, geistMono.variable)}>
 			<body className='min-h-full flex flex-col'>
 				<I18nProvider locale={locale}>
-					<ThemeProvider>
-						<TooltipProvider>{children}</TooltipProvider>
-						<Toaster />
-					</ThemeProvider>
+					<TooltipProvider>{children}</TooltipProvider>
+					<Toaster />
 				</I18nProvider>
 			</body>
 		</html>
