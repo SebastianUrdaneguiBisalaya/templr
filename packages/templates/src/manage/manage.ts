@@ -12,6 +12,7 @@ import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, toPag
 import { templates } from '@templr/database/schema';
 import { and, count, desc, eq } from 'drizzle-orm';
 import { attempt, failure, success, TemplatesError } from '../errors';
+import { sanitizeHtmlBlocks } from '../render/html';
 import type { TemplatesResult } from '../types';
 import { authorize } from './access';
 import { type CreateTemplateInput, parseCreateInput, parseTemplateId, parseUpdateInput, type Template, type TemplateRow, type TemplateSummary, toTemplate, type UpdateTemplateInput } from './schemas';
@@ -56,7 +57,7 @@ export async function createTemplate(userId: string, workspaceId: string, input:
 	const rows = await attempt('Could not create the template.', () =>
 		db
 			.insert(templates)
-			.values({ ...parsed.data, workspaceId: access.data.workspaceId })
+			.values({ ...parsed.data, document: sanitizeHtmlBlocks(parsed.data.document), workspaceId: access.data.workspaceId })
 			.returning()
 	);
 	const created = fromRows(rows);
@@ -166,7 +167,7 @@ export async function updateTemplate(userId: string, workspaceId: string, templa
 	const rows = await attempt('Could not update the template.', () =>
 		db
 			.update(templates)
-			.set(parsed.data)
+			.set(parsed.data.document === undefined ? parsed.data : { ...parsed.data, document: sanitizeHtmlBlocks(parsed.data.document) })
 			.where(and(eq(templates.workspaceId, access.data.workspaceId), eq(templates.id, id.data)))
 			.returning()
 	);

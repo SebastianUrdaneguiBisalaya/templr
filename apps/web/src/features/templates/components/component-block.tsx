@@ -6,38 +6,14 @@ import { ComponentNode } from '@templr/templates/extensions';
 import { Spinner } from '@templr/ui/components/spinner';
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { BlocksIcon, CircleAlertIcon } from 'lucide-react';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { previewComponentAction } from '@/lib/components/actions';
+import { HtmlFrame } from './html-frame';
 
 /** The workspace whose components the editor shows; set by the canvas. */
 export const ComponentWorkspaceContext = createContext<string | null>(null);
 
 type PreviewState = { readonly status: 'error' } | { readonly status: 'loading' } | { readonly status: 'missing' } | { readonly html: string; readonly name: string; readonly status: 'ready' };
-
-/** The rendered component in a frame as tall as its content; it cannot be edited or run scripts. */
-function ComponentFrame({ html, name }: { readonly html: string; readonly name: string }) {
-	const frame = useRef<HTMLIFrameElement>(null);
-	const [height, setHeight] = useState(0);
-
-	function measure() {
-		const body = frame.current?.contentDocument?.body;
-		if (body) setHeight(body.scrollHeight);
-	}
-
-	return (
-		<iframe
-			className='pointer-events-none block w-full border-0 bg-transparent'
-			onLoad={measure}
-			ref={frame}
-			// Same origin only to measure its height; scripts stay blocked.
-			sandbox='allow-same-origin'
-			srcDoc={html}
-			style={{ height }}
-			tabIndex={-1}
-			title={name}
-		/>
-	);
-}
 
 /** A component inside a template: its current content, read-only, or a notice when it was deleted. */
 function ComponentBlockView({ node }: NodeViewProps) {
@@ -71,7 +47,7 @@ function ComponentBlockView({ node }: NodeViewProps) {
 				{state.status === 'ready' ? state.name : t('templates.editor.component.label')}
 			</span>
 			{state.status === 'ready' ? (
-				<ComponentFrame html={state.html} name={state.name} />
+				<HtmlFrame html={state.html} title={state.name} />
 			) : state.status === 'loading' ? (
 				<div className='flex h-16 items-center justify-center'>
 					<Spinner />

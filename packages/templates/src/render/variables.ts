@@ -6,7 +6,7 @@
  */
 
 import { z } from 'zod';
-import type { TemplateDocument, TemplateNode } from './document';
+import { HTML_NODE_TYPE, htmlOf, type TemplateDocument, type TemplateNode } from './document';
 
 const variableAttributesSchema = z.object({
 	fallback: z.string().nullable().catch(null),
@@ -31,6 +31,17 @@ export const TEMPLATE_VARIABLE_KEY_PATTERN = new RegExp(`^${KEY}$`);
  * ```
  */
 export const TEMPLATE_VARIABLE_TEXT_PATTERN = new RegExp(`\\{\\{\\s*(${KEY})\\s*\\}\\}`, 'g');
+
+/**
+ * The keys of the variables written as `{{ key }}` in the HTML of an HTML
+ * block, once per use, in order; none for any other node.
+ *
+ * @param node - A node of a template document.
+ */
+export function listHtmlVariableKeys(node: TemplateNode): readonly string[] {
+	if (node.type !== HTML_NODE_TYPE) return [];
+	return [...htmlOf(node).matchAll(TEMPLATE_VARIABLE_TEXT_PATTERN)].flatMap(match => (match[1] === undefined ? [] : [match[1]]));
+}
 
 /** A variable key, validated with {@link TEMPLATE_VARIABLE_KEY_PATTERN}. */
 export const templateVariableKeySchema = z.string().regex(TEMPLATE_VARIABLE_KEY_PATTERN, 'Use letters, digits and _, starting with a letter or _.');
@@ -67,8 +78,9 @@ export interface TemplateVariable {
 
 /**
  * Lists the variables of a template document, once per key, in document
- * order. A key used more than once keeps its first fallback. Variables
- * without a valid key are left out.
+ * order: variable nodes and the `{{ key }}` written in HTML blocks. A key used
+ * more than once keeps the fallback of its first variable node; a key only
+ * used in HTML blocks has none. Variables without a valid key are left out.
  *
  * @example
  * ```ts
@@ -79,11 +91,21 @@ export interface TemplateVariable {
  */
 export function listTemplateVariables(document: TemplateDocument): readonly TemplateVariable[] {
 	const variables = new Map<string, TemplateVariable>();
+	/** Keys found only in HTML blocks so far: a later variable node gives them its fallback. */
+	const htmlOnly = new Set<string>();
 	const visit = (nodes: readonly TemplateNode[]) => {
 		for (const node of nodes) {
 			if (node.type === 'variable') {
 				const attributes = variableAttributesSchema.safeParse(node.attrs ?? {});
-				if (attributes.success && !variables.has(attributes.data.key)) variables.set(attributes.data.key, attributes.data);
+				if (attributes.success && (!variables.has(attributes.data.key) || htmlOnly.has(attributes.data.key))) {
+					variables.set(attributes.data.key, attributes.data);
+					htmlOnly.delete(attributes.data.key);
+				}
+			}
+			for (const key of listHtmlVariableKeys(node)) {
+				if (variables.has(key)) continue;
+				variables.set(key, { fallback: null, key });
+				htmlOnly.add(key);
 			}
 			if (node.content) visit(node.content);
 		}
@@ -117,6 +139,7 @@ export function listTemplateVariableUsages(document: TemplateDocument): readonly
 				const attributes = variableAttributesSchema.safeParse(node.attrs ?? {});
 				if (attributes.success) counts.set(attributes.data.key, (counts.get(attributes.data.key) ?? 0) + 1);
 			}
+			for (const key of listHtmlVariableKeys(node)) counts.set(key, (counts.get(key) ?? 0) + 1);
 			if (node.content) visit(node.content);
 		}
 	};

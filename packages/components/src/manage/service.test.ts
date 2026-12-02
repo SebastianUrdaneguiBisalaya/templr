@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { type AuditEventInput, userActor } from '@templr/audit/events';
 import { can, type WorkspaceRole } from '@templr/auth/permissions';
 import { toPage } from '@templr/database/pagination';
-import type { TemplateDocument } from '@templr/templates/schemas';
+import { HTML_NODE_TYPE, MAX_HTML_BLOCK_BYTES, type TemplateDocument } from '@templr/templates/schemas';
 import { ComponentsError, failure, success } from '../errors';
 import type { ComponentRow } from './schemas';
 import { type ComponentRepository, type ComponentService, componentService } from './service';
@@ -149,6 +149,28 @@ describe('componentService', () => {
 		expect(!unknown.ok && unknown.error.code).toBe('not_found');
 		expect(!malformed.ok && malformed.error.code).toBe('not_found');
 		expect(store.workspaces).toEqual([]);
+	});
+
+	test('saves HTML blocks sanitized', async () => {
+		const unsafe = { content: [{ attrs: { html: '<p>Hi</p><script>steal()</script>' }, type: HTML_NODE_TYPE }], type: 'doc' as const };
+		const safe = { content: [{ attrs: { html: '<p>Hi</p>' }, type: HTML_NODE_TYPE }], type: 'doc' as const };
+		const row = seed(EDITOR_WORKSPACE);
+
+		const created = await service.create(USER_ID, EDITOR_WORKSPACE, { document: unsafe, name: 'Html' });
+		await service.update(USER_ID, EDITOR_WORKSPACE, row.id, { document: unsafe });
+
+		if (!created.ok) throw created.error;
+		expect(store.rows.get(created.data.id)?.document).toEqual(safe);
+		expect(store.rows.get(row.id)?.document).toEqual(safe);
+	});
+
+	test('rejects an HTML block over the size limit, without saving', async () => {
+		const large = { content: [{ attrs: { html: 'a'.repeat(MAX_HTML_BLOCK_BYTES + 1) }, type: HTML_NODE_TYPE }], type: 'doc' as const };
+
+		const created = await service.create(USER_ID, EDITOR_WORKSPACE, { document: large, name: 'Large' });
+
+		expect(!created.ok && created.error.code).toBe('invalid_document');
+		expect(store.rows.size).toBe(0);
 	});
 
 	test('rejects a component inside a component, without saving', async () => {

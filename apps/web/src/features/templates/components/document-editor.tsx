@@ -7,12 +7,12 @@ import { imageSlashCommand, useEditorImage } from '@react-email/editor/plugins';
 import { BULLET_LIST, BUTTON, CODE, DIVIDER, FOUR_COLUMNS, H1, H2, H3, NUMBERED_LIST, QUOTE, SECTION, type SlashCommandItem, TEXT, THREE_COLUMNS, TWO_COLUMNS } from '@react-email/editor/ui';
 import { useTranslation } from '@templr/i18n/react';
 import { createTemplateExtensions } from '@templr/templates/extensions';
-import { COMPONENT_NODE_TYPE, parseEditorDocument, type TemplateDocument, type TemplateNode } from '@templr/templates/schemas';
+import { COMPONENT_NODE_TYPE, HTML_NODE_TYPE, parseEditorDocument, type TemplateDocument, type TemplateNode } from '@templr/templates/schemas';
 import { Button } from '@templr/ui/components/button';
 import { toast } from '@templr/ui/components/toast';
 import type { Editor } from '@tiptap/core';
 import { useHotkeys } from '@usehotkeys/react';
-import { BlocksIcon, ImagesIcon } from 'lucide-react';
+import { BlocksIcon, CodeIcon, ImagesIcon } from 'lucide-react';
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import { uploadAssetImage } from '@/features/assets/uploads';
 import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
@@ -23,6 +23,8 @@ import { ComponentBlock, ComponentWorkspaceContext } from './component-block';
 import { ComponentPickerDialog } from './component-picker-dialog';
 import { EditorSidebar } from './editor-sidebar';
 import { EmailCanvas } from './email-canvas';
+import { HtmlBlock } from './html-block';
+import { HtmlEditorDialog } from './html-editor-dialog';
 import { VariableChip } from './variable-chip';
 
 /** The shortcut that saves right away. */
@@ -54,7 +56,7 @@ const BLOCKS = [
 const BLOCK_CATEGORIES: Readonly<Record<string, 'layout' | 'text'>> = { Layout: 'layout', Text: 'text' };
 
 /** The server extensions the editor replaces with its own version (same name, attributes and output). */
-const REPLACED_EXTENSIONS: ReadonlySet<string> = new Set(['image', 'variable', COMPONENT_NODE_TYPE]);
+const REPLACED_EXTENSIONS: ReadonlySet<string> = new Set(['image', 'variable', COMPONENT_NODE_TYPE, HTML_NODE_TYPE]);
 
 /** Whether a node, or any node inside it, is an image still uploading (its `src` is a local `blob:` URL). */
 function hasUploadingImage(node: TemplateNode): boolean {
@@ -189,18 +191,20 @@ interface DocumentCanvasProps {
  * uploaded to the workspace images (with the upload toasts) from the `/`
  * menu, by pasting or dropping them, or picked from the workspace images.
  * With `components`, components of the workspace are inserted from the `/`
- * menu and shown read-only with their current content. Read-only when not
+ * menu and shown read-only with their current content. HTML blocks are
+ * inserted from the `/` menu, edited as code and previewed. Read-only when not
  * `editable`.
  */
 export function DocumentCanvas({ components = false, document, editable, editor, workspaceId }: DocumentCanvasProps) {
 	const { t } = useTranslation();
 	const [galleryOpen, setGalleryOpen] = useState(false);
 	const [componentPickerOpen, setComponentPickerOpen] = useState(false);
+	const [htmlDialogOpen, setHtmlDialogOpen] = useState(false);
 	// The browser image node uploads images; it has the same name, attributes and output as the template one.
 	const imageExtension = useEditorImage({ uploadImage: file => uploadAssetImage(file, workspaceId) });
-	// Column reordering, typing `{{ }}` and showing components only change how the document is edited, so the server does not need them.
+	// Column reordering, typing `{{ }}`, showing components and previewing HTML blocks only change how the document is edited, so the server does not need them.
 	const extensions = useMemo(
-		() => [...createTemplateExtensions().filter(extension => !REPLACED_EXTENSIONS.has(extension.name)), imageExtension, VariableChip, ComponentBlock, ColumnReorder],
+		() => [...createTemplateExtensions().filter(extension => !REPLACED_EXTENSIONS.has(extension.name)), imageExtension, VariableChip, ComponentBlock, HtmlBlock, ColumnReorder],
 		[imageExtension]
 	);
 	const slashCommands = useMemo<SlashCommandItem[]>(() => {
@@ -230,9 +234,21 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 			searchTerms: ['component', 'reusable', 'header', 'footer', t('templates.editor.blocks.component.title').toLowerCase()],
 			title: t('templates.editor.blocks.component.title'),
 		};
+		const html: SlashCommandItem = {
+			category: category('Layout'),
+			command: ({ editor: tiptap, range }) => {
+				tiptap.chain().focus().deleteRange(range).run();
+				setHtmlDialogOpen(true);
+			},
+			description: t('templates.editor.blocks.html.description'),
+			icon: <CodeIcon size={20} />,
+			searchTerms: ['html', 'code', 'css', 'custom', 'embed', t('templates.editor.blocks.html.title').toLowerCase()],
+			title: t('templates.editor.blocks.html.title'),
+		};
 		return [
 			...translated,
 			...(components ? [component] : []),
+			html,
 			{
 				category: category(imageSlashCommand.category),
 				command: ({ editor: tiptap, range }) => {
@@ -261,6 +277,12 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 				slashCommands={slashCommands}
 			/>
 			<AssetPickerDialog onOpenChange={setGalleryOpen} onPick={src => editor.editorRef.current?.chain().focus().setImage({ src }).run()} open={galleryOpen} workspaceId={workspaceId} />
+			<HtmlEditorDialog
+				html=''
+				onOpenChange={setHtmlDialogOpen}
+				onSave={html => editor.editorRef.current?.chain().focus().insertContent({ attrs: { html }, type: HTML_NODE_TYPE }).run()}
+				open={htmlDialogOpen}
+			/>
 			{components && (
 				<ComponentPickerDialog
 					onOpenChange={setComponentPickerOpen}

@@ -51,6 +51,11 @@ export { inlineComponents, listComponentIds } from './render/components';
 export {
 	BLANK_TEMPLATE_DOCUMENT,
 	COMPONENT_NODE_TYPE,
+	countOversizedHtmlBlocks,
+	HTML_NODE_TYPE,
+	htmlBlockBytes,
+	htmlOf,
+	MAX_HTML_BLOCK_BYTES,
 	parseEditorDocument,
 	type TemplateDocument,
 	type TemplateNode,
@@ -58,12 +63,14 @@ export {
 	templateMarkSchema,
 	templateNodeSchema,
 } from './render/document';
-export { ComponentNode, createTemplateExtensions, createVariableNode, ImageNode } from './render/extensions';
+export { ComponentNode, createTemplateExtensions, createVariableNode, HtmlNode, ImageNode } from './render/extensions';
+export { fillHtmlBlocks, sanitizeHtmlBlock, sanitizeHtmlBlocks } from './render/html';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
 export { resolveComponents } from './render/resolve';
 export { listWorkspaceTemplateVariables, renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate, renderWorkspaceTemplateVersion } from './render/stored';
 export { parseTemplateValues, type TemplateValues, templateValuesSchema } from './render/values';
 export {
+	listHtmlVariableKeys,
 	listInvalidVariableKeys,
 	listTemplateVariables,
 	listTemplateVariableUsages,

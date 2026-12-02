@@ -11,6 +11,7 @@
     ".": "./src/index.ts",
     "./errors": "./src/errors.ts",
     "./extensions": "./src/render/extensions.tsx",
+    "./sanitize": "./src/render/html.ts",
     "./schemas": "./src/schemas.ts"
   },
   "scripts": {
@@ -26,11 +27,13 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-email": "catalog:",
+    "sanitize-html": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/sanitize-html": "catalog:",
     "typescript": "catalog:"
   }
 }

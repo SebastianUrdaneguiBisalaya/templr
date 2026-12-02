@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import type { TemplateDocument, TemplateNode } from './document';
+import { HTML_NODE_TYPE, type TemplateDocument, type TemplateNode } from './document';
 import { listInvalidVariableKeys, listTemplateVariables, listTemplateVariableUsages, TEMPLATE_VARIABLE_KEY_PATTERN, TEMPLATE_VARIABLE_TEXT_PATTERN } from './variables';
 
 const variable = (key: string, fallback: string | null = null): TemplateNode => ({ attrs: { fallback, key }, type: 'variable' });
 const paragraph = (...content: TemplateNode[]): TemplateNode => ({ content, type: 'paragraph' });
 const doc = (...content: TemplateNode[]): TemplateDocument => ({ content, type: 'doc' });
+const htmlBlock = (html: string): TemplateNode => ({ attrs: { html }, type: HTML_NODE_TYPE });
 
 describe('listTemplateVariables', () => {
 	test('lists nested variables once per key, in document order', () => {
@@ -14,6 +15,20 @@ describe('listTemplateVariables', () => {
 			{ fallback: 'there', key: 'name' },
 			{ fallback: null, key: 'plan' },
 		]);
+	});
+
+	test('lists the variables written in HTML blocks, without a fallback', () => {
+		const document = doc(htmlBlock('<a href="{{ url }}">{{name}}</a> {{ 2fa }}'), paragraph(variable('plan', 'free')));
+
+		expect(listTemplateVariables(document)).toEqual([
+			{ fallback: null, key: 'url' },
+			{ fallback: null, key: 'name' },
+			{ fallback: 'free', key: 'plan' },
+		]);
+	});
+
+	test('gives a key used in an HTML block the fallback of its first variable node', () => {
+		expect(listTemplateVariables(doc(htmlBlock('{{name}}'), paragraph(variable('name', 'there'), variable('name', 'friend'))))).toEqual([{ fallback: 'there', key: 'name' }]);
 	});
 
 	test('leaves out variables without a key', () => {
@@ -26,6 +41,10 @@ describe('listTemplateVariables', () => {
 });
 
 describe('listTemplateVariableUsages', () => {
+	test('counts the uses in HTML blocks', () => {
+		expect(listTemplateVariableUsages(doc(htmlBlock('{{name}} {{ name }}'), paragraph(variable('name', 'there'))))).toEqual([{ count: 3, fallback: 'there', key: 'name' }]);
+	});
+
 	test('counts every use of each key, nested ones included', () => {
 		const document = doc(paragraph(variable('name', 'there'), variable('plan')), { content: [paragraph(variable('name', 'friend'))], type: 'section' });
 
