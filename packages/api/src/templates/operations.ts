@@ -11,7 +11,7 @@
  */
 
 import type * as templatesPackage from '@templr/templates';
-import type { CreateTemplateInput, UpdateTemplateInput } from '@templr/templates';
+import type { CreateTemplateInput, ImportTemplateInput, UpdateTemplateInput } from '@templr/templates';
 import { templateBrowseQuerySchema, templateListQuerySchema, templateValuesSchema, templateVersionListQuerySchema } from '@templr/templates/schemas';
 import { z } from 'zod';
 import { type SessionDeps, sessionRunners } from '../actions/run';
@@ -24,6 +24,7 @@ export type TemplatesApi = Pick<
 	| 'deleteTemplate'
 	| 'getTemplate'
 	| 'getTemplateVersion'
+	| 'importTemplate'
 	| 'listTemplates'
 	| 'listTemplateVersions'
 	| 'listWorkspaceTemplateVariables'
@@ -75,6 +76,9 @@ export function templateOperations(deps: TemplateOperationsDeps) {
 	return {
 		/** Creates a template. Requires `template:create`. */
 		create: (workspaceId: string, input: CreateTemplateInput) => write(workspaceArgs, { workspaceId }, (userId, args) => templates.createTemplate(userId, args.workspaceId, input)),
+
+		/** Creates a template from an HTML email converted into editable blocks, with a report of what was simplified. Requires `template:create`. */
+		import: (workspaceId: string, input: ImportTemplateInput) => write(workspaceArgs, { workspaceId }, (userId, args) => templates.importTemplate(userId, args.workspaceId, input)),
 
 		/** Deletes a template. Requires `template:delete`. */
 		delete: (workspaceId: string, templateId: string) => write(templateArgs, { templateId, workspaceId }, (userId, args) => templates.deleteTemplate(userId, args.workspaceId, args.templateId)),

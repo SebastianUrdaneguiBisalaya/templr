@@ -10,13 +10,18 @@
  */
 
 import type { ActionResult, PreviewValues } from '@templr/api';
-import type { CreateTemplateInput, DeletedTemplate, RenderedTemplate, Template, TemplateVersion, UpdateTemplateInput } from '@templr/templates';
+import type { CreateTemplateInput, DeletedTemplate, ImportedTemplate, ImportTemplateInput, RenderedTemplate, Template, TemplateVersion, UpdateTemplateInput } from '@templr/templates';
 import type { TemplateVariable } from '@templr/templates/schemas';
 import { templatesForRequest } from './server';
 
 /** Creates a template in the workspace. Not allowed for viewers. */
 export async function createTemplateAction(workspaceId: string, input: CreateTemplateInput): Promise<ActionResult<Template>> {
 	return await templatesForRequest.create(workspaceId, input);
+}
+
+/** Creates a template from an HTML email converted into editable blocks, with a report of what was simplified. Not allowed for viewers. */
+export async function importTemplateAction(workspaceId: string, input: ImportTemplateInput): Promise<ActionResult<ImportedTemplate>> {
+	return await templatesForRequest.import(workspaceId, input);
 }
 
 /** Renames a template, saves its draft document, or both. Not allowed for viewers. */
