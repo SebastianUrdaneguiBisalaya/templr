@@ -183,7 +183,7 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 						) : (
 							// No scripts run in the preview: the sandbox has no permissions.
 							<iframe
-								className='h-full max-w-none shrink-0 rounded-md border bg-white transition-[width] duration-200'
+								className='h-full max-w-none shrink-0 border bg-white transition-[width] duration-200'
 								sandbox=''
 								srcDoc={htmlForColorMode(preview.html, colorMode)}
 								style={{ filter: colorMode === 'inverted' ? INVERTED_FRAME_FILTER : undefined, width: width === null ? '100%' : `${width}px` }}
