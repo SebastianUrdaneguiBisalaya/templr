@@ -1,8 +1,9 @@
-import { Badge } from '@templr/ui/components/badge';
+import type { AuditAction } from '@templr/audit/events';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@templr/ui/components/empty';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@templr/ui/components/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@templr/ui/components/table';
 import { ScrollTextIcon } from 'lucide-react';
+import { type BadgeTone, ToneBadge } from '@/features/dashboard/components/tone-badge';
 import { apiKeysForRequest } from '@/lib/api-keys/server';
 import { auditForRequest } from '@/lib/audit/server';
 import { getLocale, getT } from '@/lib/i18n';
@@ -16,6 +17,22 @@ interface AuditLogProps {
 	readonly workspaceId: string;
 }
 
+/** The color of each action: green adds, blue changes, violet publishes, red removes. */
+const AUDIT_ACTION_TONES: Readonly<Record<AuditAction, BadgeTone>> = {
+	'api_key.created': 'green',
+	'api_key.rate_limit_changed': 'blue',
+	'api_key.revoked': 'red',
+	'asset.deleted': 'red',
+	'asset.uploaded': 'green',
+	'invitation.sent': 'green',
+	'member.removed': 'red',
+	'member.role_changed': 'blue',
+	'template.created': 'green',
+	'template.deleted': 'red',
+	'template.published': 'violet',
+	'template.updated': 'blue',
+	'workspace.rate_limit_changed': 'blue',
+};
 /**
  * The audit log of the workspace, newest first, with who did what and when.
  * Members and API keys are shown by name; removed ones by their kind. Owners
@@ -68,7 +85,11 @@ export async function AuditLog({ cursor, workspaceId }: AuditLogProps) {
 								<TableCell className='text-muted-foreground'>{dates.format(event.createdAt)}</TableCell>
 								<TableCell>{actor}</TableCell>
 								<TableCell>
-									<Badge variant='outline'>{isAuditAction(event.action) ? t(`settings.audit.action.${event.action}`) : event.action}</Badge>
+									{isAuditAction(event.action) ? (
+										<ToneBadge tone={AUDIT_ACTION_TONES[event.action]}>{t(`settings.audit.action.${event.action}`)}</ToneBadge>
+									) : (
+										<ToneBadge tone='gray'>{event.action}</ToneBadge>
+									)}
 								</TableCell>
 								<TableCell className='text-muted-foreground'>{typeof name === 'string' ? name : '—'}</TableCell>
 							</TableRow>

@@ -1,6 +1,5 @@
-import { can, parseRoles, type WorkspaceRole } from '@templr/auth/permissions';
+import { can, parseRoles } from '@templr/auth/permissions';
 import { Avatar, AvatarFallback, AvatarImage } from '@templr/ui/components/avatar';
-import { Badge } from '@templr/ui/components/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@templr/ui/components/table';
 import { PermissionGate } from '@/features/permissions/permission-gate';
 import { getLocale, getT } from '@/lib/i18n';
@@ -10,6 +9,7 @@ import { workspacesForRequest } from '@/lib/workspaces/server';
 import { CancelInvitationButton } from './cancel-invitation-button';
 import { InviteMemberDialog } from './invite-member-dialog';
 import { MemberRowActions } from './member-row-actions';
+import { RoleBadges } from './role-badges';
 
 /** The status of an invitation that can still be accepted. */
 const PENDING = 'pending';
@@ -32,7 +32,6 @@ export async function MembersContent() {
 	const [members, invitations] = await Promise.all([workspacesForRequest.listMembers(workspace.id), canInvite ? workspacesForRequest.listInvitations(workspace.id) : null]);
 	const pending = invitations?.ok ? invitations.data.filter(invitation => invitation.status === PENDING) : [];
 	const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
-	const roleLabel = (roles: readonly WorkspaceRole[]) => roles.map(role => t(`roles.${role}`)).join(', ');
 
 	return (
 		<div className='flex flex-1 flex-col gap-4 p-4'>
@@ -80,9 +79,7 @@ export async function MembersContent() {
 										</div>
 									</TableCell>
 									<TableCell>
-										<Badge className='capitalize' variant='secondary'>
-											{roleLabel(roles)}
-										</Badge>
+										<RoleBadges roles={roles} />
 									</TableCell>
 									<TableCell className='text-muted-foreground'>{dates.format(member.createdAt)}</TableCell>
 									<TableCell>
@@ -107,8 +104,6 @@ export async function MembersContent() {
 					<h2 className='font-heading text-base font-medium'>{t('members.invitations.title')}</h2>
 					{invitations && !invitations.ok ? (
 						<p className='text-sm text-destructive'>{t('members.invitations.loadFailed')}</p>
-					) : pending.length === 0 ? (
-						<p className='text-sm text-muted-foreground'>{t('members.invitations.none')}</p>
 					) : (
 						<Table>
 							<TableHeader>
@@ -122,15 +117,20 @@ export async function MembersContent() {
 								</TableRow>
 							</TableHeader>
 							<TableBody>
+								{pending.length === 0 && (
+									<TableRow>
+										<TableCell className='h-16 text-center text-muted-foreground' colSpan={4}>
+											{t('members.invitations.none')}
+										</TableCell>
+									</TableRow>
+								)}
 								{pending.map(invitation => {
 									const roles = parseRoles(invitation.role ?? '');
 									return (
 										<TableRow key={invitation.id}>
 											<TableCell className='font-medium'>{invitation.email}</TableCell>
 											<TableCell>
-												<Badge className='capitalize' variant='outline'>
-													{roleLabel(roles)}
-												</Badge>
+												<RoleBadges roles={roles} />
 											</TableCell>
 											<TableCell className='text-muted-foreground'>{dates.format(invitation.expiresAt)}</TableCell>
 											<TableCell>
