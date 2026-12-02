@@ -1,0 +1,83 @@
+'use client';
+
+import '@react-email/editor/styles/inspector.css';
+import { EditorFocusScope, Inspector, type SlashCommandItem } from '@react-email/editor/ui';
+import { useTranslation } from '@templr/i18n/react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@templr/ui/components/tabs';
+import { useCurrentEditor } from '@tiptap/react';
+
+interface EditorSidebarProps {
+	/** The blocks to insert: the same as the `/` menu. */
+	readonly blocks: readonly SlashCommandItem[];
+}
+
+/**
+ * The editor's right panel. "Blocks" inserts a block at the cursor (the same
+ * blocks as the `/` menu); "Properties" edits the selected block with the
+ * `@react-email/editor` inspector, or the email's styles when nothing is
+ * selected. The panel is a focus scope of the editor, so using it keeps the
+ * selection.
+ */
+export function EditorSidebar({ blocks }: EditorSidebarProps) {
+	const { t } = useTranslation();
+	const { editor } = useCurrentEditor();
+	const categories = [...new Set(blocks.map(block => block.category))];
+
+	function insert(block: SlashCommandItem) {
+		if (!editor) return;
+		// An empty range at the end of the selection: the block goes after what is selected.
+		const at = editor.state.selection.to;
+		block.command({ editor, range: { from: at, to: at } });
+	}
+
+	return (
+		<EditorFocusScope>
+			<aside
+				aria-label={t('templates.editor.sidebar.label')}
+				className='flex w-80 shrink-0 flex-col border-l bg-background [--re-bg-hover:var(--muted)] [--re-bg:var(--background)] [--re-border:var(--border)] [--re-text-muted:var(--muted-foreground)] [--re-text:var(--foreground)]'
+			>
+				<Tabs className='flex min-h-0 flex-1 flex-col gap-0' defaultValue='blocks'>
+					<div className='border-b p-2'>
+						<TabsList className='w-full'>
+							<TabsTrigger value='blocks'>{t('templates.editor.sidebar.blocks')}</TabsTrigger>
+							<TabsTrigger value='properties'>{t('templates.editor.sidebar.properties')}</TabsTrigger>
+						</TabsList>
+					</div>
+					<TabsContent className='min-h-0 flex-1 overflow-y-auto p-3' value='blocks'>
+						<div className='flex flex-col gap-4'>
+							{categories.map(category => (
+								<section className='flex flex-col gap-2' key={category}>
+									<h2 className='text-xs font-medium text-muted-foreground'>{category}</h2>
+									<div className='grid grid-cols-2 gap-2'>
+										{blocks
+											.filter(block => block.category === category)
+											.map(block => (
+												<button
+													className='flex flex-col items-center gap-1.5 rounded-md border bg-background px-2 py-3 text-center text-xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring [&_svg]:size-5 [&_svg]:text-muted-foreground'
+													key={block.title}
+													onClick={() => insert(block)}
+													title={block.description}
+													type='button'
+												>
+													{block.icon}
+													<span className='line-clamp-2'>{block.title}</span>
+												</button>
+											))}
+									</div>
+								</section>
+							))}
+						</div>
+					</TabsContent>
+					<TabsContent className='min-h-0 flex-1 overflow-y-auto p-3 text-sm' value='properties'>
+						<Inspector.Root className='flex flex-col gap-4'>
+							<Inspector.Breadcrumb />
+							<Inspector.Document />
+							<Inspector.Node />
+							<Inspector.Text />
+						</Inspector.Root>
+					</TabsContent>
+				</Tabs>
+			</aside>
+		</EditorFocusScope>
+	);
+}

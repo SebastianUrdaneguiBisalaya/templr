@@ -4,11 +4,11 @@ import '@react-email/editor/themes/default.css';
 import '@react-email/editor/styles/bubble-menu.css';
 import '@react-email/editor/styles/slash-command.css';
 import { imageSlashCommand, useEditorImage } from '@react-email/editor/plugins';
-import { defaultSlashCommands, type SlashCommandItem } from '@react-email/editor/ui';
+import { BULLET_LIST, BUTTON, CODE, DIVIDER, FOUR_COLUMNS, H1, H2, H3, NUMBERED_LIST, QUOTE, SECTION, type SlashCommandItem, TEXT, THREE_COLUMNS, TWO_COLUMNS } from '@react-email/editor/ui';
 import type { PreviewValues } from '@templr/api';
 import { useTranslation } from '@templr/i18n/react';
 import { createTemplateExtensions } from '@templr/templates/extensions';
-import { listTemplateVariables, type TemplateDocument, type TemplateNode, type TemplateVariable, templateDocumentSchema } from '@templr/templates/schemas';
+import { listTemplateVariables, parseEditorDocument, type TemplateDocument, type TemplateNode, type TemplateVariable } from '@templr/templates/schemas';
 import { Badge } from '@templr/ui/components/badge';
 import { Button } from '@templr/ui/components/button';
 import { toast } from '@templr/ui/components/toast';
@@ -23,6 +23,7 @@ import { useUnsavedChanges } from '@/features/dashboard/components/unsaved-chang
 import { useCan } from '@/features/permissions/schema';
 import { previewTemplateAction, updateTemplateAction } from '@/lib/templates/actions';
 import { AssetPickerDialog } from './asset-picker-dialog';
+import { EditorSidebar } from './editor-sidebar';
 import { EmailCanvas } from './email-canvas';
 import { PublishButton } from './publish-button';
 import { TemplatePreview } from './template-preview';
@@ -32,6 +33,28 @@ import { VersionHistory, type VersionItem } from './version-history';
 const SAVE_HOTKEY = 'mod+s';
 
 type SaveStatus = 'error' | 'saved' | 'saving' | 'unsaved';
+
+/** The `@react-email/editor` blocks of the `/` menu and the side panel, with the key of their translated texts. */
+const BLOCKS = [
+	[TEXT, 'text'],
+	[H1, 'title'],
+	[H2, 'subtitle'],
+	[H3, 'heading'],
+	[BULLET_LIST, 'bulletList'],
+	[NUMBERED_LIST, 'numberedList'],
+	[QUOTE, 'quote'],
+	[CODE, 'code'],
+	[BUTTON, 'button'],
+	[DIVIDER, 'divider'],
+	[SECTION, 'section'],
+	[TWO_COLUMNS, 'twoColumns'],
+	[THREE_COLUMNS, 'threeColumns'],
+	[FOUR_COLUMNS, 'fourColumns'],
+	[imageSlashCommand, 'upload'],
+] as const;
+
+/** The key of the translated name of each `@react-email/editor` block category. */
+const BLOCK_CATEGORIES: Readonly<Record<string, 'layout' | 'text'>> = { Layout: 'layout', Text: 'text' };
 
 /** Whether a node, or any node inside it, is an image still uploading (its `src` is a local `blob:` URL). */
 function hasUploadingImage(node: TemplateNode): boolean {
@@ -73,30 +96,43 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 	// The browser image node uploads images; it has the same name, attributes and output as the template one.
 	const imageExtension = useEditorImage({ uploadImage: file => uploadAssetImage(file, workspaceId) });
 	const extensions = useMemo(() => [...createTemplateExtensions().filter(extension => extension.name !== 'image'), imageExtension], [imageExtension]);
-	const slashCommands = useMemo<SlashCommandItem[]>(
-		() => [
-			...defaultSlashCommands,
-			{ ...imageSlashCommand, description: t('templates.editor.commands.upload.description'), title: t('templates.editor.commands.upload.title') },
+	const slashCommands = useMemo<SlashCommandItem[]>(() => {
+		const category = (name: string) => {
+			const key = BLOCK_CATEGORIES[name];
+			return key === undefined ? name : t(`templates.editor.blockCategories.${key}`);
+		};
+		// Translated, and also found by their translated name in the `/` menu.
+		const translated = BLOCKS.map(([block, key]): SlashCommandItem => {
+			const title = t(`templates.editor.blocks.${key}.title`);
+			return {
+				...block,
+				category: category(block.category),
+				description: t(`templates.editor.blocks.${key}.description`),
+				searchTerms: [...(block.searchTerms ?? []), title.toLowerCase()],
+				title,
+			};
+		});
+		return [
+			...translated,
 			{
-				category: imageSlashCommand.category,
+				category: category(imageSlashCommand.category),
 				command: ({ editor, range }) => {
 					editor.chain().focus().deleteRange(range).run();
 					setGalleryOpen(true);
 				},
-				description: t('templates.editor.commands.gallery.description'),
+				description: t('templates.editor.blocks.gallery.description'),
 				icon: <ImagesIcon size={20} />,
-				searchTerms: ['image', 'gallery', 'asset', 'picture', 'photo'],
-				title: t('templates.editor.commands.gallery.title'),
+				searchTerms: ['image', 'gallery', 'asset', 'picture', 'photo', t('templates.editor.blocks.gallery.title').toLowerCase()],
+				title: t('templates.editor.blocks.gallery.title'),
 			},
-		],
-		[t]
-	);
+		];
+	}, [t]);
 
 	/** Saves the draft; resolves to whether it is saved. */
 	const save = useCallback(async (): Promise<boolean> => {
 		const editor = editorRef.current;
 		if (!editor) return false;
-		const parsed = templateDocumentSchema.safeParse(editor.getJSON());
+		const parsed = parseEditorDocument(editor.getJSON());
 		if (!parsed.success) {
 			setStatus('error');
 			toast.add({ title: t('templates.editor.invalid'), type: 'error' });
@@ -125,8 +161,9 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 	/** Saves pending changes, then lists the variables of the draft; the preview renders the saved draft. */
 	const loadPreviewVariables = useCallback(async (): Promise<readonly TemplateVariable[] | null> => {
 		if (canEdit && status !== 'saved' && !(await save())) return null;
-		const parsed = templateDocumentSchema.safeParse(editorRef.current?.getJSON());
-		return parsed.success ? listTemplateVariables(parsed.data) : [];
+		const editor = editorRef.current;
+		const parsed = editor ? parseEditorDocument(editor.getJSON()) : null;
+		return parsed?.success ? listTemplateVariables(parsed.data) : [];
 	}, [canEdit, save, status]);
 
 	const renderPreview = useCallback((values: PreviewValues) => previewTemplateAction(workspaceId, templateId, values), [templateId, workspaceId]);
@@ -150,7 +187,8 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 	useUnsavedChanges(canEdit && status !== 'saved');
 
 	return (
-		<div className='flex flex-1 flex-col'>
+		// As tall as the screen below the breadcrumb row (`h-12`), so the canvas and the side panel scroll on their own.
+		<div className='flex h-[calc(100svh-3rem)] flex-col'>
 			{/* The breadcrumbs show the name; the heading stays for screen readers. */}
 			<h1 className='sr-only'>{name}</h1>
 			<PageActions>
@@ -173,29 +211,18 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 					)}
 				</div>
 			</PageActions>
-			<div className='flex flex-1 flex-col overflow-x-auto bg-muted/30 p-6'>
-				{/*
-				 * The email card: white in light and dark mode, like most inboxes show it. The editor
-				 * theme styles `.ProseMirror` as the email body (and resets its padding), so the card's
-				 * padding and corners live on this wrapper; the body only grows to fill it. Its content is
-				 * as wide as the rendered email (600px, the React Email container), so lines break like in
-				 * the inbox; narrower screens scroll sideways.
-				 */}
-				<div className='mx-auto flex w-[calc(600px+5rem)] flex-1 flex-col overflow-hidden rounded-xl border bg-white px-10 py-8 shadow-xs'>
-					<EmailCanvas
-						className='flex flex-1 flex-col [&>.ProseMirror]:flex-1'
-						content={document}
-						editable={canEdit}
-						extensions={extensions}
-						onEditor={editor => {
-							editorRef.current = editor;
-						}}
-						onUpdate={onUpdate}
-						slashCommands={slashCommands}
-					/>
-				</div>
-				<AssetPickerDialog onOpenChange={setGalleryOpen} onPick={src => editorRef.current?.chain().focus().setImage({ src }).run()} open={galleryOpen} workspaceId={workspaceId} />
-			</div>
+			<EmailCanvas
+				content={document}
+				editable={canEdit}
+				extensions={extensions}
+				onEditor={editor => {
+					editorRef.current = editor;
+				}}
+				onUpdate={onUpdate}
+				sidebar={canEdit && <EditorSidebar blocks={slashCommands} />}
+				slashCommands={slashCommands}
+			/>
+			<AssetPickerDialog onOpenChange={setGalleryOpen} onPick={src => editorRef.current?.chain().focus().setImage({ src }).run()} open={galleryOpen} workspaceId={workspaceId} />
 		</div>
 	);
 }

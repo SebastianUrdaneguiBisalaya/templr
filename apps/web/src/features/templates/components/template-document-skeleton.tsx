@@ -19,16 +19,40 @@ function DocumentLines() {
 	);
 }
 
+/** The editor's side panel: its tabs and a grid of blocks. */
+function EditorSidebarSkeleton() {
+	return (
+		<div className='flex w-80 shrink-0 flex-col border-l bg-background'>
+			<div className='border-b p-2'>
+				<Skeleton className='h-8 w-full' />
+			</div>
+			<div className='flex flex-col gap-2 p-3'>
+				<Skeleton className='h-3 w-16' />
+				<div className='grid grid-cols-2 gap-2'>
+					{Array.from({ length: 8 }, (_, index) => (
+						// Placeholders: they have no identity but their position.
+						// biome-ignore lint/suspicious/noArrayIndexKey: static list that never reorders.
+						<Skeleton className='h-18 w-full' key={index} />
+					))}
+				</div>
+			</div>
+		</div>
+	);
+}
+
 /**
  * The template editor and a template version while they load. A version shows
  * its toolbar and placeholder lines; the editor shows a single soft block the
- * size of its email card.
+ * size of its email card and its side panel.
  */
 export function TemplateDocumentSkeleton({ toolbar = true }: TemplateDocumentSkeletonProps) {
 	if (!toolbar) {
 		return (
-			<div className='flex flex-1 flex-col bg-muted/30 p-6'>
-				<Skeleton className='mx-auto w-[calc(600px+5rem)] max-w-full flex-1 rounded-xl' />
+			<div className='flex h-[calc(100svh-3rem)]'>
+				<div className='flex min-w-0 flex-1 flex-col bg-muted/30 p-6'>
+					<Skeleton className='mx-auto w-[calc(600px+5rem)] max-w-full flex-1 rounded-xl' />
+				</div>
+				<EditorSidebarSkeleton />
 			</div>
 		);
 	}
