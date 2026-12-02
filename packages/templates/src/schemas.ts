@@ -16,6 +16,7 @@ export {
 	templateNameSchema,
 	updateTemplateInputSchema,
 } from './manage/schemas';
+export { htmlForColorMode, INVERTED_FRAME_FILTER, PREVIEW_COLOR_MODES, type PreviewColorMode } from './render/color-modes';
 export {
 	BLANK_TEMPLATE_DOCUMENT,
 	COMPONENT_NODE_TYPE,
