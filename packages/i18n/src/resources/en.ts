@@ -214,6 +214,14 @@ export const en = {
 				cancel: 'Cancel',
 				save: 'Apply',
 			},
+			darkColors: {
+				title: 'Dark mode',
+				description: 'Optional colors for email clients in dark mode. Without them, each client darkens the email in its own way.',
+				colors: { background: 'Background', text: 'Text', link: 'Links', buttonBackground: 'Button background', buttonText: 'Button text' },
+				set: 'Set',
+				clear: 'Clear {{name}}',
+				clearAll: 'Clear all',
+			},
 			spacer: {
 				height: 'Height (px)',
 				heightHint: 'From {{min}} to {{max}} px.',
