@@ -76,9 +76,9 @@ export function NavUser() {
 	/** Avatar, name and email: shown in the sidebar and at the top of the menu. */
 	const profile = (
 		<>
-			<Avatar className='size-8 rounded-lg'>
+			<Avatar className='size-8'>
 				{user.image && <AvatarImage alt={user.name} src={user.image} />}
-				<AvatarFallback className='rounded-lg'>{initials}</AvatarFallback>
+				<AvatarFallback>{initials}</AvatarFallback>
 			</Avatar>
 			<div className='grid flex-1 text-left text-sm leading-tight'>
 				<span className='truncate font-medium'>{user.name}</span>

@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** `/templates/:id`: the editor of a template of the active workspace. */
 export default function TemplateEditorPage({ params }: PageProps<'/[lang]/templates/[id]'>) {
 	return (
-		<Suspense fallback={<TemplateDocumentSkeleton />}>
+		<Suspense fallback={<TemplateDocumentSkeleton toolbar={false} />}>
 			<WorkspaceGate>
 				<TemplateEditorContent params={params} />
 			</WorkspaceGate>
