@@ -7,6 +7,7 @@
  */
 
 export { MAX_TEMPLATE_SEARCH_LENGTH, type TemplateBrowseQuery, type TemplateListItem, templateBrowseQuerySchema } from './browse/schemas';
+export { MAX_IMPORT_HTML_BYTES } from './import/limits';
 export {
 	createTemplateInputSchema,
 	MAX_TEMPLATE_NAME_LENGTH,

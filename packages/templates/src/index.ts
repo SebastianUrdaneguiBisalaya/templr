@@ -23,6 +23,9 @@
 export { browseTemplates } from './browse/browse';
 export { MAX_TEMPLATE_SEARCH_LENGTH, namePattern, type TemplateBrowseQuery, type TemplateListItem, templateBrowseQuerySchema } from './browse/schemas';
 export { TemplatesError, type TemplatesErrorCode, type TemplatesErrorOptions } from './errors';
+export { type ConvertedHtmlEmail, convertHtmlEmail, type HtmlImportReport } from './import/convert';
+export { type ImportedTemplate, type ImportTemplateInput, importTemplate, importTemplateInputSchema } from './import/import';
+export { MAX_IMPORT_HTML_BYTES } from './import/limits';
 export {
 	createTemplate,
 	type DeletedTemplate,
