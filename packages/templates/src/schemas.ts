@@ -17,6 +17,17 @@ export {
 	templateNameSchema,
 	updateTemplateInputSchema,
 } from './manage/schemas';
+export {
+	SECTION_PRESET_CATEGORIES,
+	SECTION_PRESET_IDS,
+	SECTION_PRESET_TEXT_KEYS,
+	SECTION_PRESETS,
+	type SectionPreset,
+	type SectionPresetCategory,
+	type SectionPresetId,
+	type SectionPresetTextKey,
+	type SectionPresetTexts,
+} from './presets/presets';
 export { htmlForColorMode, INVERTED_FRAME_FILTER, PREVIEW_COLOR_MODES, type PreviewColorMode } from './render/color-modes';
 export {
 	DARK_COLOR_NAMES,

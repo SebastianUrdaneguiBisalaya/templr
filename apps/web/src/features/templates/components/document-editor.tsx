@@ -12,6 +12,10 @@ import {
 	DEFAULT_SPACER_HEIGHT,
 	HTML_NODE_TYPE,
 	parseEditorDocument,
+	SECTION_PRESET_TEXT_KEYS,
+	SECTION_PRESETS,
+	type SectionPresetCategory,
+	type SectionPresetTexts,
 	SOCIAL_NODE_TYPE,
 	SPACER_NODE_TYPE,
 	type TemplateDocument,
@@ -21,7 +25,7 @@ import { Button } from '@templr/ui/components/button';
 import { toast } from '@templr/ui/components/toast';
 import type { Editor } from '@tiptap/core';
 import { useHotkeys } from '@usehotkeys/react';
-import { BlocksIcon, CodeIcon, ImagesIcon, MoveVerticalIcon, Share2Icon } from 'lucide-react';
+import { BlocksIcon, CodeIcon, ImagesIcon, type LucideIcon, MoveVerticalIcon, PanelBottomIcon, PanelTopIcon, Share2Icon } from 'lucide-react';
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import { uploadAssetImage } from '@/features/assets/uploads';
 import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
@@ -61,6 +65,9 @@ const BLOCKS = [
 	[FOUR_COLUMNS, 'fourColumns'],
 	[imageSlashCommand, 'upload'],
 ] as const;
+
+/** The icon of each section preset category. */
+const PRESET_ICONS: Readonly<Record<SectionPresetCategory, LucideIcon>> = { footer: PanelBottomIcon, header: PanelTopIcon };
 
 /** The key of the translated name of each `@react-email/editor` block category. */
 const BLOCK_CATEGORIES: Readonly<Record<string, 'layout' | 'text'>> = { Layout: 'layout', Text: 'text' };
@@ -280,6 +287,26 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 			searchTerms: ['social', 'networks', 'icons', 'follow', t('templates.editor.blocks.social.title').toLowerCase()],
 			title: t('templates.editor.blocks.social.title'),
 		};
+		const texts = Object.fromEntries(SECTION_PRESET_TEXT_KEYS.map(key => [key, t(`templates.editor.sections.texts.${key}`)])) as SectionPresetTexts; // Built from the full key list, so every key is present.
+		const presets = SECTION_PRESETS.map((preset): SlashCommandItem => {
+			const Icon = PRESET_ICONS[preset.category];
+			const title = t(`templates.editor.sections.presets.${preset.id}.title`);
+			return {
+				category: t('templates.editor.blockCategories.sections'),
+				command: ({ editor: tiptap, range }) => {
+					tiptap
+						.chain()
+						.focus()
+						.deleteRange(range)
+						.insertContent([...preset.build(texts)])
+						.run();
+				},
+				description: t(`templates.editor.sections.presets.${preset.id}.description`),
+				icon: <Icon size={20} />,
+				searchTerms: ['section', preset.category, t(`templates.editor.sections.categories.${preset.category}`), title.toLowerCase()],
+				title,
+			};
+		});
 		return [
 			...translated,
 			spacer,
@@ -297,6 +324,7 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 				searchTerms: ['image', 'gallery', 'asset', 'picture', 'photo', t('templates.editor.blocks.gallery.title').toLowerCase()],
 				title: t('templates.editor.blocks.gallery.title'),
 			},
+			...presets,
 		];
 	}, [components, t]);
 

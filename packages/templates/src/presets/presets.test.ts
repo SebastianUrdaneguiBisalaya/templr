@@ -1,0 +1,36 @@
+import { describe, expect, test } from 'bun:test';
+import { getSchema } from '@tiptap/core';
+import { savedTemplateDocumentSchema } from '../manage/schemas';
+import { createTemplateExtensions } from '../render/extensions';
+import { renderTemplate } from '../render/render';
+import { SECTION_PRESET_IDS, SECTION_PRESET_TEXT_KEYS, SECTION_PRESETS, type SectionPresetTexts } from './presets';
+
+/** Each text is its own key, so tests can find where it lands. */
+const TEXTS = Object.fromEntries(SECTION_PRESET_TEXT_KEYS.map(key => [key, `[${key}]`])) as SectionPresetTexts; // Built from the full key list, so every key is present.
+
+const schema = getSchema(createTemplateExtensions());
+
+describe('SECTION_PRESETS', () => {
+	test('lists every preset once, in the order of the ids', () => {
+		expect(SECTION_PRESETS.map(preset => preset.id)).toEqual([...SECTION_PRESET_IDS]);
+	});
+
+	test('has headers and footers', () => {
+		expect(SECTION_PRESETS.filter(preset => preset.category === 'header').length).toBeGreaterThan(0);
+		expect(SECTION_PRESETS.filter(preset => preset.category === 'footer').length).toBeGreaterThan(0);
+	});
+
+	for (const preset of SECTION_PRESETS) {
+		test(`${preset.id} matches the editor schema, can be saved and renders with its texts`, async () => {
+			const document = { content: [...preset.build(TEXTS)], type: 'doc' as const };
+
+			expect(() => schema.nodeFromJSON(document).check()).not.toThrow();
+			expect(savedTemplateDocumentSchema.safeParse(document).success).toBe(true);
+			const rendered = await renderTemplate({ document });
+			expect(rendered.ok).toBe(true);
+			const used = SECTION_PRESET_TEXT_KEYS.filter(key => JSON.stringify(document).includes(`[${key}]`));
+			expect(used.length).toBeGreaterThan(0);
+			for (const key of used) expect(rendered.ok && rendered.data.html).toContain(`[${key}]`);
+		});
+	}
+});
