@@ -17,10 +17,11 @@ type ZodIssue = z.ZodError['issues'][number];
  * - `invalid_input`: any other input is invalid, e.g. an empty name (400).
  * - `not_found`: the template or workspace does not exist, or the caller cannot access it (404).
  * - `forbidden`: the caller is a member but their role lacks the permission (403).
+ * - `conflict`: the change clashes with what exists, e.g. a variable key already in use (409).
  * - `render_failed`: the document is valid but could not be rendered to email HTML.
  * - `database_error`: the database query failed.
  */
-export type TemplatesErrorCode = 'invalid_document' | 'invalid_input' | 'not_found' | 'forbidden' | 'render_failed' | 'database_error';
+export type TemplatesErrorCode = 'invalid_document' | 'invalid_input' | 'not_found' | 'forbidden' | 'conflict' | 'render_failed' | 'database_error';
 
 /** Optional details attached to a {@link TemplatesError}. */
 export interface TemplatesErrorOptions {

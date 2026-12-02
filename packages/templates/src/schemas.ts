@@ -29,4 +29,5 @@ export {
 	type TemplateVariableUsage,
 	templateVariableKeySchema,
 } from './render/variables';
+export { type TemplateVariableChange, templateVariableChangeSchema } from './variables/schemas';
 export { templateVersionListQuerySchema, templateVersionNumberSchema, versionCursorSchema } from './versions/schemas';
