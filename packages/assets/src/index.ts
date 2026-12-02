@@ -30,5 +30,6 @@ export { confirmAvatarUpload, createAvatarUpload } from './avatars/manage';
 export { avatarContentType, avatarFolder, avatarKey } from './avatars/schemas';
 export { type Avatar, type AvatarProfile, type AvatarService, type AvatarServiceDeps, type AvatarUpload, avatarService } from './avatars/service';
 export { AssetsError, type AssetsErrorCode, type AssetsResult } from './errors';
+export { SOCIAL_ICONS_FOLDER, type SocialIconFile, type SocialIconsSync, socialIconsPublicUrl, syncConfiguredSocialIcons, syncSocialIcons } from './social-icons/sync';
 export { readStorageConfig, type StorageConfig, type StorageEnvironment } from './storage/env';
-export { createS3Storage, type ObjectStorage, type PresignedUpload, type StoredObject, type UploadPolicy } from './storage/storage';
+export { createS3Storage, type ObjectStorage, type PresignedUpload, type PutObject, type StoredObject, type UploadPolicy } from './storage/storage';

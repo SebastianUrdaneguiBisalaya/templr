@@ -196,6 +196,7 @@
       "name": "@templr/templates",
       "dependencies": {
         "@react-email/editor": "catalog:",
+        "@templr/assets": "workspace:*",
         "@templr/audit": "workspace:*",
         "@templr/auth": "workspace:*",
         "@templr/database": "workspace:*",

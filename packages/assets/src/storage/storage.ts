@@ -6,7 +6,7 @@
  * @module
  */
 
-import { DeleteObjectCommand, HeadObjectCommand, NotFound, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import type { StorageConfig } from './env';
 
@@ -20,6 +20,15 @@ export interface PresignedUpload {
 export interface StoredObject {
 	readonly contentType: string | null;
 	readonly sizeBytes: number;
+}
+
+/** An object written from the server. */
+export interface PutObject {
+	readonly body: Uint8Array;
+	/** The `Cache-Control` header the bucket serves it with, if any. */
+	readonly cacheControl?: string;
+	readonly contentType: string;
+	readonly key: string;
 }
 
 /** The upload restrictions signed into a presigned upload. */
@@ -40,6 +49,8 @@ export interface ObjectStorage {
 	presignUpload(policy: UploadPolicy): Promise<PresignedUpload>;
 	/** The public URL of an object. */
 	publicUrl(key: string): string;
+	/** Writes an object from the server, replacing any object with the same key. */
+	put(object: PutObject): Promise<void>;
 }
 
 /**
@@ -83,6 +94,10 @@ export function createS3Storage(config: StorageConfig): ObjectStorage {
 				Key: policy.key,
 			});
 			return { fields, url };
+		},
+
+		async put(object) {
+			await client.send(new PutObjectCommand({ Body: object.body, Bucket: config.bucket, CacheControl: object.cacheControl, ContentType: object.contentType, Key: object.key }));
 		},
 
 		publicUrl(key) {

@@ -1,8 +1,9 @@
 /**
  * The social block: icons of social networks linking to the user's
- * profiles. The icons are PNG files served by the instance (Gmail does not
- * show SVG), generated at build time by `apps/web` under
- * {@link SOCIAL_ICONS_PATH}. Pure, so the editor, the build script and the
+ * profiles. The icons are PNG files (Gmail does not show SVG), generated at
+ * build time by `apps/web` under {@link SOCIAL_ICONS_PATH}, served by the
+ * instance and, when a bucket is configured, uploaded to it at startup so
+ * emails load them from a public URL. Pure, so the editor, the build script and the
  * server share it.
  *
  * @module

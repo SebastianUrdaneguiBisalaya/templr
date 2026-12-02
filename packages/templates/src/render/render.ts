@@ -7,6 +7,7 @@
  */
 
 import { composeReactEmail } from '@react-email/editor/core';
+import { socialIconsPublicUrl } from '@templr/assets';
 import { Editor, getSchema } from '@tiptap/core';
 import { z } from 'zod';
 import { failure, fromZodError, success, TemplatesError } from '../errors';
@@ -20,7 +21,7 @@ import { parseTemplateValues, type templateValuesSchema } from './values';
 export interface RenderTemplateInput {
 	/** The template document, usually read from the database. Validated before rendering. */
 	readonly document: z.input<typeof templateDocumentSchema>;
-	/** The public URL of the instance the social icons are served from. Defaults to `BETTER_AUTH_URL`; without either, icon paths are relative. */
+	/** The public URL the social icons are loaded from. Defaults to the bucket's `S3_PUBLIC_URL` when a bucket is configured (the icons are uploaded to it), else `BETTER_AUTH_URL`; without any, icon paths are relative. */
 	readonly publicUrl?: string;
 	/** Values for the template placeholders, by key. Validated before rendering; missing keys use the placeholder's fallback. */
 	readonly values?: z.input<typeof templateValuesSchema>;
@@ -78,9 +79,9 @@ export async function renderTemplate(input: RenderTemplateInput): Promise<Templa
 	}
 }
 
-/** The public URL of the instance without a trailing slash: the given one, else `BETTER_AUTH_URL`, else empty. */
+/** The public URL of the social icons without a trailing slash: the given one, else the bucket's, else `BETTER_AUTH_URL`, else empty. */
 function resolvePublicUrl(publicUrl: string | undefined): string {
-	const url = z.url().safeParse(publicUrl ?? process.env.BETTER_AUTH_URL);
+	const url = z.url().safeParse(publicUrl ?? socialIconsPublicUrl() ?? process.env.BETTER_AUTH_URL);
 	return url.success ? url.data.replace(/\/+$/, '') : '';
 }
 
