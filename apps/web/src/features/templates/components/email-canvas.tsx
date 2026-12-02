@@ -1,6 +1,7 @@
 'use client';
 
 import './email-canvas.css';
+import './variable-chip.css';
 import { offset } from '@floating-ui/dom';
 import { BubbleMenu, SlashCommand, type SlashCommandItem } from '@react-email/editor/ui';
 import type { Content, Editor, Extensions } from '@tiptap/core';

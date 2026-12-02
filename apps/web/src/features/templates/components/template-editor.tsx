@@ -28,6 +28,7 @@ import { EditorSidebar } from './editor-sidebar';
 import { EmailCanvas } from './email-canvas';
 import { PublishButton } from './publish-button';
 import { TemplatePreview } from './template-preview';
+import { VariableChip } from './variable-chip';
 import { VersionHistory, type VersionItem } from './version-history';
 
 /** The shortcut that saves right away. */
@@ -96,8 +97,11 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 	const [galleryOpen, setGalleryOpen] = useState(false);
 	// The browser image node uploads images; it has the same name, attributes and output as the template one.
 	const imageExtension = useEditorImage({ uploadImage: file => uploadAssetImage(file, workspaceId) });
-	// Column reordering only changes how blocks move while editing, so the server does not need it.
-	const extensions = useMemo(() => [...createTemplateExtensions().filter(extension => extension.name !== 'image'), imageExtension, ColumnReorder], [imageExtension]);
+	// Column reordering and typing `{{ }}` only change how the document is edited, so the server does not need them.
+	const extensions = useMemo(
+		() => [...createTemplateExtensions().filter(extension => extension.name !== 'image' && extension.name !== 'variable'), imageExtension, VariableChip, ColumnReorder],
+		[imageExtension]
+	);
 	const slashCommands = useMemo<SlashCommandItem[]>(() => {
 		const category = (name: string) => {
 			const key = BLOCK_CATEGORIES[name];
