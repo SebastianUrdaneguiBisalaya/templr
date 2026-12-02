@@ -47,6 +47,7 @@ export {
 	type UpdateTemplateInput,
 	updateTemplateInputSchema,
 } from './manage/schemas';
+export { inlineComponents, listComponentIds } from './render/components';
 export {
 	BLANK_TEMPLATE_DOCUMENT,
 	COMPONENT_NODE_TYPE,
@@ -59,7 +60,8 @@ export {
 } from './render/document';
 export { ComponentNode, createTemplateExtensions, createVariableNode, ImageNode } from './render/extensions';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
-export { renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate, renderWorkspaceTemplateVersion } from './render/stored';
+export { resolveComponents } from './render/resolve';
+export { listWorkspaceTemplateVariables, renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate, renderWorkspaceTemplateVersion } from './render/stored';
 export { parseTemplateValues, type TemplateValues, templateValuesSchema } from './render/values';
 export {
 	listInvalidVariableKeys,

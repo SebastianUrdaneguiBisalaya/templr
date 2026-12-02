@@ -2,12 +2,13 @@ import { describe, expect, mock, test } from 'bun:test';
 import type { AuditActor } from '@templr/audit/events';
 import { AuthError } from '@templr/auth/errors';
 import type { WorkspacePermission } from '@templr/auth/permissions';
-import type { TemplateVariableChange } from '@templr/templates/schemas';
+import type { TemplateDocument, TemplateVariableChange } from '@templr/templates/schemas';
 
 const WORKSPACE_ID = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
 const OTHER_WORKSPACE_ID = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const TEMPLATE_ID = '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70';
 const UNPUBLISHED_ID = '1f2e3d4c-5b6a-4978-8a6b-5c4d3e2f1a0b';
+const WITH_COMPONENT_ID = '2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a';
 
 const greeting = (word: string, fallback = 'friend') => ({
 	content: [
@@ -32,6 +33,14 @@ const draft = (id: string) => ({
 	workspaceId: WORKSPACE_ID,
 });
 const drafts = [draft(TEMPLATE_ID), draft(UNPUBLISHED_ID)];
+
+/** A component of the workspace with its own variable, and a draft that inserts it. */
+const FOOTER_ID = '3c2b1a0f-9e8d-4c7b-8a69-5f4e3d2c1b0a';
+const footer = { content: [{ content: [{ attrs: { fallback: 'Acme', key: 'company' }, type: 'variable' }], type: 'paragraph' }], type: 'doc' as const };
+const withComponent = {
+	...draft(WITH_COMPONENT_ID),
+	document: { ...greeting('Hi', 'there'), content: [...greeting('Hi', 'there').content, { attrs: { componentId: FOOTER_ID }, type: 'component' }] },
+};
 const published = {
 	document: greeting('Hello'),
 	id: '5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d',
@@ -75,7 +84,7 @@ mock.module('@templr/database', () => ({ db: {} }));
 const actual = await import('@templr/templates');
 const notFound = () => ({ error: new actual.TemplatesError('not_found', 'Template not found.'), ok: false });
 
-const findDraft = (workspaceId: string, templateId: string) => drafts.find(item => item.workspaceId === workspaceId && item.id === templateId);
+const findDraft = (workspaceId: string, templateId: string) => [...drafts, withComponent].find(item => item.workspaceId === workspaceId && item.id === templateId);
 const findPublished = (workspaceId: string, templateId: string) => (published.workspaceId === workspaceId && published.templateId === templateId ? published : undefined);
 const pageOf = <T>(items: readonly T[]) => ({ data: { items, nextCursor: null, total: items.length }, ok: true });
 
@@ -91,6 +100,9 @@ mock.module('@templr/templates', () => ({
 		const found = findDraft(workspaceId, templateId);
 		return Promise.resolve(found === undefined ? notFound() : { data: found, ok: true });
 	},
+	// Only the footer exists, in the workspace of the read keys.
+	resolveComponents: (workspaceId: string, document: TemplateDocument) =>
+		Promise.resolve({ data: actual.inlineComponents(document, new Map(workspaceId === WORKSPACE_ID ? [[FOOTER_ID, footer]] : [])), ok: true }),
 	readTemplates: (workspaceId: string) => Promise.resolve(pageOf(drafts.filter(item => item.workspaceId === workspaceId))),
 	renderDraftTemplate: async (workspaceId: string, templateId: string, values?: Record<string, string>) => {
 		const found = findDraft(workspaceId, templateId);
@@ -206,6 +218,15 @@ describe('GET /api/v1/templates/:id', () => {
 	test('returns the draft with draft=true', async () => {
 		const body = await (await getTemplate('read-key', TEMPLATE_ID, '?draft=true')).json();
 		expect(body.document).toEqual(greeting('Hi', 'there'));
+	});
+
+	test('lists the variables inside the components of the draft', async () => {
+		expect(await (await listVariables('read-key', WITH_COMPONENT_ID, '?draft=true')).json()).toEqual({
+			items: [
+				{ fallback: 'there', key: 'name' },
+				{ fallback: 'Acme', key: 'company' },
+			],
+		});
 	});
 
 	test('returns 404 for a template that was never published, unless draft=true', async () => {
