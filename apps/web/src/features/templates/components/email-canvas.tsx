@@ -6,22 +6,9 @@ import { BubbleMenu, SlashCommand, type SlashCommandItem } from '@react-email/ed
 import type { Content, Editor, Extensions } from '@tiptap/core';
 import { DragHandle, type DragHandleProps } from '@tiptap/extension-drag-handle-react';
 import { EditorContent, EditorContext, useEditor } from '@tiptap/react';
-import { GripVerticalIcon } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useRef } from 'react';
-
-/** The side of the drag handle, in pixels (`size-6`). */
-const HANDLE_SIZE_PX = 24;
-
-/** Whether the block at `pos` is a column or inside one. */
-function isInColumn(editor: Editor, pos: number): boolean {
-	if (pos < 0 || pos > editor.state.doc.content.size) return false;
-	const resolved = editor.state.doc.resolve(pos);
-	if (resolved.nodeAfter?.type.name === 'columnsColumn') return true;
-	for (let depth = resolved.depth; depth > 0; depth--) {
-		if (resolved.node(depth).type.name === 'columnsColumn') return true;
-	}
-	return false;
-}
+import { GripHorizontalIcon, GripVerticalIcon } from 'lucide-react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { columnDragRules, type DragTargetKind, dragTargetKind, type Pointer } from './drag-targets';
 
 interface EmailCanvasProps {
 	readonly content: Content;
@@ -58,17 +45,42 @@ export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate,
 		[extensions]
 	);
 	const context = useMemo(() => ({ editor }), [editor]);
-	// A block in a column gets its handle inside its left edge: outside, it would sit over the
-	// previous column, and reaching it would hover that column instead.
-	const inColumn = useRef(false);
+	const pointer = useRef<Pointer | null>(null);
+	// Read by the handle's position while it moves; the state only switches its icon.
+	const targetKind = useRef<DragTargetKind>('block');
+	const [handleKind, setHandleKind] = useState<DragTargetKind>('block');
+	const nested = useMemo<NonNullable<DragHandleProps['nested']>>(() => ({ edgeDetection: 'none', rules: columnDragRules(() => pointer.current) }), []);
+	// Blocks in a column keep their handle inside their left edge, and a column at the middle of its
+	// top edge: outside, the handle would sit over the previous column, and reaching it would target
+	// that column instead. Other blocks have it at their left.
 	const handlePosition = useMemo<NonNullable<DragHandleProps['computePositionConfig']>>(
-		() => ({ middleware: [offset(() => (inColumn.current ? -HANDLE_SIZE_PX : 4))], placement: 'left-start', strategy: 'absolute' }),
+		() => ({
+			middleware: [
+				offset(({ rects }) => {
+					if (targetKind.current === 'column') return { crossAxis: 2, mainAxis: -(rects.reference.width + rects.floating.width) / 2 };
+					return targetKind.current === 'inColumn' ? -rects.floating.width : 4;
+				}),
+			],
+			placement: 'left-start',
+			strategy: 'absolute',
+		}),
 		[]
 	);
 
 	useEffect(() => {
 		editor?.setEditable(editable);
 	}, [editable, editor]);
+
+	// The drag rules for columns need the pointer; the handle finds its target on the next frame.
+	useEffect(() => {
+		if (!editor) return;
+		const dom = editor.view.dom;
+		const track = (event: MouseEvent) => {
+			pointer.current = { x: event.clientX, y: event.clientY };
+		};
+		dom.addEventListener('mousemove', track);
+		return () => dom.removeEventListener('mousemove', track);
+	}, [editor]);
 
 	return (
 		<EditorContext value={context}>
@@ -93,13 +105,15 @@ export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate,
 						<DragHandle
 							computePositionConfig={handlePosition}
 							editor={editor}
-							nested
+							nested={nested}
 							onNodeChange={({ editor: current, node, pos }) => {
-								inColumn.current = node !== null && isInColumn(current, pos);
+								const kind = node === null ? 'block' : dragTargetKind(current, node.type.name, pos);
+								targetKind.current = kind;
+								setHandleKind(kind);
 							}}
 						>
 							<div className='flex size-6 cursor-grab items-center justify-center rounded-sm bg-white/90 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 active:cursor-grabbing'>
-								<GripVerticalIcon className='size-4' />
+								{handleKind === 'column' ? <GripHorizontalIcon className='size-4' /> : <GripVerticalIcon className='size-4' />}
 							</div>
 						</DragHandle>
 					)}
