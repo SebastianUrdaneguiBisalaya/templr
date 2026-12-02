@@ -134,16 +134,22 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 				</div>
 			</PageActions>
 			<div className='flex flex-1 flex-col bg-muted/30 p-6'>
-				{/* The editor theme styles `.ProseMirror` as the email body; it grows to fill the canvas. */}
-				<EmailEditor
-					className='mx-auto flex w-full max-w-2xl flex-1 flex-col [&>.ProseMirror]:flex-1 [&>.ProseMirror]:rounded-lg [&>.ProseMirror]:border'
-					content={document}
-					editable={canEdit}
-					extensions={extensions}
-					onUpdate={onUpdate}
-					placeholder={t('templates.editor.placeholder')}
-					ref={editorRef}
-				/>
+				{/*
+				 * The email card: white in light and dark mode, like most inboxes show it. The editor
+				 * theme styles `.ProseMirror` as the email body (and resets its padding), so the card's
+				 * padding and corners live on this wrapper; the body only grows to fill it.
+				 */}
+				<div className='mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-hidden rounded-xl border bg-white px-10 py-8 shadow-xs'>
+					<EmailEditor
+						className='flex flex-1 flex-col [&>.ProseMirror]:flex-1'
+						content={document}
+						editable={canEdit}
+						extensions={extensions}
+						onUpdate={onUpdate}
+						placeholder={t('templates.editor.placeholder')}
+						ref={editorRef}
+					/>
+				</div>
 			</div>
 		</div>
 	);

@@ -23,7 +23,7 @@ export function TemplateDocumentSkeleton({ toolbar = true }: TemplateDocumentSke
 					className={
 						toolbar
 							? 'mx-auto flex max-w-2xl flex-col gap-4 rounded-lg border bg-background p-6'
-							: 'mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 rounded-lg border bg-background p-6'
+							: 'mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 rounded-xl border bg-white px-10 py-8 shadow-xs'
 					}
 				>
 					<Skeleton className='h-8 w-2/3' />
