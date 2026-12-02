@@ -13,7 +13,7 @@ import { failure, fromZodError, success, TemplatesError } from '../errors';
 import type { TemplatesResult } from '../types';
 import { type TemplateDocument, templateDocumentSchema } from './document';
 import { createTemplateExtensions } from './extensions';
-import { sanitizeHtmlBlocks } from './html';
+import { fillHtmlBlocks, sanitizeHtmlBlocks } from './html';
 import { parseTemplateValues, type templateValuesSchema } from './values';
 
 /** Input of {@link renderTemplate}. */
@@ -33,8 +33,8 @@ export interface RenderedTemplate {
 }
 
 /**
- * Renders a template document to email HTML and plain text. HTML blocks are
- * sanitized first.
+ * Renders a template document to email HTML and plain text. The variables of
+ * HTML blocks are filled in and the blocks sanitized first.
  *
  * @example
  * ```ts
@@ -59,8 +59,8 @@ export async function renderTemplate(input: RenderTemplateInput): Promise<Templa
 	const checked = checkDocument(parsed.data, extensions);
 	if (!checked.ok) return checked;
 
-	// Saved documents are already sanitized; documents rendered without saving (and older ones) are not.
-	const document = sanitizeHtmlBlocks(parsed.data);
+	// Values are filled in before sanitizing, so an unsafe URL in a value is removed too.
+	const document = sanitizeHtmlBlocks(fillHtmlBlocks(parsed.data, values.data));
 	let editor: Editor | null = null;
 	try {
 		editor = new Editor({ content: document, element: null, extensions });

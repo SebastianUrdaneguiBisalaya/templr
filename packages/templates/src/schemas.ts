@@ -34,6 +34,7 @@ export {
 } from './render/document';
 export { templateValuesSchema } from './render/values';
 export {
+	listHtmlVariableKeys,
 	listInvalidVariableKeys,
 	listTemplateVariables,
 	listTemplateVariableUsages,

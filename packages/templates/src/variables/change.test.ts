@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { TemplateDocument, TemplateNode } from '../render/document';
+import { HTML_NODE_TYPE, type TemplateDocument, type TemplateNode } from '../render/document';
 import { listTemplateVariableUsages } from '../render/variables';
 import { changeTemplateVariable } from './change';
 
@@ -18,6 +18,13 @@ describe('changeTemplateVariable', () => {
 		expect(changed.ok && changed.data.document).toEqual(
 			doc(paragraph({ text: 'Hi ', type: 'text' }, variable('first_name', 'there'), variable('plan')), { content: [paragraph(variable('first_name', 'friend'))], type: 'section' })
 		);
+	});
+
+	test('renames the variables written in HTML blocks, and leaves other keys as written', () => {
+		const html = (value: string): TemplateNode => ({ attrs: { html: value }, type: HTML_NODE_TYPE });
+		const changed = changeTemplateVariable(doc(html('<a href="{{ name }}">{{name}} {{ plan }}</a>')), 'name', { key: 'first_name' });
+
+		expect(changed.ok && changed.data.document).toEqual(doc(html('<a href="{{first_name}}">{{first_name}} {{ plan }}</a>')));
 	});
 
 	test('sets the fallback of every occurrence', () => {

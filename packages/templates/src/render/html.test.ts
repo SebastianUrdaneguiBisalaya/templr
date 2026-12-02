@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { savedTemplateDocumentSchema } from '../manage/schemas';
 import { HTML_NODE_TYPE, MAX_HTML_BLOCK_BYTES, type TemplateDocument, type TemplateNode } from './document';
-import { sanitizeHtmlBlock, sanitizeHtmlBlocks } from './html';
+import { fillHtmlBlocks, sanitizeHtmlBlock, sanitizeHtmlBlocks } from './html';
 import { renderTemplate } from './render';
 
 const htmlBlock = (html: string): TemplateNode => ({ attrs: { html }, type: HTML_NODE_TYPE });
 const doc = (...content: TemplateNode[]): TemplateDocument => ({ content, type: 'doc' });
 
-async function render(document: TemplateDocument) {
-	const result = await renderTemplate({ document });
+async function render(document: TemplateDocument, values: Readonly<Record<string, string>> = {}) {
+	const result = await renderTemplate({ document, values });
 	if (!result.ok) throw result.error;
 	return result.data.html;
 }
@@ -50,6 +50,49 @@ describe('sanitizeHtmlBlock', () => {
 	});
 });
 
+describe('Outlook conditional comments', () => {
+	test('keeps the conditional comments around Outlook-only HTML', () => {
+		const ghostTable = '<!--[if mso]><table><tr><td width="600"><![endif]--><div style="max-width:600px">Hi</div><!--[if mso]></td></tr></table><![endif]-->';
+
+		expect(sanitizeHtmlBlock(ghostTable)).toBe(ghostTable);
+	});
+
+	test('keeps Outlook-only markup such as VML buttons', () => {
+		const button = '<!--[if gte mso 9]><v:roundrect href="https://templr.test" style="height:40px"><w:anchorlock/></v:roundrect><![endif]-->';
+
+		expect(sanitizeHtmlBlock(button)).toBe(button);
+	});
+
+	test('keeps the markers around HTML hidden from Outlook, and sanitizes that HTML', () => {
+		expect(sanitizeHtmlBlock('<!--[if !mso]><!--><a href="https://templr.test" onclick="steal()">Web</a><!--<![endif]-->')).toBe(
+			'<!--[if !mso]><!--><a href="https://templr.test">Web</a><!--<![endif]-->'
+		);
+	});
+
+	test('removes conditional comments that would end early in a browser or run code', () => {
+		expect(sanitizeHtmlBlock('<!--[if mso]> --><script>steal()</script><!-- <![endif]--><p>Kept</p>')).toBe('<p>Kept</p>');
+		expect(sanitizeHtmlBlock('<!--[if mso]><p onclick="steal()">A</p><![endif]-->')).toBe('');
+		expect(sanitizeHtmlBlock('<!--[if mso]><a href="javascript:steal()">A</a><![endif]-->')).toBe('');
+	});
+
+	test('keeps them only between tags, never inside an attribute or <style>', () => {
+		expect(sanitizeHtmlBlock('<p title="<!--[if mso]>x<![endif]-->">A</p>')).toBe('<p title="">A</p>');
+		expect(sanitizeHtmlBlock('<style>a { color: red; }<!--[if mso]>x<![endif]--></style>')).toBe('<style>a { color: red; }</style>');
+	});
+
+	test('removes other comments', () => {
+		expect(sanitizeHtmlBlock('<!-- note --><p>A</p>')).toBe('<p>A</p>');
+	});
+});
+
+describe('fillHtmlBlocks', () => {
+	test('replaces variables with their values escaped, or the fallback of their variable node, or nothing', () => {
+		const document = doc(htmlBlock('<p title="{{ quote }}">{{name}}, {{ plan }}{{missing}}</p>'), { attrs: { fallback: 'free', key: 'plan' }, type: 'variable' });
+
+		expect(fillHtmlBlocks(document, { name: '<b>Jane</b>', quote: '"x"' }).content[0]?.attrs?.html).toBe('<p title="&quot;x&quot;">&lt;b&gt;Jane&lt;/b&gt;, free</p>');
+	});
+});
+
 describe('sanitizeHtmlBlocks', () => {
 	test('sanitizes the HTML blocks of a document, nested ones included, and leaves other nodes unchanged', () => {
 		const paragraph: TemplateNode = { content: [{ text: '<script>', type: 'text' }], type: 'paragraph' };
@@ -77,6 +120,25 @@ describe('HTML block rendering', () => {
 		const html = await render(doc(htmlBlock('<table width="100%"><tr><td style="color:#123456">Custom</td></tr></table>')));
 
 		expect(html).toContain('<table width="100%"><tr><td style="color:#123456">Custom</td></tr></table>');
+	});
+
+	test('keeps Outlook conditional comments in the email', async () => {
+		expect(await render(doc(htmlBlock('<!--[if mso]><table><tr><td><![endif]-->Hi<!--[if mso]></td></tr></table><![endif]-->')))).toContain(
+			'<!--[if mso]><table><tr><td><![endif]-->Hi<!--[if mso]></td></tr></table><![endif]-->'
+		);
+	});
+
+	test('replaces the variables of the HTML with their values', async () => {
+		const html = await render(doc(htmlBlock('<p>Hi {{ name }}</p>')), { name: 'Jane & co' });
+
+		expect(html).toContain('<p>Hi Jane &amp; co</p>');
+	});
+
+	test('removes an unsafe URL passed as a value', async () => {
+		const html = await render(doc(htmlBlock('<a href="{{url}}">Open</a>')), { url: 'javascript:steal()' });
+
+		expect(html).toContain('<a>Open</a>');
+		expect(html).not.toContain('steal');
 	});
 
 	test('sanitizes the HTML before rendering', async () => {

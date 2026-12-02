@@ -6,8 +6,8 @@
  */
 
 import { failure, fromZodError, success, TemplatesError } from '../errors';
-import type { TemplateDocument, TemplateNode } from '../render/document';
-import { listTemplateVariableUsages, type TemplateVariable } from '../render/variables';
+import { HTML_NODE_TYPE, htmlOf, type TemplateDocument, type TemplateNode } from '../render/document';
+import { listTemplateVariableUsages, TEMPLATE_VARIABLE_TEXT_PATTERN, type TemplateVariable } from '../render/variables';
 import type { TemplatesResult } from '../types';
 import { type TemplateVariableChange, templateVariableChangeSchema } from './schemas';
 
@@ -21,8 +21,9 @@ export interface ChangedTemplateVariable {
 
 /**
  * Renames a variable, changes its fallback or both, at every occurrence of
- * its key. Other attributes of the variable nodes are kept. Pure: the given
- * document is not changed.
+ * its key. Other attributes of the variable nodes are kept. A rename also
+ * renames the `{{ key }}` written in HTML blocks, which have no fallback.
+ * Pure: the given document is not changed.
  *
  * @example
  * ```ts
@@ -49,8 +50,14 @@ export function changeTemplateVariable(document: TemplateDocument, key: string, 
 	}
 
 	const { fallback } = parsed.data;
+	const renameInHtml = (html: string) => html.replace(TEMPLATE_VARIABLE_TEXT_PATTERN, (written, found: string) => (found === key ? `{{${nextKey}}}` : written));
 	const changeNode = (node: TemplateNode): TemplateNode => {
-		const changed = node.type === 'variable' && node.attrs?.key === key ? { ...node, attrs: { ...node.attrs, key: nextKey, ...(fallback !== undefined && { fallback }) } } : node;
+		const changed =
+			node.type === 'variable' && node.attrs?.key === key
+				? { ...node, attrs: { ...node.attrs, key: nextKey, ...(fallback !== undefined && { fallback }) } }
+				: node.type === HTML_NODE_TYPE && nextKey !== key
+					? { ...node, attrs: { ...node.attrs, html: renameInHtml(htmlOf(node)) } }
+					: node;
 		return changed.content ? { ...changed, content: changed.content.map(changeNode) } : changed;
 	};
 

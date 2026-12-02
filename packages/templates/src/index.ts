@@ -64,12 +64,13 @@ export {
 	templateNodeSchema,
 } from './render/document';
 export { ComponentNode, createTemplateExtensions, createVariableNode, HtmlNode, ImageNode } from './render/extensions';
-export { sanitizeHtmlBlock, sanitizeHtmlBlocks } from './render/html';
+export { fillHtmlBlocks, sanitizeHtmlBlock, sanitizeHtmlBlocks } from './render/html';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
 export { resolveComponents } from './render/resolve';
 export { listWorkspaceTemplateVariables, renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate, renderWorkspaceTemplateVersion } from './render/stored';
 export { parseTemplateValues, type TemplateValues, templateValuesSchema } from './render/values';
 export {
+	listHtmlVariableKeys,
 	listInvalidVariableKeys,
 	listTemplateVariables,
 	listTemplateVariableUsages,
