@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+/* The fonts the root layout loads with next/font, the same as apps/web. */
+@theme inline {
+	--font-sans: var(--font-sans);
+	--font-mono: var(--font-geist-mono);
+}

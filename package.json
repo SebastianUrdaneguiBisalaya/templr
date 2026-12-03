@@ -79,6 +79,7 @@
     "db:migrate:deploy": "bun run --filter @templr/database db:migrate:deploy",
     "db:studio": "bun run --filter @templr/database db:studio",
     "dev:web": "bun run --filter @templr/web dev",
+    "dev:www": "bun run --filter @templr/www dev",
     "format": "biome format --write .",
     "lint": "biome check .",
     "prepare": "husky",

@@ -27,6 +27,7 @@ Templr is a Bun monorepo:
 
 - `apps/web`: the Next.js app (pages and API route handlers). It only wires packages together; it
   holds no business logic.
+- `apps/www`: the Next.js app of the public landing page (`make dev-www`, port `3001`).
 - `packages/*`: the logic, one package per domain and one folder per feature inside a package. Each
   package exports its public API from `src/index.ts`.
 - `sdks/*`: the TypeScript, Python and Go SDKs, each with its own tooling.

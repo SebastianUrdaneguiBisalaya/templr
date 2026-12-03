@@ -100,6 +100,7 @@ sequenceDiagram
 
 ```
 apps/web/        Next.js app: pages, API route handlers, UI wiring
+apps/www/        Next.js app of the public landing page
 packages/
   api/           HTTP layer, REST API v1 handlers and OpenAPI document
   assets/        Image uploads to S3-compatible storage
