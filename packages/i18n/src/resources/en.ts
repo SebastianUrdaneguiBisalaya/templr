@@ -227,14 +227,18 @@ export const en = {
 			},
 			blockCategories: { text: 'Text', layout: 'Layout', sections: 'Sections' },
 			sections: {
-				categories: { header: 'header', footer: 'footer' },
+				categories: { header: 'header', footer: 'footer', avatar: 'avatar' },
 				presets: {
 					headerCentered: { title: 'Centered header', description: 'Company name, centered' },
 					headerTagline: { title: 'Header with tagline', description: 'Company name, tagline and a divider' },
 					headerNavigation: { title: 'Header with links', description: 'Company name and navigation links' },
+					headerLogo: { title: 'Header with logo', description: 'Placeholder logo, centered: delete it and insert yours' },
+					headerLogoNavigation: { title: 'Header with logo and links', description: 'Placeholder logo and navigation links' },
 					footerSimple: { title: 'Simple footer', description: 'Copyright, address and unsubscribe link' },
 					footerSocial: { title: 'Footer with social icons', description: 'Company name, social icons and unsubscribe link' },
 					footerColumns: { title: 'Footer in two columns', description: 'Company and address, links on the right' },
+					avatarSingle: { title: 'Avatar', description: 'Round photo with a name and a role' },
+					avatarGroup: { title: 'Avatar group', description: 'Three round photos with names and roles' },
 				},
 				texts: {
 					companyName: 'Your company',
@@ -247,6 +251,8 @@ export const en = {
 					reason: 'You are receiving this email because you signed up for updates.',
 					unsubscribe: 'Unsubscribe',
 					preferences: 'Email preferences',
+					name: 'Full name',
+					role: 'Role',
 				},
 			},
 			component: {

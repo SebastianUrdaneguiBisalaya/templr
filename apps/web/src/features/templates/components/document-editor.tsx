@@ -12,9 +12,11 @@ import {
 	DEFAULT_SPACER_HEIGHT,
 	HTML_NODE_TYPE,
 	parseEditorDocument,
+	SECTION_PRESET_IMAGE_PATHS,
 	SECTION_PRESET_TEXT_KEYS,
 	SECTION_PRESETS,
 	type SectionPresetCategory,
+	type SectionPresetImages,
 	type SectionPresetTexts,
 	SOCIAL_NODE_TYPE,
 	SPACER_NODE_TYPE,
@@ -25,7 +27,7 @@ import { Button } from '@templr/ui/components/button';
 import { toast } from '@templr/ui/components/toast';
 import type { Editor } from '@tiptap/core';
 import { useHotkeys } from '@usehotkeys/react';
-import { BlocksIcon, CodeIcon, ImagesIcon, type LucideIcon, MoveVerticalIcon, PanelBottomIcon, PanelTopIcon, Share2Icon } from 'lucide-react';
+import { BlocksIcon, CircleUserRoundIcon, CodeIcon, ImagesIcon, type LucideIcon, MoveVerticalIcon, PanelBottomIcon, PanelTopIcon, Share2Icon } from 'lucide-react';
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import { uploadAssetImage } from '@/features/assets/uploads';
 import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
@@ -67,7 +69,13 @@ const BLOCKS = [
 ] as const;
 
 /** The icon of each section preset category. */
-const PRESET_ICONS: Readonly<Record<SectionPresetCategory, LucideIcon>> = { footer: PanelBottomIcon, header: PanelTopIcon };
+const PRESET_ICONS: Readonly<Record<SectionPresetCategory, LucideIcon>> = { avatar: CircleUserRoundIcon, footer: PanelBottomIcon, header: PanelTopIcon };
+
+/** The absolute URLs of the placeholder images of the presets, served by this instance; emails need absolute URLs. */
+function presetImages(): SectionPresetImages {
+	const { origin } = window.location;
+	return { avatar: `${origin}${SECTION_PRESET_IMAGE_PATHS.avatar}`, logo: `${origin}${SECTION_PRESET_IMAGE_PATHS.logo}` };
+}
 
 /** The key of the translated name of each `@react-email/editor` block category. */
 const BLOCK_CATEGORIES: Readonly<Record<string, 'layout' | 'text'>> = { Layout: 'layout', Text: 'text' };
@@ -298,7 +306,7 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 						.chain()
 						.focus()
 						.deleteRange(range)
-						.insertContent([...preset.build(texts)])
+						.insertContent([...preset.build(texts, presetImages())])
 						.run();
 				},
 				description: t(`templates.editor.sections.presets.${preset.id}.description`),
