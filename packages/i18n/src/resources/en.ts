@@ -865,7 +865,6 @@ export const en = {
 	},
 	billing: {
 		title: 'Billing',
-		back: 'Back to Templr',
 		description: 'Your subscription and payment history.',
 		loadFailed: 'We could not load your billing. Please try again.',
 		forbidden: {
