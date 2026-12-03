@@ -16,9 +16,11 @@
     "@templr/assets": "workspace:*",
     "@templr/audit": "workspace:*",
     "@templr/auth": "workspace:*",
+    "@templr/billing": "workspace:*",
     "@templr/components": "workspace:*",
     "@templr/database": "workspace:*",
     "@templr/logging": "workspace:*",
+    "@templr/mercadopago": "workspace:*",
     "@templr/templates": "workspace:*",
     "zod": "catalog:"
   },
