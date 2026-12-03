@@ -2,7 +2,7 @@
 
 import './component-block.css';
 import { useTranslation } from '@templr/i18n/react';
-import { HtmlNode } from '@templr/templates/extensions';
+import { HtmlNode } from '@templr/render/extensions';
 import { Button } from '@templr/ui/components/button';
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { CodeIcon } from 'lucide-react';

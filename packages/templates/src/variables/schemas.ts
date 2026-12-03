@@ -4,8 +4,8 @@
  * @module
  */
 
+import { templateVariableKeySchema } from '@templr/render/variables';
 import { z } from 'zod';
-import { templateVariableKeySchema } from '../render/variables';
 
 /**
  * A change to a variable of a template: `key` renames it, `fallback` sets what

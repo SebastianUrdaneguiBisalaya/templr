@@ -28,6 +28,7 @@
     "@templr/database": "workspace:*",
     "@templr/logging": "workspace:*",
     "@templr/mailing": "workspace:*",
+    "@templr/platform-templates": "workspace:*",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "zod": "catalog:"

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { savedTemplateDocumentSchema } from '../manage/schemas';
 import type { TemplateDocument, TemplateNode } from './document';
 import { renderTemplate } from './render';
+import { savedTemplateDocumentSchema } from './saved';
 import { MAX_SOCIAL_ICON_SIZE, SOCIAL_NODE_TYPE, socialIconPath } from './social';
 
 type Attributes = NonNullable<TemplateNode['attrs']>;

@@ -1,0 +1,41 @@
+{
+  "name": "@templr/render",
+  "private": true,
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./color-modes": "./src/render/color-modes.ts",
+    "./components": "./src/render/components.ts",
+    "./dark-mode": "./src/render/dark-mode.ts",
+    "./document": "./src/render/document.ts",
+    "./errors": "./src/errors.ts",
+    "./extensions": "./src/render/extensions.tsx",
+    "./html": "./src/render/html.ts",
+    "./saved": "./src/render/saved.ts",
+    "./social": "./src/render/social.ts",
+    "./values": "./src/render/values.ts",
+    "./variables": "./src/render/variables.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@react-email/editor": "catalog:",
+    "@tiptap/core": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-email": "catalog:",
+    "sanitize-html": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@types/sanitize-html": "catalog:",
+    "typescript": "catalog:"
+  }
+}

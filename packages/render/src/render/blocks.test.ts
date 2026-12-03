@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { EDITOR_THEMES, setGlobalStyles, themeStylesToPanelOverrides } from '@react-email/editor/plugins';
 import { Editor } from '@tiptap/core';
-import { savedTemplateDocumentSchema } from '../manage/schemas';
 import { parseEditorDocument, type TemplateNode } from './document';
 import { createTemplateExtensions, TEMPLATE_THEME } from './extensions';
 import { type RenderTemplateInput, renderTemplate } from './render';
+import { savedTemplateDocumentSchema } from './saved';
 
 type DocumentInput = RenderTemplateInput['document'];
 

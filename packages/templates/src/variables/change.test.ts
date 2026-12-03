@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { HTML_NODE_TYPE, type TemplateDocument, type TemplateNode } from '../render/document';
-import { listTemplateVariableUsages } from '../render/variables';
+import { HTML_NODE_TYPE, type TemplateDocument, type TemplateNode } from '@templr/render/document';
+import { listTemplateVariableUsages } from '@templr/render/variables';
 import { changeTemplateVariable } from './change';
 
 const variable = (key: string, fallback: string | null = null): TemplateNode => ({ attrs: { fallback, key }, type: 'variable' });

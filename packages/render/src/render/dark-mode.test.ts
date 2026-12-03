@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { savedTemplateDocumentSchema } from '../manage/schemas';
 import { htmlForColorMode } from './color-modes';
 import { darkModeCss, GLOBAL_CONTENT_NODE_TYPE } from './dark-mode';
 import type { TemplateDocument, TemplateNode } from './document';
 import { renderTemplate } from './render';
+import { savedTemplateDocumentSchema } from './saved';
 
 const paragraph: TemplateNode = { content: [{ text: 'Hello', type: 'text' }], type: 'paragraph' };
 const withColors = (darkColors: Record<string, string>): TemplateDocument => ({

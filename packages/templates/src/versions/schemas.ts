@@ -7,9 +7,9 @@
 
 import { cursorQuerySchema } from '@templr/database/pagination';
 import type { templateVersions } from '@templr/database/schema';
+import { type TemplateDocument, templateDocumentSchema } from '@templr/render/document';
 import { z } from 'zod';
 import { failure, fromZodError, success } from '../errors';
-import { type TemplateDocument, templateDocumentSchema } from '../render/document';
 import type { TemplatesResult } from '../types';
 
 /** The cursor of a version list: the version number of the last row. */

@@ -7,9 +7,9 @@
  */
 
 import type { AuditActor, AuditEventInput } from '@templr/audit/events';
+import type { TemplateDocument } from '@templr/render/document';
+import type { TemplateVariable } from '@templr/render/variables';
 import { success } from '../errors';
-import type { TemplateDocument } from '../render/document';
-import type { TemplateVariable } from '../render/variables';
 import type { TemplatesResult } from '../types';
 import { changeTemplateVariable } from './change';
 import type { TemplateVariableChange } from './schemas';

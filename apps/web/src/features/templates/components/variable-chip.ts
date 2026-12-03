@@ -1,4 +1,4 @@
-import { createVariableNode } from '@templr/templates/extensions';
+import { createVariableNode } from '@templr/render/extensions';
 import { TEMPLATE_VARIABLE_TEXT_PATTERN } from '@templr/templates/schemas';
 import { InputRule, PasteRule, type Range } from '@tiptap/core';
 import type { NodeType } from '@tiptap/pm/model';

@@ -7,12 +7,9 @@
 
 import { sortablePageQuerySchema } from '@templr/database/pagination';
 import type { templates } from '@templr/database/schema';
+import { savedTemplateDocumentSchema, type TemplateDocument, templateDocumentSchema } from '@templr/render';
 import { z } from 'zod';
 import { failure, fromZodError, success, TemplatesError } from '../errors';
-import { parseDarkColors } from '../render/dark-mode';
-import { countInvalidSpacers, countOversizedHtmlBlocks, MAX_HTML_BLOCK_BYTES, MAX_SPACER_HEIGHT, MIN_SPACER_HEIGHT, type TemplateDocument, templateDocumentSchema } from '../render/document';
-import { countInvalidSocialBlocks } from '../render/social';
-import { listInvalidVariableKeys } from '../render/variables';
 import type { TemplatesResult } from '../types';
 
 /** The longest template name accepted. */
@@ -23,34 +20,6 @@ export const templateNameSchema = z.string().trim().min(1).max(MAX_TEMPLATE_NAME
 
 /** A template id. Anything else is reported as `not_found`. */
 export const templateIdSchema = z.uuid();
-
-/**
- * A document to save: valid, every variable key follows the key rule and no
- * HTML block is larger than {@link MAX_HTML_BLOCK_BYTES} and every spacer
- * height is in range ({@link spacerHeightSchema}) and every social block is
- * valid ({@link socialAttributesSchema}). Components validate
- * their documents with it too.
- */
-export const savedTemplateDocumentSchema = templateDocumentSchema.superRefine((document, context) => {
-	for (const key of listInvalidVariableKeys(document)) {
-		context.addIssue({ code: 'custom', message: `Invalid variable key: ${key}. Use letters, digits and _, starting with a letter or _.`, path: ['content'] });
-	}
-	const oversized = countOversizedHtmlBlocks(document);
-	if (oversized > 0) {
-		context.addIssue({ code: 'custom', message: `${oversized} HTML block(s) larger than ${MAX_HTML_BLOCK_BYTES / 1024} KB.`, path: ['content'] });
-	}
-	const invalidSocialBlocks = countInvalidSocialBlocks(document);
-	if (invalidSocialBlocks > 0) {
-		context.addIssue({ code: 'custom', message: `${invalidSocialBlocks} social block(s) with invalid networks, links (http or https URLs), icon size or style.`, path: ['content'] });
-	}
-	if (!parseDarkColors(document).success) {
-		context.addIssue({ code: 'custom', message: 'Invalid dark mode colors: use hex colors, #rrggbb, for background, text, link, buttonBackground and buttonText.', path: ['content'] });
-	}
-	const invalidSpacers = countInvalidSpacers(document);
-	if (invalidSpacers > 0) {
-		context.addIssue({ code: 'custom', message: `${invalidSpacers} spacer(s) with a height that is not a whole number from ${MIN_SPACER_HEIGHT} to ${MAX_SPACER_HEIGHT} px.`, path: ['content'] });
-	}
-});
 
 /** The fields of a new template. */
 export const createTemplateInputSchema = z.object({

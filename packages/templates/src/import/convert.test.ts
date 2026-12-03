@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import type { TemplateDocument, TemplateNode } from '@templr/render/document';
+import { createTemplateExtensions } from '@templr/render/extensions';
+import { savedTemplateDocumentSchema } from '@templr/render/saved';
 import { getSchema } from '@tiptap/core';
-import { savedTemplateDocumentSchema } from '../manage/schemas';
-import type { TemplateDocument, TemplateNode } from '../render/document';
-import { createTemplateExtensions } from '../render/extensions';
 import { renderTemplate } from '../render/render';
 import { convertHtmlEmail } from './convert';
 import { MAX_IMPORT_HTML_BYTES } from './limits';

@@ -12,7 +12,7 @@
 import { type AuditEventInput, userActor } from '@templr/audit/events';
 import type { WorkspacePermission } from '@templr/auth/permissions';
 import type { Page, SortablePageQuery } from '@templr/database/pagination';
-import { sanitizeHtmlBlocks } from '@templr/templates/sanitize';
+import { sanitizeHtmlBlocks } from '@templr/render/html';
 import type { TemplateDocument } from '@templr/templates/schemas';
 import { attempt, ComponentsError, type ComponentsResult, failure, success } from '../errors';
 import { COMPONENT_PERMISSIONS, type ComponentOperation } from './permissions';

@@ -6,31 +6,7 @@
  * @module
  */
 
-export { MAX_TEMPLATE_SEARCH_LENGTH, type TemplateBrowseQuery, type TemplateListItem, templateBrowseQuerySchema } from './browse/schemas';
-export { MAX_IMPORT_HTML_BYTES } from './import/limits';
-export {
-	createTemplateInputSchema,
-	MAX_TEMPLATE_NAME_LENGTH,
-	savedTemplateDocumentSchema,
-	templateIdSchema,
-	templateListQuerySchema,
-	templateNameSchema,
-	updateTemplateInputSchema,
-} from './manage/schemas';
-export {
-	SECTION_PRESET_CATEGORIES,
-	SECTION_PRESET_IDS,
-	SECTION_PRESET_IMAGE_PATHS,
-	SECTION_PRESET_TEXT_KEYS,
-	SECTION_PRESETS,
-	type SectionPreset,
-	type SectionPresetCategory,
-	type SectionPresetId,
-	type SectionPresetImages,
-	type SectionPresetTextKey,
-	type SectionPresetTexts,
-} from './presets/presets';
-export { htmlForColorMode, INVERTED_FRAME_FILTER, PREVIEW_COLOR_MODES, type PreviewColorMode } from './render/color-modes';
+export { htmlForColorMode, INVERTED_FRAME_FILTER, PREVIEW_COLOR_MODES, type PreviewColorMode } from '@templr/render/color-modes';
 export {
 	DARK_COLOR_NAMES,
 	DARK_COLORS_KEY,
@@ -42,7 +18,7 @@ export {
 	GLOBAL_CONTENT_NODE_TYPE,
 	globalContentDataSchema,
 	parseDarkColors,
-} from './render/dark-mode';
+} from '@templr/render/dark-mode';
 export {
 	BLANK_TEMPLATE_DOCUMENT,
 	COMPONENT_NODE_TYPE,
@@ -64,7 +40,8 @@ export {
 	templateDocumentSchema,
 	templateMarkSchema,
 	templateNodeSchema,
-} from './render/document';
+} from '@templr/render/document';
+export { savedTemplateDocumentSchema } from '@templr/render/saved';
 export {
 	countInvalidSocialBlocks,
 	MAX_SOCIAL_ICON_SIZE,
@@ -83,8 +60,8 @@ export {
 	socialAttributesSchema,
 	socialIconPath,
 	socialLinkSchema,
-} from './render/social';
-export { templateValuesSchema } from './render/values';
+} from '@templr/render/social';
+export { templateValuesSchema } from '@templr/render/values';
 export {
 	listHtmlVariableKeys,
 	listInvalidVariableKeys,
@@ -95,6 +72,29 @@ export {
 	type TemplateVariable,
 	type TemplateVariableUsage,
 	templateVariableKeySchema,
-} from './render/variables';
+} from '@templr/render/variables';
+export { MAX_TEMPLATE_SEARCH_LENGTH, type TemplateBrowseQuery, type TemplateListItem, templateBrowseQuerySchema } from './browse/schemas';
+export { MAX_IMPORT_HTML_BYTES } from './import/limits';
+export {
+	createTemplateInputSchema,
+	MAX_TEMPLATE_NAME_LENGTH,
+	templateIdSchema,
+	templateListQuerySchema,
+	templateNameSchema,
+	updateTemplateInputSchema,
+} from './manage/schemas';
+export {
+	SECTION_PRESET_CATEGORIES,
+	SECTION_PRESET_IDS,
+	SECTION_PRESET_IMAGE_PATHS,
+	SECTION_PRESET_TEXT_KEYS,
+	SECTION_PRESETS,
+	type SectionPreset,
+	type SectionPresetCategory,
+	type SectionPresetId,
+	type SectionPresetImages,
+	type SectionPresetTextKey,
+	type SectionPresetTexts,
+} from './presets/presets';
 export { type TemplateVariableChange, templateVariableChangeSchema } from './variables/schemas';
 export { templateVersionListQuerySchema, templateVersionNumberSchema, versionCursorSchema } from './versions/schemas';

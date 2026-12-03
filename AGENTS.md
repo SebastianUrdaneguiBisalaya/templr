@@ -22,6 +22,8 @@ Rules for any agent working in this repository.
 - Database: PostgreSQL only, Drizzle ORM and migrations (`packages/database`).
 - Reusable components (header, footer…) per workspace: `packages/components`.
 - Internal mailing: `packages/mailing`.
+- Template document model and rendering to email HTML, pure and shared by workspace and platform templates: `packages/render`.
+- Platform email templates (sign-in codes, invitations, receipts…), stored by key in `platform_templates`: `packages/platform-templates`.
 - HTTP layer, REST API v1 handlers and OpenAPI document, server action operations: `packages/api`.
 - Translations (English and Spanish): `packages/i18n`.
 - UI components (shadcn): `packages/ui`.

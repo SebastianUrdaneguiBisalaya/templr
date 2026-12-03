@@ -1,45 +1,23 @@
 /**
- * Server-side rendering of template documents to email HTML and plain text,
- * without a browser: a headless TipTap editor holds the document and
- * `composeReactEmail` renders it through React Email.
+ * Rendering of workspace template documents with `@templr/render`: the social
+ * icons are loaded from the bucket when one is configured, and errors are
+ * returned as {@link TemplatesError}.
  *
  * @module
  */
 
-import { composeReactEmail } from '@react-email/editor/core';
 import { socialIconsPublicUrl } from '@templr/assets';
-import { Editor, getSchema } from '@tiptap/core';
-import { z } from 'zod';
-import { failure, fromZodError, success, TemplatesError } from '../errors';
+import { type RenderedTemplate, type RenderTemplateInput, renderTemplate as renderDocument } from '@templr/render';
+import { failure, fromRenderError, success } from '../errors';
 import type { TemplatesResult } from '../types';
-import { addDarkMode, parseDarkColors } from './dark-mode';
-import { type TemplateDocument, templateDocumentSchema } from './document';
-import { createTemplateExtensions } from './extensions';
-import { fillHtmlBlocks, sanitizeHtmlBlocks } from './html';
-import { parseTemplateValues, type templateValuesSchema } from './values';
 
-/** Input of {@link renderTemplate}. */
-export interface RenderTemplateInput {
-	/** The template document, usually read from the database. Validated before rendering. */
-	readonly document: z.input<typeof templateDocumentSchema>;
-	/** The public URL the social icons are loaded from. Defaults to the bucket's `S3_PUBLIC_URL` when a bucket is configured (the icons are uploaded to it), else `BETTER_AUTH_URL`; without any, icon paths are relative. */
-	readonly publicUrl?: string;
-	/** Values for the template placeholders, by key. Validated before rendering; missing keys use the placeholder's fallback. */
-	readonly values?: z.input<typeof templateValuesSchema>;
-}
-
-/** A template rendered for email clients. */
-export interface RenderedTemplate {
-	/** The email HTML, unformatted. */
-	readonly html: string;
-	/** The plain-text version of the email. */
-	readonly text: string;
-}
+export type { RenderedTemplate, RenderTemplateInput };
 
 /**
- * Renders a template document to email HTML and plain text. The variables of
- * HTML blocks are filled in and the blocks sanitized first; the dark mode
- * colors, when set, add their rules to the HTML.
+ * Renders a template document to email HTML and plain text. Without a
+ * `publicUrl`, the social icons are loaded from the bucket's `S3_PUBLIC_URL`
+ * when a bucket is configured (the icons are uploaded to it), else from
+ * `BETTER_AUTH_URL`.
  *
  * @example
  * ```ts
@@ -52,55 +30,6 @@ export interface RenderedTemplate {
  * @returns The HTML and text, `invalid_document`, `invalid_input` for invalid values, or `render_failed`.
  */
 export async function renderTemplate(input: RenderTemplateInput): Promise<TemplatesResult<RenderedTemplate>> {
-	const parsed = templateDocumentSchema.safeParse(input.document);
-	if (!parsed.success) {
-		return failure(fromZodError('invalid_document', 'The template document is invalid.', parsed.error));
-	}
-
-	const values = parseTemplateValues(input.values);
-	if (!values.ok) return values;
-
-	const darkColors = parseDarkColors(parsed.data);
-	if (!darkColors.success) return failure(fromZodError('invalid_document', 'The dark mode colors of the template are invalid.', darkColors.error));
-
-	const extensions = createTemplateExtensions(values.data, { publicUrl: resolvePublicUrl(input.publicUrl) });
-	const checked = checkDocument(parsed.data, extensions);
-	if (!checked.ok) return checked;
-
-	// Values are filled in before sanitizing, so an unsafe URL in a value is removed too.
-	const document = sanitizeHtmlBlocks(fillHtmlBlocks(parsed.data, values.data));
-	let editor: Editor | null = null;
-	try {
-		editor = new Editor({ content: document, element: null, extensions });
-		const rendered = await composeReactEmail({ editor, pretty: false });
-		return success({ html: addDarkMode(rendered.unformattedHtml, darkColors.data), text: rendered.text });
-	} catch (error) {
-		if (error instanceof z.ZodError) {
-			return failure(fromZodError('invalid_document', 'The template document has invalid attributes.', error));
-		}
-		return failure(new TemplatesError('render_failed', 'The template could not be rendered.', { cause: error instanceof Error ? error : undefined }));
-	} finally {
-		editor?.destroy();
-	}
-}
-
-/** The public URL of the social icons without a trailing slash: the given one, else the bucket's, else `BETTER_AUTH_URL`, else empty. */
-function resolvePublicUrl(publicUrl: string | undefined): string {
-	const url = z.url().safeParse(publicUrl ?? socialIconsPublicUrl() ?? process.env.BETTER_AUTH_URL);
-	return url.success ? url.data.replace(/\/+$/, '') : '';
-}
-
-/**
- * Checks the document against the editor schema: every node and mark type must
- * exist and every node must have valid children. Without this check, TipTap
- * falls back to parsing the content as HTML, which needs a DOM on the server.
- */
-function checkDocument(document: TemplateDocument, extensions: Parameters<typeof getSchema>[0]): TemplatesResult<null> {
-	try {
-		getSchema(extensions).nodeFromJSON(document).check();
-		return success(null);
-	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error);
-		return failure(new TemplatesError('invalid_document', 'The template document does not match the editor schema.', { cause: error instanceof Error ? error : undefined, issues: [message] }));
-	}
+	const rendered = await renderDocument({ ...input, publicUrl: input.publicUrl ?? socialIconsPublicUrl() ?? undefined });
+	return rendered.ok ? success(rendered.data) : failure(fromRenderError(rendered.error));
 }

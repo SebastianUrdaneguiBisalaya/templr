@@ -17,14 +17,14 @@
  * @module
  */
 
+import { HTML_NODE_TYPE, htmlBlockBytes, MAX_HTML_BLOCK_BYTES, type TemplateDocument, type TemplateNode } from '@templr/render/document';
+import { TEMPLATE_VARIABLE_TEXT_PATTERN } from '@templr/render/variables';
 import type { ChildNode, Element } from 'domhandler';
 import { getOuterHTML, textContent } from 'domutils';
 import { parseDocument } from 'htmlparser2';
 import juice from 'juice';
 import sanitizeHtml from 'sanitize-html';
 import { failure, success, TemplatesError } from '../errors';
-import { HTML_NODE_TYPE, htmlBlockBytes, MAX_HTML_BLOCK_BYTES, type TemplateDocument, type TemplateNode } from '../render/document';
-import { TEMPLATE_VARIABLE_TEXT_PATTERN } from '../render/variables';
 import type { TemplatesResult } from '../types';
 import { MAX_IMPORT_HTML_BYTES } from './limits';
 

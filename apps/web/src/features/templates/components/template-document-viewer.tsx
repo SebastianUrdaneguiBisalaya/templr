@@ -2,7 +2,7 @@
 
 import '@react-email/editor/themes/default.css';
 import { EmailEditor } from '@react-email/editor';
-import { createTemplateExtensions } from '@templr/templates/extensions';
+import { createTemplateExtensions } from '@templr/render/extensions';
 import type { TemplateDocument } from '@templr/templates/schemas';
 import { useMemo } from 'react';
 import './variable-chip.css';

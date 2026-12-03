@@ -4,6 +4,8 @@
  * @module
  */
 
+import type { templateValuesSchema } from '@templr/render/values';
+import { listTemplateVariables, type TemplateVariable } from '@templr/render/variables';
 import type { z } from 'zod';
 import { getTemplate, readTemplate } from '../manage/manage';
 import type { Template } from '../manage/schemas';
@@ -11,8 +13,6 @@ import type { TemplatesResult } from '../types';
 import { getTemplateVersion, readPublishedVersion } from '../versions/versions';
 import { type RenderedTemplate, renderTemplate } from './render';
 import { resolveComponents } from './resolve';
-import type { templateValuesSchema } from './values';
-import { listTemplateVariables, type TemplateVariable } from './variables';
 
 /** Renders a draft with the current content of its components. */
 async function renderDraft(template: Template, values?: z.input<typeof templateValuesSchema>): Promise<TemplatesResult<RenderedTemplate>> {

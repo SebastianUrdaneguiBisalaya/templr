@@ -9,34 +9,27 @@
   "exports": {
     ".": "./src/index.ts",
     "./errors": "./src/errors.ts",
-    "./extensions": "./src/render/extensions.tsx",
-    "./sanitize": "./src/render/html.ts",
     "./schemas": "./src/schemas.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@react-email/editor": "catalog:",
     "@templr/assets": "workspace:*",
     "@templr/audit": "workspace:*",
     "@templr/auth": "workspace:*",
     "@templr/database": "workspace:*",
+    "@templr/render": "workspace:*",
     "@tiptap/core": "catalog:",
     "domhandler": "catalog:",
     "domutils": "catalog:",
     "drizzle-orm": "catalog:",
     "htmlparser2": "catalog:",
     "juice": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:",
-    "react-email": "catalog:",
     "sanitize-html": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
     "@types/sanitize-html": "catalog:",
     "typescript": "catalog:"
   }

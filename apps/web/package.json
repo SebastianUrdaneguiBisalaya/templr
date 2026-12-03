@@ -27,6 +27,7 @@
     "@templr/database": "workspace:*",
     "@templr/i18n": "workspace:*",
     "@templr/logging": "workspace:*",
+    "@templr/render": "workspace:*",
     "@templr/templates": "workspace:*",
     "@templr/ui": "workspace:*",
     "@tiptap/core": "catalog:",
