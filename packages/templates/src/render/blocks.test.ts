@@ -49,6 +49,15 @@ describe('inspector styles', () => {
 		expect(html).toMatch(/padding-left:24px/);
 	});
 
+	test('renders the border radius and border an image was given in the inspector, over the theme', async () => {
+		const html = await render(doc({ attrs: { src: 'https://templr.test/a.png', style: 'border-radius:32px;border-width:2px;border-style:solid' }, type: 'image' }));
+		const image = html.match(/<img[^>]*>/)?.[0] ?? '';
+
+		expect(image).toContain('border-radius:32px');
+		expect(image).not.toContain('border-radius:8px');
+		expect(image).toContain('border-width:2px');
+	});
+
 	test('renders the email styles set in the inspector', async () => {
 		const editor = new Editor({ content: doc(paragraph(text('Hi'))), element: null, extensions: createTemplateExtensions() });
 		setGlobalStyles(editor, themeStylesToPanelOverrides({ body: { backgroundColor: '#123456' } }, EDITOR_THEMES[TEMPLATE_THEME]));
