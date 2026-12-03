@@ -37,7 +37,7 @@ describe('cursorOrder', () => {
 	test('orders by timestamp then id in the same direction', () => {
 		const render = (order: 'asc' | 'desc') => cursorOrder(templates.updatedAt, templates.id, order).map(part => dialect.sqlToQuery(part).sql);
 
-		expect(render('desc')).toEqual(['"templates"."updated_at" desc', '"templates"."id" desc']);
-		expect(render('asc')).toEqual(['"templates"."updated_at" asc', '"templates"."id" asc']);
+		expect(render('desc')).toEqual(['"live_templates"."updated_at" desc', '"live_templates"."id" desc']);
+		expect(render('asc')).toEqual(['"live_templates"."updated_at" asc', '"live_templates"."id" asc']);
 	});
 });
