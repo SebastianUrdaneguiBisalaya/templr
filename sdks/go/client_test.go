@@ -3,8 +3,12 @@ package templr_test
 import (
 	"context"
 	"errors"
+	"io"
+	"mime"
+	"mime/multipart"
 	"net/http"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -162,6 +166,160 @@ func TestIgnoresUnknownFields(t *testing.T) {
 	client, _ := clientWith(t, jsonReply(200, payload))
 	if _, err := client.Templates.Get(ctx, templateID); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestListsTheVariablesOfThePublishedVersion(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, templateVariableListPayload()))
+	variables, err := client.Templates.ListVariables(ctx, templateID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := transport.only(t)
+	if request.Path != templatePath+"/variables" || len(request.Query) != 0 {
+		t.Errorf("request %+v", request)
+	}
+	if len(variables) != 2 || variables[0].Key != "name" || variables[0].Fallback == nil || *variables[0].Fallback != "there" || variables[1].Fallback != nil {
+		t.Errorf("variables %+v", variables)
+	}
+}
+
+func TestListsTheVariablesOfTheDraft(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, templateVariableListPayload()))
+	if _, err := client.Templates.ListVariables(ctx, templateID, &templr.ListVariablesParams{Draft: true}); err != nil {
+		t.Fatal(err)
+	}
+	if query := transport.only(t).Query; !reflect.DeepEqual(query, map[string]string{"draft": "true"}) {
+		t.Errorf("query %v", query)
+	}
+}
+
+func TestRejectsAVariableWithoutAKey(t *testing.T) {
+	client, _ := clientWith(t, jsonReply(200, object{"items": []any{object{"key": "", "fallback": nil}}}))
+	_, err := client.Templates.ListVariables(ctx, templateID, nil)
+	var unexpected *templr.UnexpectedResponseError
+	if !errors.As(err, &unexpected) {
+		t.Fatalf("error %v", err)
+	}
+}
+
+func TestUpdatesAVariable(t *testing.T) {
+	fallback := "friend"
+	cases := []struct {
+		name   string
+		params templr.UpdateVariableParams
+		body   string
+	}{
+		{"rename", templr.UpdateVariableParams{Key: "first_name"}, `{"key":"first_name"}`},
+		{"fallback", templr.UpdateVariableParams{Fallback: &fallback}, `{"fallback":"friend"}`},
+		{"clear fallback", templr.UpdateVariableParams{ClearFallback: true, Fallback: &fallback}, `{"fallback":null}`},
+		{"both", templr.UpdateVariableParams{Key: "first_name", Fallback: &fallback}, `{"fallback":"friend","key":"first_name"}`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			client, transport := clientWith(t, jsonReply(200, templateVariablePayload()))
+			variable, err := client.Templates.UpdateVariable(ctx, templateID, "name", c.params)
+			if err != nil {
+				t.Fatal(err)
+			}
+			request := transport.only(t)
+			if request.Method != http.MethodPatch || request.Path != templatePath+"/variables/name" || request.Body != c.body {
+				t.Errorf("request %+v", request)
+			}
+			if request.Header.Get("Content-Type") != "application/json" {
+				t.Errorf("content type %q", request.Header.Get("Content-Type"))
+			}
+			if variable.Key != "name" {
+				t.Errorf("variable %+v", variable)
+			}
+		})
+	}
+}
+
+func TestUpdateVariableConflict(t *testing.T) {
+	client, _ := clientWith(t, jsonReply(409, errorPayload("conflict", "Another variable already has this key.")))
+	_, err := client.Templates.UpdateVariable(ctx, templateID, "name", templr.UpdateVariableParams{Key: "plan"})
+	var apiErr *templr.APIError
+	if !errors.Is(err, templr.ErrConflict) || !errors.As(err, &apiErr) || apiErr.Code != "conflict" {
+		t.Fatalf("error %v", err)
+	}
+}
+
+// formParts reads a multipart/form-data body into its field names, in order, and their values.
+func formParts(t *testing.T, request recorded) ([]string, map[string]string, map[string]string) {
+	t.Helper()
+	mediaType, params, err := mime.ParseMediaType(request.Header.Get("Content-Type"))
+	if err != nil || mediaType != "multipart/form-data" {
+		t.Fatalf("content type %q", request.Header.Get("Content-Type"))
+	}
+	reader := multipart.NewReader(strings.NewReader(request.Body), params["boundary"])
+	var names []string
+	values, types := map[string]string{}, map[string]string{}
+	for {
+		part, err := reader.NextPart()
+		if errors.Is(err, io.EOF) {
+			return names, values, types
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		content, err := io.ReadAll(part)
+		if err != nil {
+			t.Fatal(err)
+		}
+		names = append(names, part.FormName())
+		values[part.FormName()] = string(content)
+		types[part.FormName()] = part.Header.Get("Content-Type")
+	}
+}
+
+func TestUploadsInOneCall(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(201, assetUploadPayload()), reply{status: 204}, jsonReply(200, assetPayload()))
+	asset, err := client.Assets.Upload(ctx, []byte("\x89PNG"), templr.ImagePNG)
+	if err != nil {
+		t.Fatal(err)
+	}
+	create, bucket, confirm := transport.requests[0], transport.requests[1], transport.requests[2]
+	if create.Body != `{"contentType":"image/png","sizeBytes":4}` {
+		t.Errorf("create body %s", create.Body)
+	}
+	if bucket.Method != http.MethodPost || bucket.URL != "https://bucket.example.com/" {
+		t.Errorf("bucket request %s %s", bucket.Method, bucket.URL)
+	}
+	if bucket.Header.Get(templr.APIKeyHeader) != "" {
+		t.Error("the bucket request carries the API key")
+	}
+	names, values, types := formParts(t, bucket)
+	if !reflect.DeepEqual(names, []string{"key", "policy", "file"}) {
+		t.Errorf("form fields %v", names)
+	}
+	if values["key"] != "assets/logo.png" || values["file"] != "\x89PNG" || types["file"] != "image/png" {
+		t.Errorf("form values %v, types %v", values, types)
+	}
+	if confirm.Path != "/api/v1/assets/"+assetID+"/confirm" || asset.ID != assetID {
+		t.Errorf("confirm %+v, asset %+v", confirm, asset)
+	}
+}
+
+func TestUploadFailsWhenTheBucketRejectsTheFile(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(201, assetUploadPayload()), reply{status: 403, body: "<Error><Code>AccessDenied</Code></Error>"})
+	_, err := client.Assets.Upload(ctx, []byte{1}, templr.ImagePNG)
+	var uploadErr *templr.UploadError
+	if !errors.As(err, &uploadErr) || uploadErr.Code != templr.CodeUploadFailed || uploadErr.StatusCode != 403 || !strings.Contains(uploadErr.Body, "AccessDenied") {
+		t.Fatalf("error %v", err)
+	}
+	if len(transport.requests) != 2 {
+		t.Errorf("sent %d requests, want 2 (no confirm)", len(transport.requests))
+	}
+}
+
+func TestUploadConnectionError(t *testing.T) {
+	cause := errors.New("connection refused")
+	client, _ := clientWith(t, jsonReply(201, assetUploadPayload()), reply{err: cause})
+	_, err := client.Assets.Upload(ctx, []byte{1}, templr.ImagePNG)
+	var connErr *templr.ConnectionError
+	if !errors.As(err, &connErr) || !errors.Is(err, cause) {
+		t.Fatalf("error %v", err)
 	}
 }
 

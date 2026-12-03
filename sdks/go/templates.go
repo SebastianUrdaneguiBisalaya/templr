@@ -2,12 +2,13 @@ package templr
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 )
 
-// TemplatesService lists, gets and renders the templates of the workspace.
-// It requires a read or write API key.
+// TemplatesService lists, gets and renders the templates of the workspace,
+// and manages their variables. It requires a read or write API key.
 //
 // By default the API serves the latest published version of each template;
 // the *Draft methods and [RenderParams.Draft] serve the draft editors work on.
@@ -21,6 +22,39 @@ type RenderParams struct {
 	Values map[string]string
 	// Draft renders the draft instead of the latest published version.
 	Draft bool
+}
+
+// ListVariablesParams are the options of [TemplatesService.ListVariables].
+type ListVariablesParams struct {
+	// Draft lists the variables of the draft instead of the latest published version.
+	Draft bool
+}
+
+// UpdateVariableParams is a change to a variable of the draft: a new key, a
+// new fallback or both.
+type UpdateVariableParams struct {
+	// Key is the new key: letters, digits and _, starting with a letter or _.
+	// Empty keeps the current key.
+	Key string
+	// Fallback is the new fallback, what renders without a value. Nil keeps
+	// the current one.
+	Fallback *string
+	// ClearFallback removes the fallback, so nothing renders without a value.
+	// It takes precedence over Fallback.
+	ClearFallback bool
+}
+
+type templateVariableList struct {
+	Items []TemplateVariable `json:"items"`
+}
+
+func (l *templateVariableList) validate() error {
+	for i := range l.Items {
+		if err := l.Items[i].validate(); err != nil {
+			return fmt.Errorf("items[%d]: %w", i, err)
+		}
+	}
+	return nil
 }
 
 type templateVersionPage struct{ Page[TemplateVersionSummary] }
@@ -97,4 +131,46 @@ func (s *TemplatesService) Render(ctx context.Context, templateID string, params
 		return nil, err
 	}
 	return &rendered, nil
+}
+
+// ListVariables lists the variables of a template: the values
+// [TemplatesService.Render] takes. Each key appears once, in document order;
+// the list is not paginated. params may be nil. It returns an error matching
+// [ErrNotFound] when the template does not exist, or was never published and
+// params.Draft is false.
+func (s *TemplatesService) ListVariables(ctx context.Context, templateID string, params *ListVariablesParams) ([]TemplateVariable, error) {
+	query := url.Values{}
+	if params != nil && params.Draft {
+		query.Set("draft", "true")
+	}
+	var list templateVariableList
+	if err := s.client.send(ctx, request{method: http.MethodGet, path: "/api/v1/templates/" + pathID(templateID) + "/variables", query: query}, &list); err != nil {
+		return nil, err
+	}
+	return list.Items, nil
+}
+
+// UpdateVariable renames a variable of the draft, changes its fallback or
+// both, at every occurrence, and returns the variable as it is now. Published
+// versions are not changed. It requires a write API key.
+//
+// It returns an error matching [ErrBadRequest] when params changes nothing or
+// the new key is invalid, [ErrNotFound] when the template or the variable does
+// not exist, and [ErrConflict] when another variable already has the new key.
+func (s *TemplatesService) UpdateVariable(ctx context.Context, templateID, key string, params UpdateVariableParams) (*TemplateVariable, error) {
+	body := map[string]*string{}
+	if params.Key != "" {
+		body["key"] = &params.Key
+	}
+	if params.ClearFallback {
+		body["fallback"] = nil
+	} else if params.Fallback != nil {
+		body["fallback"] = params.Fallback
+	}
+	var variable TemplateVariable
+	r := request{method: http.MethodPatch, path: "/api/v1/templates/" + pathID(templateID) + "/variables/" + pathID(key), body: body}
+	if err := s.client.send(ctx, r, &variable); err != nil {
+		return nil, err
+	}
+	return &variable, nil
 }

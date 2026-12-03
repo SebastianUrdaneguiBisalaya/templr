@@ -7,8 +7,9 @@ import (
 
 // AssetsService uploads, lists and deletes the images of the workspace.
 //
-// Uploading takes three steps: [AssetsService.CreateUpload], sending the file
-// to the returned presigned URL, then [AssetsService.Confirm].
+// [AssetsService.Upload] uploads an image in one call. It takes three steps,
+// which can also be run one by one: [AssetsService.CreateUpload], sending the
+// file to the returned presigned URL, then [AssetsService.Confirm].
 type AssetsService struct {
 	client *Client
 }
@@ -35,6 +36,23 @@ func (s *AssetsService) List(ctx context.Context, params *ListParams) (*Page[Ass
 		return nil, err
 	}
 	return &page.Page, nil
+}
+
+// Upload uploads an image: it starts the upload, sends the file to the
+// storage bucket and confirms it, then returns the image with its public URL.
+// content is the image, at most 5 MiB. It requires a write API key.
+//
+// It returns an error matching [ErrPayloadTooLarge] when the file is larger
+// than 5 MiB, and an [*UploadError] when the storage bucket rejects the file.
+func (s *AssetsService) Upload(ctx context.Context, content []byte, contentType ImageContentType) (*Asset, error) {
+	upload, err := s.CreateUpload(ctx, CreateUploadParams{ContentType: contentType, SizeBytes: int64(len(content))})
+	if err != nil {
+		return nil, err
+	}
+	if err := s.client.upload(ctx, upload.Upload, content, contentType); err != nil {
+		return nil, err
+	}
+	return s.Confirm(ctx, upload.AssetID)
 }
 
 // CreateUpload starts an image upload. It requires a write API key.
