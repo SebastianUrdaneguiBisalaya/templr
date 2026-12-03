@@ -214,19 +214,14 @@ interface SaveControlsProps {
 	readonly status: SaveStatus;
 }
 
-/** The save status and the Save button, with its `⌘S` / `Ctrl+S` hint. */
+/** The Save button, with its `⌘S` / `Ctrl+S` hint; disabled while there is nothing to save. */
 export function SaveControls({ onSave, status }: SaveControlsProps) {
 	const { t } = useTranslation();
 	return (
-		<>
-			<span className='text-xs text-muted-foreground' role='status'>
-				{t(`templates.editor.status.${status}`)}
-			</span>
-			<Button disabled={status === 'saved' || status === 'saving'} onClick={onSave} size='sm' variant='outline'>
-				{t('templates.editor.save')}
-				<HotkeyHint combo={SAVE_HOTKEY} />
-			</Button>
-		</>
+		<Button disabled={status === 'saved' || status === 'saving'} onClick={onSave} size='sm' variant='outline'>
+			{t('templates.editor.save')}
+			<HotkeyHint combo={SAVE_HOTKEY} />
+		</Button>
 	);
 }
 

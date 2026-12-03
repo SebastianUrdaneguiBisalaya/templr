@@ -426,12 +426,6 @@ export const es: Translation = {
 				fallback: 'Valor por defecto: {{value}}',
 				htmlOnly: 'Solo se usa en bloques HTML. Insértala en el texto para darle un valor por defecto.',
 			},
-			status: {
-				saved: 'Guardado',
-				saving: 'Guardando…',
-				unsaved: 'Cambios sin guardar',
-				error: 'No guardado',
-			},
 		},
 		publish: {
 			action: 'Publicar',

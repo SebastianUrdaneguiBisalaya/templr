@@ -424,12 +424,6 @@ export const en = {
 				fallback: 'Fallback: {{value}}',
 				htmlOnly: 'Only used in HTML blocks. Insert it in the text to give it a fallback.',
 			},
-			status: {
-				saved: 'Saved',
-				saving: 'Saving…',
-				unsaved: 'Unsaved changes',
-				error: 'Not saved',
-			},
 		},
 		publish: {
 			action: 'Publish',
