@@ -218,6 +218,15 @@
         "typescript": "catalog:",
       },
     },
+    "packages/mercadopago": {
+      "name": "@templr/mercadopago",
+      "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
     "packages/templates": {
       "name": "@templr/templates",
       "dependencies": {
@@ -932,6 +941,8 @@
     "@templr/logging": ["@templr/logging@workspace:packages/logging"],
 
     "@templr/mailing": ["@templr/mailing@workspace:packages/mailing"],
+
+    "@templr/mercadopago": ["@templr/mercadopago@workspace:packages/mercadopago"],
 
     "@templr/templates": ["@templr/templates@workspace:packages/templates"],
 
