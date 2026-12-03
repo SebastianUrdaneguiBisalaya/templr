@@ -785,6 +785,17 @@ export const es: Translation = {
 			saved: 'Perfil guardado.',
 			failed: 'No pudimos guardar tu perfil. Inténtalo de nuevo.',
 		},
+		deleteAccount: {
+			title: 'Eliminar cuenta',
+			description: 'Tu cuenta se elimina y se cierra tu sesión. Tu suscripción, si tienes una, se cancela.',
+			action: 'Eliminar cuenta',
+			confirmTitle: '¿Eliminar tu cuenta?',
+			confirmDescription: 'Perderás el acceso a todos los workspaces y tu suscripción se cancelará. Más adelante puedes registrarte de nuevo con el mismo correo, como una cuenta nueva.',
+			keep: 'Conservar mi cuenta',
+			confirm: 'Eliminar cuenta',
+			onlyOwner: 'Eres el único owner de un workspace con otros miembros. Primero haz owner a otra persona.',
+			failed: 'No pudimos eliminar tu cuenta. Inténtalo de nuevo.',
+		},
 		general: {
 			title: 'General',
 			description: 'El nombre y el slug del workspace.',
