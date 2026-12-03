@@ -1,0 +1,57 @@
+import { DocsBody, DocsDescription, DocsPage, DocsTitle, MarkdownCopyButton } from 'fumadocs-ui/layouts/spacious/page';
+import { createRelativeLink } from 'fumadocs-ui/mdx';
+import type { Metadata } from 'next';
+import { notFound, redirect } from 'next/navigation';
+import { getMDXComponents } from '@/lib/docs/mdx';
+import { sectionHome, source } from '@/lib/docs/source';
+import { getLocale } from '@/lib/i18n';
+
+/** A docs page of the locale, from `content/docs/<locale>/<slug>.mdx`. */
+export default async function DocsSlugPage({ params }: PageProps<'/[lang]/docs/[[...slug]]'>) {
+	const { slug } = await params;
+	const locale = await getLocale();
+	const page = source.getPage(slug, locale);
+	if (!page) {
+		const home = sectionHome(slug, locale);
+		if (home) redirect(home);
+		notFound();
+	}
+
+	const MDX = page.data.body;
+
+	return (
+		<DocsPage full={page.data.full} toc={page.data.toc}>
+			<DocsTitle>{page.data.title}</DocsTitle>
+			<DocsDescription className='mb-0'>{page.data.description}</DocsDescription>
+			{/* The page actions, with a line that separates the header from the content. */}
+			<div className='flex items-center gap-2 border-b pb-6'>
+				<MarkdownCopyButton markdownUrl={`/llms.mdx${page.url}`} />
+			</div>
+			<DocsBody>
+				<MDX
+					components={getMDXComponents({
+						// Lets pages link to each other with relative file paths.
+						a: createRelativeLink(source, page),
+					})}
+				/>
+			</DocsBody>
+		</DocsPage>
+	);
+}
+
+/** Every docs page of the locale the `[lang]` layout prerenders. */
+export function generateStaticParams({ params }: { readonly params: { readonly lang: string } }) {
+	return source.getPages(params.lang).map(page => ({ slug: page.slugs }));
+}
+
+export async function generateMetadata({ params }: PageProps<'/[lang]/docs/[[...slug]]'>): Promise<Metadata> {
+	const { slug } = await params;
+	const page = source.getPage(slug, await getLocale());
+	// URLs without a page redirect (see the page) or are a 404.
+	if (!page) return {};
+
+	return {
+		description: page.data.description,
+		title: page.data.title,
+	};
+}

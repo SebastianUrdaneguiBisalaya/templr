@@ -1,0 +1,42 @@
+---
+title: Installation
+description: Install the Python SDK and render your first template.
+---
+
+## Install
+
+```bash
+pip install templr
+# or
+uv add templr
+```
+
+## Quick start
+
+```python
+import os
+
+from templr import Templr
+
+with Templr(api_key=os.environ["TEMPLR_API_KEY"], base_url="https://templr.example.com") as client:
+    email = client.templates.render(
+        "2b0f3a0e-6a1c-4d43-9a57-1f1f6b7d5e01",
+        values={"name": "Ada"},
+    )
+
+print(email.html)  # The email HTML
+print(email.text)  # The plain text version
+```
+
+## Authentication
+
+Every request is authenticated with a workspace API key and scoped to that workspace.
+
+- A `read` key can list, get and render templates, and list images.
+- A `write` key can also upload and delete images.
+
+Keys have a fixed expiration and are never renewed automatically. Keep them secret: use them only on your
+server and read them from the environment instead of hard-coding them.
+
+`base_url` is the URL of your Templr instance, since Templr is self-hosted. If it is served under a path,
+include it: `https://example.com/templr`.

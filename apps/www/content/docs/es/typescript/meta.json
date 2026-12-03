@@ -1,0 +1,6 @@
+{
+  "title": "TypeScript",
+  "icon": "typescript",
+  "root": true,
+  "pages": ["getting-started"]
+}

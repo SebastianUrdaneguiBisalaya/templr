@@ -1,0 +1,61 @@
+---
+title: Instalación
+description: Instala el SDK de Go y renderiza tu primera plantilla.
+---
+
+## Instalar
+
+```bash
+go get github.com/SebastianUrdaneguiBisalaya/templr/sdks/go
+```
+
+El paquete se llama `templr`:
+
+```go
+import templr "github.com/SebastianUrdaneguiBisalaya/templr/sdks/go"
+```
+
+## Inicio rápido
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+
+	templr "github.com/SebastianUrdaneguiBisalaya/templr/sdks/go"
+)
+
+func main() {
+	client, err := templr.NewClient(os.Getenv("TEMPLR_API_KEY"), "https://templr.example.com")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	email, err := client.Templates.Render(context.Background(), "2b0f3a0e-6a1c-4d43-9a57-1f1f6b7d5e01", &templr.RenderParams{
+		Values: map[string]string{"name": "Ada"},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println(email.HTML) // El HTML del email
+	fmt.Println(email.Text) // La versión en texto plano
+}
+```
+
+## Autenticación
+
+Cada petición se autentica con una API key del workspace y solo accede a ese workspace.
+
+- Una key `read` puede listar, obtener y renderizar plantillas, y listar imágenes.
+- Una key `write` además puede subir y eliminar imágenes.
+
+Las keys tienen una expiración fija y nunca se renuevan solas. Mantenlas en secreto: úsalas solo en tu
+servidor y léelas del entorno en lugar de escribirlas en el código.
+
+El segundo argumento de `NewClient` es la URL de tu instancia de Templr, porque Templr es self-hosted. Si se sirve bajo una ruta,
+inclúyela: `https://example.com/templr`.

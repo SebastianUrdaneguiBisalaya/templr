@@ -25,7 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
 	const locale = await getLocale();
 	return (
-		<html lang={locale} className={`h-full antialiased font-sans ${geistSans.variable} ${geistMono.variable}`}>
+		// `suppressHydrationWarning`: the docs theme (next-themes) sets the class of `<html>` before hydration.
+		<html lang={locale} suppressHydrationWarning className={`h-full antialiased font-sans ${geistSans.variable} ${geistMono.variable}`}>
 			<body className='min-h-full flex flex-col'>
 				<I18nProvider locale={locale}>{children}</I18nProvider>
 			</body>
