@@ -49,6 +49,10 @@ export const TEMPLATE_SUMMARY_PAGE = { items: [TEMPLATE_SUMMARY], nextCursor: nu
 
 export const RENDERED_TEMPLATE = { html: '<!DOCTYPE html><html><body>Hello Ada!</body></html>', text: 'Hello Ada!' } satisfies JsonValue;
 
+export const TEMPLATE_VARIABLE = { fallback: 'there', key: 'name' } satisfies JsonValue;
+
+export const TEMPLATE_VARIABLE_LIST = { items: [TEMPLATE_VARIABLE, { fallback: null, key: 'plan' }] } satisfies JsonValue;
+
 export const ASSET = {
 	contentType: 'image/png',
 	createdAt: '2026-11-04T09:00:00.000Z',
@@ -86,6 +90,8 @@ export const SAMPLES: Readonly<Record<string, JsonValue>> = {
 	TemplateDocument: DOCUMENT,
 	TemplateSummary: TEMPLATE_SUMMARY,
 	TemplateSummaryPage: TEMPLATE_SUMMARY_PAGE,
+	TemplateVariable: TEMPLATE_VARIABLE,
+	TemplateVariableList: TEMPLATE_VARIABLE_LIST,
 	TemplateVersion: TEMPLATE_VERSION,
 	TemplateVersionSummary: TEMPLATE_VERSION_SUMMARY,
 	TemplateVersionSummaryPage: TEMPLATE_VERSION_SUMMARY_PAGE,

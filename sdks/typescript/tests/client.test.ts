@@ -17,6 +17,7 @@ import {
 	Templr,
 	TemplrError,
 	UnexpectedResponseError,
+	UploadError,
 	VERSION,
 } from '../src/index.js';
 import { API_KEY, BASE_URL, clientWith, json, mockFetch, only } from './mock-fetch.js';
@@ -140,7 +141,96 @@ describe('templates', () => {
 	});
 });
 
+describe('template variables', () => {
+	test('lists the variables of the published version', async () => {
+		const { client, requests } = clientWith(json(200, payloads.TEMPLATE_VARIABLE_LIST));
+		const variables = await client.templates.listVariables(payloads.TEMPLATE_ID);
+		const request = only(requests);
+		expect(request.url.pathname).toBe(`${TEMPLATE_PATH}/variables`);
+		expect(request.url.search).toBe('');
+		expect(variables).toEqual([
+			{ fallback: 'there', key: 'name' },
+			{ fallback: null, key: 'plan' },
+		]);
+	});
+
+	test('lists the variables of the draft', async () => {
+		const { client, requests } = clientWith(json(200, payloads.TEMPLATE_VARIABLE_LIST));
+		await client.templates.listVariables(payloads.TEMPLATE_ID, { draft: true });
+		expect(Object.fromEntries(only(requests).url.searchParams)).toEqual({ draft: 'true' });
+	});
+
+	test('renames a variable', async () => {
+		const { client, requests } = clientWith(json(200, payloads.TEMPLATE_VARIABLE));
+		const variable = await client.templates.updateVariable(payloads.TEMPLATE_ID, 'name', { key: 'first_name' });
+		const request = only(requests);
+		expect(request.method).toBe('PATCH');
+		expect(request.url.pathname).toBe(`${TEMPLATE_PATH}/variables/name`);
+		expect(request.body).toBe('{"key":"first_name"}');
+		expect(request.headers.get('content-type')).toBe('application/json');
+		expect(variable.fallback).toBe('there');
+	});
+
+	for (const [fallback, body] of [
+		[null, '{"fallback":null}'],
+		['friend', '{"fallback":"friend"}'],
+	] as const) {
+		test(`sets the fallback to ${JSON.stringify(fallback)}`, async () => {
+			const { client, requests } = clientWith(json(200, payloads.TEMPLATE_VARIABLE));
+			await client.templates.updateVariable(payloads.TEMPLATE_ID, 'name', { fallback });
+			expect(only(requests).body).toBe(body);
+		});
+	}
+
+	test('raises a conflict when the new key is taken', async () => {
+		const { client } = clientWith(json(409, payloads.errorBody('conflict', 'Another variable already has this key.')));
+		const error = await failure(client.templates.updateVariable(payloads.TEMPLATE_ID, 'name', { key: 'plan' }));
+		expect(error).toBeInstanceOf(ConflictError);
+		expect(error).toHaveProperty('code', 'conflict');
+	});
+});
+
 describe('assets', () => {
+	test('uploads in one call', async () => {
+		const { client, requests } = clientWith(json(201, payloads.ASSET_UPLOAD), new Response(null, { status: 204 }), json(200, payloads.ASSET));
+		const asset = await client.assets.upload(new Uint8Array([137, 80, 78, 71]), { contentType: 'image/png' });
+
+		const [create, bucket, confirm] = requests;
+		expect(create?.body).toBe('{"contentType":"image/png","sizeBytes":4}');
+		expect(bucket?.url.href).toBe('https://bucket.example.com/');
+		expect(bucket?.method).toBe('POST');
+		expect(bucket?.headers.has('x-api-key')).toBe(false);
+		expect([...(bucket?.form?.keys() ?? [])]).toEqual(['key', 'policy', 'file']);
+		const file = bucket?.form?.get('file');
+		expect(file).toBeInstanceOf(Blob);
+		if (!(file instanceof Blob)) throw new Error('The file field is not a Blob');
+		expect(file.type).toBe('image/png');
+		expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array([137, 80, 78, 71]));
+		expect(confirm?.url.pathname).toBe(`/api/v1/assets/${payloads.ASSET_ID}/confirm`);
+		expect(asset.id).toBe(payloads.ASSET_ID);
+	});
+
+	test('uploads a Blob with its size', async () => {
+		const { client, requests } = clientWith(json(201, payloads.ASSET_UPLOAD), new Response(null, { status: 204 }), json(200, payloads.ASSET));
+		await client.assets.upload(new Blob(['GIF89a']), { contentType: 'image/gif' });
+		expect(requests[0]?.body).toBe('{"contentType":"image/gif","sizeBytes":6}');
+	});
+
+	test('upload throws when the bucket rejects the file', async () => {
+		const { client, requests } = clientWith(json(201, payloads.ASSET_UPLOAD), new Response('<Error><Code>AccessDenied</Code></Error>', { status: 403 }));
+		const error = await failure(client.assets.upload(new Uint8Array([1]), { contentType: 'image/png' }));
+		expect(error).toBeInstanceOf(UploadError);
+		expect(error).toMatchObject({ body: '<Error><Code>AccessDenied</Code></Error>', code: 'upload_failed', status: 403 });
+		expect(requests).toHaveLength(2);
+	});
+
+	test('upload throws a connection error when the bucket is unreachable', async () => {
+		const { client } = clientWith(json(201, payloads.ASSET_UPLOAD), new TypeError('fetch failed'));
+		const error = await failure(client.assets.upload(new Uint8Array([1]), { contentType: 'image/png' }));
+		expect(error).toBeInstanceOf(APIConnectionError);
+		expect(error.message).toContain('storage bucket');
+	});
+
 	test('upload flow', async () => {
 		const { client, requests } = clientWith(json(201, payloads.ASSET_UPLOAD), json(200, payloads.ASSET));
 		const upload = await client.assets.createUpload({ contentType: 'image/png', sizeBytes: 2048 });
