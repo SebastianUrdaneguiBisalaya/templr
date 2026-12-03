@@ -15,6 +15,7 @@
     "@codemirror/lang-html": "catalog:",
     "@floating-ui/dom": "catalog:",
     "@hookform/resolvers": "catalog:",
+    "@mercadopago/sdk-react": "catalog:",
     "@react-email/editor": "catalog:",
     "@ridemountainpig/svgl-react": "catalog:",
     "@templr/api": "workspace:*",

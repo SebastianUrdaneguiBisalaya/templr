@@ -7,7 +7,7 @@
  */
 
 import { isLocale } from '@templr/i18n';
-import { BlocksIcon, FileTextIcon, ImageIcon, KeyRoundIcon, type LucideIcon, SettingsIcon, UsersIcon } from 'lucide-react';
+import { BlocksIcon, CreditCardIcon, FileTextIcon, ImageIcon, KeyRoundIcon, type LucideIcon, SettingsIcon, UsersIcon } from 'lucide-react';
 import type { AppPermission } from '@/features/permissions/schema';
 
 /** A page of the main navigation. */
@@ -15,9 +15,11 @@ export interface NavItem {
 	readonly href: string;
 	readonly icon: LucideIcon;
 	/** Key of its label under `dashboard.nav`. */
-	readonly label: 'apiKeys' | 'assets' | 'components' | 'members' | 'settings' | 'templates';
+	readonly label: 'apiKeys' | 'assets' | 'billing' | 'components' | 'members' | 'settings' | 'templates';
 	/** Shown only to roles with this permission in the active workspace; everyone otherwise. */
 	readonly permission?: AppPermission;
+	/** Shown only when billing is enabled on the instance (Mercado Pago is configured). */
+	readonly requiresBilling?: boolean;
 	/** Shown to everyone while the user has no workspace, whatever {@link permission} says. */
 	readonly visibleWithoutWorkspace?: boolean;
 }
@@ -30,7 +32,17 @@ export const NAV_ITEMS: readonly NavItem[] = [
 	{ href: '/api-keys', icon: KeyRoundIcon, label: 'apiKeys', permission: { action: 'read', resource: 'apiKey' } },
 	{ href: '/members', icon: UsersIcon, label: 'members' },
 	{ href: '/settings', icon: SettingsIcon, label: 'settings', permission: { action: 'update', resource: 'organization' }, visibleWithoutWorkspace: true },
+	{ href: '/billing', icon: CreditCardIcon, label: 'billing', permission: { action: 'manage', resource: 'billing' }, requiresBilling: true },
 ];
+
+/**
+ * The navigation of this instance: without billing, its page is left out.
+ *
+ * @param billingEnabled - Whether Mercado Pago is configured.
+ */
+export function navItems(billingEnabled: boolean): readonly NavItem[] {
+	return billingEnabled ? NAV_ITEMS : NAV_ITEMS.filter(item => !item.requiresBilling);
+}
 
 /**
  * The permission that shows `item`, or none to always show it.
