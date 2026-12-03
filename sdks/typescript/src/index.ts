@@ -29,9 +29,10 @@ export {
 	RateLimitError,
 	TemplrError,
 	UnexpectedResponseError,
+	UploadError,
 } from './errors.js';
-export type { Assets, CreateUploadOptions } from './resources/assets.js';
-export type { ListOptions, RenderOptions, Templates } from './resources/templates.js';
+export type { Assets, CreateUploadOptions, UploadOptions } from './resources/assets.js';
+export type { ListOptions, ListVariablesOptions, RenderOptions, Templates, UpdateVariableOptions } from './resources/templates.js';
 export type {
 	Asset,
 	AssetUpload,
@@ -47,6 +48,7 @@ export type {
 	TemplateMark,
 	TemplateNode,
 	TemplateSummary,
+	TemplateVariable,
 	TemplateVersion,
 	TemplateVersionSummary,
 } from './schemas.js';

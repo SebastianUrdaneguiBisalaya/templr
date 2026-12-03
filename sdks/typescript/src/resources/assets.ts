@@ -8,6 +8,12 @@ import { type Asset, type AssetUpload, assetSchema, assetUploadSchema, type Dele
 import { pathId, type Transport } from '../transport.js';
 import type { ListOptions } from './templates.js';
 
+/** Options of {@link Assets.upload}. */
+export interface UploadOptions {
+	/** The image type. */
+	readonly contentType: ImageContentType;
+}
+
 /** Options of {@link Assets.createUpload}. */
 export interface CreateUploadOptions {
 	/** The image type. */
@@ -21,8 +27,9 @@ const assetPage = pageSchema(assetSchema);
 /**
  * Images of the workspace.
  *
- * Uploading takes three steps: {@link Assets.createUpload}, sending the file to
- * the returned presigned URL, then {@link Assets.confirm}.
+ * {@link Assets.upload} uploads an image in one call. It takes three steps,
+ * which can also be run one by one: {@link Assets.createUpload}, sending the
+ * file to the returned presigned URL, then {@link Assets.confirm}.
  */
 export class Assets {
 	readonly #transport: Transport;
@@ -35,6 +42,22 @@ export class Assets {
 	/** Lists the confirmed images, newest first. Requires a `read` or `write` API key. */
 	list(options: ListOptions = {}): Promise<Page<Asset>> {
 		return this.#transport.send({ method: 'GET', path: '/api/v1/assets', query: { cursor: options.cursor, limit: options.limit } }, assetPage);
+	}
+
+	/**
+	 * Uploads an image: starts the upload, sends the file to the storage bucket
+	 * and confirms it. Requires a `write` API key.
+	 *
+	 * @param file - The image, at most 5 MiB.
+	 * @returns The confirmed image, with its public URL.
+	 * @throws PayloadTooLargeError when the file is larger than 5 MiB.
+	 * @throws UploadError when the storage bucket rejects the file.
+	 */
+	async upload(file: Blob | Uint8Array<ArrayBuffer>, options: UploadOptions): Promise<Asset> {
+		const sizeBytes = file instanceof Blob ? file.size : file.byteLength;
+		const upload = await this.createUpload({ contentType: options.contentType, sizeBytes });
+		await this.#transport.upload({ contentType: options.contentType, fields: upload.upload.fields, file, url: upload.upload.url });
+		return this.confirm(upload.assetId);
 	}
 
 	/**

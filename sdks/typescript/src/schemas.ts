@@ -84,6 +84,12 @@ export const templateVersionSchema = z.object({ ...templateVersionSummaryShape, 
 /** A rendered email: the HTML and its plain text version. */
 export const renderedTemplateSchema = z.object({ html: z.string(), text: z.string() }).readonly();
 
+/** A variable of a template: the key its value is sent with, and what renders without one (`null` for nothing). */
+export const templateVariableSchema = z.object({ fallback: z.string().nullable(), key: z.string() }).readonly();
+
+/** Every variable of a template, once per key, in document order. */
+export const templateVariableListSchema = z.object({ items: z.array(templateVariableSchema).readonly() }).readonly();
+
 /** An uploaded image with its public URL. */
 export const assetSchema = z.object({ contentType: z.string(), createdAt: timestamp, id: z.string(), sizeBytes: z.number().int(), url: z.string(), workspaceId: z.string() }).readonly();
 
@@ -132,6 +138,9 @@ export type TemplateVersionSummary = z.output<typeof templateVersionSummarySchem
 
 /** A published version of a template, with its document. */
 export type TemplateVersion = z.output<typeof templateVersionSchema>;
+
+/** A variable of a template: the key its value is sent with, and what renders without one (`null` for nothing). */
+export type TemplateVariable = z.output<typeof templateVariableSchema>;
 
 /** A rendered email: `html` and its plain `text` version. */
 export type RenderedTemplate = z.output<typeof renderedTemplateSchema>;

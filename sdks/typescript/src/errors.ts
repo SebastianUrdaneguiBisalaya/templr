@@ -52,6 +52,23 @@ export class UnexpectedResponseError extends TemplrError {
 	}
 }
 
+/**
+ * The storage bucket rejected the file of an image upload: a file of another
+ * type or size than the upload was started with, or an expired upload.
+ */
+export class UploadError extends TemplrError {
+	/** The HTTP status of the bucket response. */
+	readonly status: number;
+	/** The raw response body. */
+	readonly body: string;
+
+	constructor(status: number, body: string) {
+		super(`The storage bucket rejected the file with HTTP ${status}.`, 'upload_failed');
+		this.status = status;
+		this.body = body;
+	}
+}
+
 /** What the API sent with an error status. */
 export interface APIErrorDetails {
 	/** The error code sent by the API; `unknown_error` when the response has no Templr error body. */
@@ -89,7 +106,10 @@ export class PermissionDeniedError extends APIError {}
 /** 404: the resource does not exist or belongs to another workspace (`not_found`). */
 export class NotFoundError extends APIError {}
 
-/** 409: the resource is not in the expected state, e.g. the file is not uploaded yet (`upload_missing`). */
+/**
+ * 409: the resource is not in the expected state, e.g. the file is not uploaded
+ * yet (`upload_missing`), or another variable already has the new key (`conflict`).
+ */
 export class ConflictError extends APIError {}
 
 /** 413: the request body is too large (`payload_too_large`). */

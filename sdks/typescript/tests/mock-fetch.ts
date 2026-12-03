@@ -10,6 +10,8 @@ export const API_KEY = 'tmpl_test_key';
 /** A request the client sent. */
 export interface RecordedRequest {
 	readonly body: string | null;
+	/** The `multipart/form-data` body, for uploads to the storage bucket. */
+	readonly form: FormData | null;
 	readonly headers: Headers;
 	readonly method: string;
 	readonly url: URL;
@@ -29,7 +31,8 @@ export function mockFetch(...replies: Reply[]) {
 	const queue = [...replies];
 	const fetch: Fetch = (input, init) => {
 		const body = typeof init.body === 'string' ? init.body : null;
-		requests.push({ body, headers: new Headers(init.headers), method: init.method ?? 'GET', url: new URL(input) });
+		const form = init.body instanceof FormData ? init.body : null;
+		requests.push({ body, form, headers: new Headers(init.headers), method: init.method ?? 'GET', url: new URL(input) });
 		const reply = queue.shift();
 		if (reply === undefined) return Promise.reject(new Error('No reply queued for this request'));
 		return reply instanceof Error ? Promise.reject(reply) : Promise.resolve(reply);

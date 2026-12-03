@@ -20,6 +20,7 @@ import {
 	PermissionDeniedError,
 	RateLimitError,
 	UnexpectedResponseError,
+	UploadError,
 } from './errors.js';
 import { errorBodySchema, type JsonValue } from './schemas.js';
 import { VERSION } from './version.js';
@@ -36,10 +37,18 @@ export type QueryValue = string | number;
 /** One call to the API. */
 export interface ApiRequest {
 	readonly body?: JsonValue;
-	readonly method: 'DELETE' | 'GET' | 'POST';
+	readonly method: 'DELETE' | 'GET' | 'PATCH' | 'POST';
 	/** The path, starting with `/api/v1`. */
 	readonly path: string;
 	readonly query?: Readonly<Record<string, QueryValue | undefined>>;
+}
+
+/** A file sent to a presigned storage form, outside the API. */
+export interface FileUpload {
+	readonly contentType: string;
+	readonly fields: Readonly<Record<string, string>>;
+	readonly file: Blob | Uint8Array<ArrayBuffer>;
+	readonly url: string;
 }
 
 /** A `fetch` implementation: the global `fetch` or any compatible function. */
@@ -126,11 +135,12 @@ export class Transport {
 	readonly #fetch: Fetch;
 	readonly #headers: Readonly<Record<string, string>>;
 	readonly #timeoutMs: number;
+	readonly #userAgent = `templr-typescript/${VERSION}`;
 
 	constructor(options: TransportOptions) {
 		this.#baseUrl = normalizeBaseUrl(options.baseUrl);
 		this.#fetch = options.fetch;
-		this.#headers = { accept: 'application/json', 'user-agent': `templr-typescript/${VERSION}`, [API_KEY_HEADER]: validateApiKey(options.apiKey) };
+		this.#headers = { accept: 'application/json', 'user-agent': this.#userAgent, [API_KEY_HEADER]: validateApiKey(options.apiKey) };
 		this.#timeoutMs = options.timeoutMs;
 	}
 
@@ -170,5 +180,34 @@ export class Transport {
 			throw new UnexpectedResponseError(`The API response does not match the expected shape: ${reason}`, response.status, text, parsed ? { cause: parsed.error } : undefined);
 		}
 		return parsed.data;
+	}
+
+	/**
+	 * Sends a file to a presigned storage form: the fields, then the file as the
+	 * last field. The form is for the bucket, not the API, so it never carries the API key.
+	 *
+	 * @throws UploadError when the bucket rejects the file.
+	 * @throws APIConnectionError when the bucket cannot be reached, or {@link APITimeoutError} on timeout.
+	 */
+	async upload(upload: FileUpload): Promise<void> {
+		const form = new FormData();
+		for (const [name, value] of Object.entries(upload.fields)) form.append(name, value);
+		form.append('file', new Blob([upload.file], { type: upload.contentType }), 'file');
+
+		let response: Response;
+		let text: string;
+		try {
+			response = await this.#fetch(new URL(upload.url), {
+				body: form,
+				headers: { 'user-agent': this.#userAgent },
+				method: 'POST',
+				signal: AbortSignal.timeout(this.#timeoutMs),
+			});
+			text = await response.text();
+		} catch (error) {
+			if (error instanceof Error && error.name === 'TimeoutError') throw new APITimeoutError({ cause: error });
+			throw new APIConnectionError(`Could not connect to the storage bucket: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+		}
+		if (!response.ok) throw new UploadError(response.status, text);
 	}
 }

@@ -74,6 +74,30 @@ const OPERATIONS: readonly Operation[] = [
 		operationId: 'renderTemplate',
 		response: payloads.RENDERED_TEMPLATE,
 	},
+	{
+		call: c => c.templates.listVariables(payloads.TEMPLATE_ID),
+		name: 'templates.listVariables',
+		operationId: 'listTemplateVariables',
+		response: payloads.TEMPLATE_VARIABLE_LIST,
+	},
+	{
+		call: c => c.templates.listVariables(payloads.TEMPLATE_ID, { draft: true }),
+		name: 'templates.listVariables (draft)',
+		operationId: 'listTemplateVariables',
+		response: payloads.TEMPLATE_VARIABLE_LIST,
+	},
+	{
+		call: c => c.templates.updateVariable(payloads.TEMPLATE_ID, 'name', { fallback: null, key: 'first_name' }),
+		name: 'templates.updateVariable',
+		operationId: 'updateTemplateVariable',
+		response: payloads.TEMPLATE_VARIABLE,
+	},
+	{
+		call: c => c.templates.updateVariable(payloads.TEMPLATE_ID, 'name', { fallback: 'friend' }),
+		name: 'templates.updateVariable (fallback)',
+		operationId: 'updateTemplateVariable',
+		response: payloads.TEMPLATE_VARIABLE,
+	},
 	{ call: c => c.assets.list({ cursor: 'abc', limit: 10 }), name: 'assets.list', operationId: 'listAssets', response: payloads.ASSET_PAGE },
 	{
 		call: c => c.assets.createUpload({ contentType: 'image/png', sizeBytes: 2048 }),
