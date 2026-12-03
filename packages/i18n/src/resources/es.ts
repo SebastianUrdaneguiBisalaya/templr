@@ -198,6 +198,10 @@ export const es: Translation = {
 			created: 'Plantilla {{name}} creada.',
 			failed: 'No pudimos crear la plantilla. Inténtalo de nuevo.',
 		},
+		rename: {
+			label: 'Renombrar plantilla',
+			failed: 'No pudimos renombrar la plantilla. Inténtalo de nuevo.',
+		},
 		editor: {
 			title: 'Editor',
 			placeholder: "Escribe aquí, o pulsa '/' para añadir bloques",

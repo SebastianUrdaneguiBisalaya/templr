@@ -196,6 +196,10 @@ export const en = {
 			created: 'Template {{name}} created.',
 			failed: 'We could not create the template. Please try again.',
 		},
+		rename: {
+			label: 'Rename template',
+			failed: 'We could not rename the template. Please try again.',
+		},
 		editor: {
 			title: 'Editor',
 			placeholder: "Write here, or press '/' for blocks",

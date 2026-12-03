@@ -2,8 +2,8 @@
 
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 
-/** Labels of URL segments: a text replaces the segment, `null` hides its breadcrumb. */
-export type BreadcrumbLabelMap = Readonly<Record<string, string | null>>;
+/** Labels of URL segments: a text or element (e.g. an editable name) replaces the segment, `null` hides its breadcrumb. */
+export type BreadcrumbLabelMap = Readonly<Record<string, ReactNode>>;
 
 interface BreadcrumbLabelsState {
 	readonly labels: BreadcrumbLabelMap;

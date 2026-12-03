@@ -42,7 +42,6 @@ export async function TemplateEditorContent({ params }: TemplateEditorContentPro
 
 	return (
 		<>
-			<BreadcrumbLabels labels={{ [template.data.id]: template.data.name }} />
 			<TemplateEditor
 				document={template.data.document}
 				key={template.data.id}
