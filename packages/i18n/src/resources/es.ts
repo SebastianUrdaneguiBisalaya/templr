@@ -138,11 +138,7 @@ export const es: Translation = {
 		pagination: 'Páginas de plantillas',
 		firstPage: 'Primera página',
 		nextPage: 'Página siguiente',
-		columns: {
-			name: 'Nombre',
-			status: 'Estado',
-			updated: 'Última edición',
-		},
+		updated: 'Actualizada el {{date}}',
 		status: {
 			draft: 'Borrador',
 			published: 'Publicada · v{{version}}',
