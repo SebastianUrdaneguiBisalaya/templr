@@ -11,11 +11,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** `/members`: the members and pending invitations of the active workspace. */
-export default function MembersPage() {
+export default function MembersPage({ searchParams }: PageProps<'/[lang]/members'>) {
 	return (
 		<Suspense fallback={<MembersSkeleton />}>
 			<WorkspaceGate>
-				<MembersContent />
+				<MembersContent searchParams={searchParams} />
 			</WorkspaceGate>
 		</Suspense>
 	);

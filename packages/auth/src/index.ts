@@ -74,6 +74,7 @@ export {
 	type WorkspaceInvitation,
 	type WorkspaceMember,
 } from './workspaces/manage';
+export { listWorkspaceMembersPage } from './workspaces/members';
 export {
 	type CreateWorkspaceInput,
 	createWorkspaceInputSchema,

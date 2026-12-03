@@ -51,4 +51,4 @@ export {
 export type { IdRouteContext, StaticRouteContext } from './v1/context';
 export { buildOpenApiDocument, type OpenApiDocument } from './v1/openapi';
 export { V1_ROUTES, type V1RoutePattern } from './v1/routes';
-export { type WorkspaceOperations, type WorkspaceOperationsDeps, type WorkspacesApi, workspaceOperations } from './workspaces/operations';
+export { type MemberListQueryInput, type WorkspaceOperations, type WorkspaceOperationsDeps, type WorkspacesApi, workspaceOperations } from './workspaces/operations';

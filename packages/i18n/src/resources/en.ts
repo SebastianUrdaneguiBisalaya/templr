@@ -695,6 +695,11 @@ export const en = {
 	members: {
 		title: 'Members',
 		loadFailed: 'We could not load the members. Please try again.',
+		total_one: '{{count}} member',
+		total_other: '{{count}} members',
+		pagination: 'Member pages',
+		firstPage: 'First page',
+		nextPage: 'Next page',
 		actions: 'Member actions',
 		you: '(you)',
 		cancel: 'Cancel',
