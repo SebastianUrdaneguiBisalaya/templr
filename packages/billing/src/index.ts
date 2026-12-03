@@ -5,7 +5,9 @@
  * Billing is optional: without the Mercado Pago variables `createBilling`
  * returns `null` and the app has no billing. A subscription belongs to a user;
  * only users who own a workspace can use billing. Plan changes are not
- * prorated: cancel, then subscribe to the other plan.
+ * prorated: cancel, then subscribe to the other plan. Every approved payment
+ * queues one receipt email; `receipts.sendDue` sends the queued ones, right
+ * after the webhook and on a schedule for retries.
  *
  * @example
  * ```ts
@@ -20,7 +22,7 @@
  * @packageDocumentation
  */
 
-export { type BillingConfig, type BillingEnvironment, billingConfigFromEnv } from './config/env';
+export { type BillingConfig, type BillingEnvironment, billingConfigFromEnv, MIN_CRON_SECRET_LENGTH } from './config/env';
 export { BillingError, type BillingErrorCode, type BillingFailure, type BillingResult } from './errors';
 export { type Billing, createBilling } from './manage/manage';
 export {
@@ -34,3 +36,19 @@ export {
 	subscribeInputSchema,
 } from './manage/schemas';
 export { type AppliedEvent, type BillingMercadoPago, type BillingRepository, type BillingService, type BillingServiceDeps, billingService, OVERVIEW_PAYMENT_LIMIT } from './manage/service';
+export {
+	type BillingReceiptRow,
+	MAX_RECEIPT_ATTEMPTS,
+	nextAttemptAfter,
+	RECEIPT_BATCH_SIZE,
+	RECEIPT_LEASE_MS,
+	RECEIPT_RETRY_DELAYS_MS,
+	type ReceiptOutbox,
+	type ReceiptOutboxDeps,
+	type ReceiptRepository,
+	receiptOutbox,
+	type SendReceipt,
+	type SentReceipts,
+} from './receipts/outbox';
+export { mailReceipts, type ReceiptSenderDeps } from './receipts/sender';
+export { billingPeriodOf, type NewReceipt, type ReceiptSource, type ReceiptVariables, receiptFallback, receiptFor, receiptVariablesSchema } from './receipts/variables';

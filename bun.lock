@@ -164,7 +164,10 @@
       "name": "@templr/billing",
       "dependencies": {
         "@templr/database": "workspace:*",
+        "@templr/logging": "workspace:*",
+        "@templr/mailing": "workspace:*",
         "@templr/mercadopago": "workspace:*",
+        "@templr/platform-templates": "workspace:*",
         "drizzle-orm": "catalog:",
         "zod": "catalog:",
       },

@@ -1,7 +1,8 @@
 /**
- * Billing: the plans offered, the subscriptions of each user and their
- * payments, charged through Mercado Pago. The tables exist on every instance;
- * without Mercado Pago configured (self-hosted) they stay empty.
+ * Billing: the plans offered, the subscriptions of each user, their payments,
+ * charged through Mercado Pago, and the receipts emailed for them. The tables
+ * exist on every instance; without Mercado Pago configured (self-hosted) they
+ * stay empty.
  *
  * A subscription belongs to a user, not to a workspace. Subscriptions and
  * payments are an accounting record: when a user is deleted their rows are
@@ -11,7 +12,7 @@
  */
 
 import { sql } from 'drizzle-orm';
-import { boolean, index, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
 
 /** The unit of a billing frequency. */
@@ -129,3 +130,45 @@ export const billingWebhookEvents = pgTable('billing_webhook_events', {
 	type: text('type').notNull(),
 	processedAt: timestamp('processed_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+/**
+ * The status of a payment receipt email:
+ *
+ * - `pending`: waiting for its first send or for a retry.
+ * - `sent`: delivered to the mailing provider.
+ * - `failed`: every attempt failed; it is not retried again.
+ */
+export const BILLING_RECEIPT_STATUSES = ['pending', 'sent', 'failed'] as const;
+
+/**
+ * The receipt emails of the approved payments: an outbox that is also the
+ * record of what was sent. One row per Mercado Pago payment, so a payment gets
+ * at most one receipt even when Mercado Pago notifies it more than once.
+ */
+export const billingReceipts = pgTable(
+	'billing_receipts',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		paymentId: uuid('payment_id').references(() => billingPayments.id, { onDelete: 'set null' }),
+		/** The id of the payment in Mercado Pago. Unique: one receipt per payment. */
+		mercadopagoPaymentId: text('mercadopago_payment_id').notNull().unique(),
+		/** The email address the receipt is sent to. */
+		recipient: text('recipient').notNull(),
+		/** The values of the receipt template, taken from the payment when it was approved. Validated by `@templr/billing` on read. */
+		variables: jsonb('variables').notNull(),
+		status: text('status', { enum: BILLING_RECEIPT_STATUSES }).notNull().default('pending'),
+		/** How many sends were tried. */
+		attempts: integer('attempts').notNull().default(0),
+		/** When the next send may be tried; while a send runs, the end of its lease. */
+		nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).defaultNow().notNull(),
+		/** Why the last send failed. */
+		lastError: text('last_error'),
+		sentAt: timestamp('sent_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+		updatedAt: timestamp('updated_at', { withTimezone: true })
+			.defaultNow()
+			.notNull()
+			.$onUpdate(() => new Date()),
+	},
+	table => [index('billing_receipts_status_next_attempt_at_idx').on(table.status, table.nextAttemptAt)]
+);
