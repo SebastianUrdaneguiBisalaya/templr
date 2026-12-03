@@ -39,3 +39,16 @@ export function templatesListPath(query: { readonly cursor?: string | undefined;
 	const search = params.toString();
 	return search ? `${TEMPLATES_PATH}?${search}` : TEMPLATES_PATH;
 }
+
+/**
+ * The thumbnail of the template `id`: its rendered draft, for the cards of the
+ * list. `updatedAt` is part of the URL, so a changed template is fetched
+ * again instead of served from the browser cache.
+ *
+ * @param workspaceId - The template's workspace.
+ * @param id - The template id.
+ * @param updatedAt - When the template last changed.
+ */
+export function templateThumbnailPath(workspaceId: string, id: string, updatedAt: Date): string {
+	return `/api/workspaces/${encodeURIComponent(workspaceId)}/templates/${encodeURIComponent(id)}/thumbnail?v=${updatedAt.getTime()}`;
+}
