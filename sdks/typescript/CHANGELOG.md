@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
+### Added
+
+- `order` option (`'desc'`, the default, or `'asc'`) in `templates.list` and `templates.listDrafts` to list the
+  oldest templates first, with the `SortOrder` and `ListTemplatesOptions` types.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

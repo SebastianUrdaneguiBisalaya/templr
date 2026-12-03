@@ -99,6 +99,18 @@ class TestTemplates:
         assert page.items[0].name == "Welcome"
 
     @respx.mock(base_url=BASE_URL)
+    def test_lists_oldest_first(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        # The drafts route is more specific, so it goes first.
+        drafts = respx_mock.get("/api/v1/templates", params={"draft": "true"}).respond(
+            200, json=payloads.TEMPLATE_SUMMARY_PAGE
+        )
+        published = respx_mock.get("/api/v1/templates").respond(200, json=payloads.TEMPLATE_VERSION_SUMMARY_PAGE)
+        client.templates.list(order="asc")
+        client.templates.list_drafts(cursor="cursor-1", order="asc")
+        assert dict(published.calls.last.request.url.params) == {"order": "asc"}
+        assert dict(drafts.calls.last.request.url.params) == {"cursor": "cursor-1", "draft": "true", "order": "asc"}
+
+    @respx.mock(base_url=BASE_URL)
     def test_gets_the_published_version_with_its_document(self, respx_mock: respx.MockRouter, client: Templr) -> None:
         route = respx_mock.get(TEMPLATE_PATH).respond(200, json=payloads.TEMPLATE_VERSION)
         version = client.templates.get(payloads.TEMPLATE_ID)

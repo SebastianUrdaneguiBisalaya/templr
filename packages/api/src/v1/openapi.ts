@@ -46,7 +46,7 @@ export const OPERATIONS: readonly OperationSpec[] = [
 	{
 		access: 'read',
 		description:
-			'By default lists the published templates, each with its latest version, most recently published first. With `draft=true`, lists every template with its draft, most recently updated first. Documents are not included.',
+			'By default lists the published templates, each with its latest version, most recently published first. With `draft=true`, lists every template with its draft, most recently updated first. `order=asc` lists the oldest first; send the same `order` with the `cursor` of the next page. Documents are not included.',
 		errors: [400],
 		method: 'get',
 		operationId: 'listTemplates',

@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
+### Added
+
+- `Order` field in `ListParams` (`SortDesc`, the default, or `SortAsc`) for `Templates.List` and
+  `Templates.ListDrafts`, to list the oldest templates first, with the `SortOrder` type. `Assets.List` ignores it.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

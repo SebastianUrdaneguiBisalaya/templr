@@ -593,7 +593,7 @@
   "paths": {
     "/api/v1/templates": {
       "get": {
-        "description": "By default lists the published templates, each with its latest version, most recently published first. With `draft=true`, lists every template with its draft, most recently updated first. Documents are not included. Requires a `read` or `write` key.",
+        "description": "By default lists the published templates, each with its latest version, most recently published first. With `draft=true`, lists every template with its draft, most recently updated first. `order=asc` lists the oldest first; send the same `order` with the `cursor` of the next page. Documents are not included. Requires a `read` or `write` key.",
         "operationId": "listTemplates",
         "parameters": [
           {
@@ -613,6 +613,19 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "desc",
+                "asc"
+              ]
             }
           },
           {

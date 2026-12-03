@@ -94,6 +94,32 @@ func TestListsDrafts(t *testing.T) {
 	}
 }
 
+func TestListsTemplatesOldestFirst(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, templateVersionSummaryPagePayload()), jsonReply(200, templateSummaryPagePayload()))
+	if _, err := client.Templates.List(ctx, &templr.ListParams{Order: templr.SortAsc}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Templates.ListDrafts(ctx, &templr.ListParams{Cursor: "cursor-1", Order: templr.SortAsc}); err != nil {
+		t.Fatal(err)
+	}
+	want := []map[string]string{{"order": "asc"}, {"cursor": "cursor-1", "draft": "true", "order": "asc"}}
+	for i, request := range transport.requests {
+		if !reflect.DeepEqual(request.Query, want[i]) {
+			t.Errorf("request %d query %v, want %v", i, request.Query, want[i])
+		}
+	}
+}
+
+func TestAssetListIgnoresTheOrder(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, assetPagePayload()))
+	if _, err := client.Assets.List(ctx, &templr.ListParams{Order: templr.SortAsc}); err != nil {
+		t.Fatal(err)
+	}
+	if got := transport.only(t).Query; len(got) != 0 {
+		t.Errorf("query %v", got)
+	}
+}
+
 func TestGetsThePublishedVersionWithItsDocument(t *testing.T) {
 	client, transport := clientWith(t, jsonReply(200, templateVersionPayload()))
 	version, err := client.Templates.Get(ctx, templateID)

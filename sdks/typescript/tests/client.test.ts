@@ -98,6 +98,13 @@ describe('templates', () => {
 		expect(page.items[0]?.name).toBe('Welcome');
 	});
 
+	test('lists published templates and drafts oldest first', async () => {
+		const { client, requests } = clientWith(json(200, payloads.TEMPLATE_VERSION_SUMMARY_PAGE), json(200, payloads.TEMPLATE_SUMMARY_PAGE));
+		await client.templates.list({ order: 'asc' });
+		await client.templates.listDrafts({ cursor: 'cursor-1', order: 'asc' });
+		expect(requests.map(request => Object.fromEntries(request.url.searchParams))).toEqual([{ order: 'asc' }, { cursor: 'cursor-1', draft: 'true', order: 'asc' }]);
+	});
+
 	test('gets the published version with its document', async () => {
 		const { client, requests } = clientWith(json(200, payloads.TEMPLATE_VERSION));
 		const version = await client.templates.get(payloads.TEMPLATE_ID);

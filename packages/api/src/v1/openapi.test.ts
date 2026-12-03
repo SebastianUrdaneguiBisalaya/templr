@@ -53,7 +53,8 @@ describe('OpenAPI document', () => {
 			required: ['contentType', 'sizeBytes'],
 		});
 		const list = document.paths['/api/v1/templates']?.get;
-		expect(list?.parameters.map(parameter => parameter.name)).toEqual(['cursor', 'limit', 'draft']);
+		expect(list?.parameters.map(parameter => parameter.name)).toEqual(['cursor', 'limit', 'order', 'draft']);
+		expect(list?.parameters.find(parameter => parameter.name === 'order')).toMatchObject({ required: false, schema: { default: 'desc', enum: ['desc', 'asc'] } });
 	});
 
 	test('only references schemas that exist', () => {

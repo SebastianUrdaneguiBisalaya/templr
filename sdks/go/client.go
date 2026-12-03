@@ -269,8 +269,9 @@ func pathID(id string) string {
 	return url.PathEscape(id)
 }
 
-// listQuery is the query of the list operations.
-func listQuery(params *ListParams, draft bool) url.Values {
+// listQuery is the query of the list operations. Only the template lists
+// send the order.
+func listQuery(params *ListParams, draft bool, sortable bool) url.Values {
 	query := url.Values{}
 	if params != nil {
 		if params.Cursor != "" {
@@ -279,6 +280,9 @@ func listQuery(params *ListParams, draft bool) url.Values {
 		if params.Limit > 0 {
 			query.Set("limit", strconv.Itoa(params.Limit))
 		}
+		if sortable && params.Order != "" {
+			query.Set("order", string(params.Order))
+		}
 	}
 	if draft {
 		query.Set("draft", "true")
@@ -286,10 +290,24 @@ func listQuery(params *ListParams, draft bool) url.Values {
 	return query
 }
 
+// SortOrder is the order of the template lists.
+type SortOrder string
+
+const (
+	// SortDesc lists the newest first; it is the API default.
+	SortDesc SortOrder = "desc"
+	// SortAsc lists the oldest first.
+	SortAsc SortOrder = "asc"
+)
+
 // ListParams are the options of the list operations.
 type ListParams struct {
 	// Cursor is the NextCursor of the previous page; empty for the first page.
 	Cursor string
 	// Limit is the number of items per page, from 1 to 100; zero uses the API default (20).
 	Limit int
+	// Order is the order of the template lists ([SortDesc] or [SortAsc]); empty uses
+	// the API default ([SortDesc]). Keep the same order when passing Cursor. The
+	// asset list ignores it.
+	Order SortOrder
 }

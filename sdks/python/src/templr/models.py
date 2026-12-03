@@ -14,6 +14,9 @@ from pydantic import BaseModel, ConfigDict, JsonValue
 from pydantic.alias_generators import to_camel
 
 ImageContentType = Literal["image/gif", "image/jpeg", "image/png", "image/webp"]
+
+SortOrder = Literal["desc", "asc"]
+"""The order of the template lists: newest first (``desc``, the default) or oldest first (``asc``)."""
 """The image types the API accepts for uploads."""
 
 ItemT = TypeVar("ItemT", bound=BaseModel)
@@ -178,6 +181,7 @@ __all__ = [
     "Page",
     "PresignedUpload",
     "RenderedTemplate",
+    "SortOrder",
     "Template",
     "TemplateDocument",
     "TemplateMark",

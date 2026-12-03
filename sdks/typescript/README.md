@@ -74,6 +74,9 @@ for (const version of page.items) {
 // Every template with its draft, most recently updated first
 const drafts = await templr.templates.listDrafts();
 
+// Oldest first: `order: 'asc'` (the default is 'desc')
+const oldest = await templr.templates.list({ order: 'asc' });
+
 // One template, with its document
 const version = await templr.templates.get(templateId); // latest published version
 const draft = await templr.templates.getDraft(templateId); // draft
@@ -101,7 +104,8 @@ const variable = await templr.templates.updateVariable(templateId, 'name', { fal
 ### Pagination
 
 Lists return a `Page` with `items`, `total` (the size of the whole list) and `nextCursor`, which is
-`null` on the last page.
+`null` on the last page. When listing templates with `order`, pass the same `order` with each
+`cursor`.
 
 ```ts
 let cursor: string | undefined;

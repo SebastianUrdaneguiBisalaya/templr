@@ -5,7 +5,7 @@
  * @module
  */
 
-import { pageQuerySchema } from '@templr/database/pagination';
+import { sortablePageQuerySchema } from '@templr/database/pagination';
 import type { templates } from '@templr/database/schema';
 import { z } from 'zod';
 import { failure, fromZodError, success, TemplatesError } from '../errors';
@@ -138,5 +138,5 @@ export function parseTemplateId(id: string): TemplatesResult<string> {
 	return parsed.success ? success(parsed.data) : failure(new TemplatesError('not_found', 'Template not found.'));
 }
 
-/** The `cursor` and `limit` search params of a template list. */
-export const templateListQuerySchema = pageQuerySchema;
+/** The `cursor`, `limit` and `order` (`desc`, newest first by default, or `asc`) search params of a template list. */
+export const templateListQuerySchema = sortablePageQuerySchema;
