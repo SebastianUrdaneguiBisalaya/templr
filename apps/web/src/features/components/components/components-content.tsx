@@ -1,18 +1,19 @@
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@templr/ui/components/empty';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@templr/ui/components/pagination';
 import { BlocksIcon } from 'lucide-react';
+import { OrderSelect } from '@/features/dashboard/components/order-select';
 import { THUMBNAIL_GRID_CLASS, ThumbnailCard } from '@/features/dashboard/components/thumbnail-card';
 import { PermissionGate } from '@/features/permissions/permission-gate';
-import { readTextParam } from '@/features/templates/schemas';
 import { componentsForRequest } from '@/lib/components/server';
 import { getLocale, getT } from '@/lib/i18n';
 import { getActiveWorkspace } from '@/lib/workspaces/active';
 import { componentPath, componentsListPath, componentThumbnailPath } from '../paths';
+import { loadComponentsSearchParams } from '../search-params';
 import { ComponentRowActions } from './component-row-actions';
 import { CreateComponentDialog } from './create-component-dialog';
 
 interface ComponentsContentProps {
-	/** The page's search params: the page `cursor`. */
+	/** The page's search params: the `order` and the page `cursor`. */
 	readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
 }
 
@@ -24,12 +25,12 @@ interface ComponentsContentProps {
 export async function ComponentsContent({ searchParams }: ComponentsContentProps) {
 	const t = await getT();
 	const locale = await getLocale();
-	const cursor = readTextParam((await searchParams).cursor);
+	const { cursor, order } = await loadComponentsSearchParams(searchParams);
 	const workspace = (await getActiveWorkspace())?.active;
 	// Without workspaces the page's `WorkspaceGate` shows an empty state instead.
 	if (!workspace) return null;
 
-	const page = await componentsForRequest.list(workspace.id, { cursor });
+	const page = await componentsForRequest.list(workspace.id, { cursor: cursor ?? undefined, order });
 	const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
 
 	return (
@@ -40,6 +41,7 @@ export async function ComponentsContent({ searchParams }: ComponentsContentProps
 					<CreateComponentDialog workspaceId={workspace.id} />
 				</PermissionGate>
 			</div>
+			<OrderSelect />
 			{!page.ok ? (
 				<p className='text-sm text-destructive'>{t('components.loadFailed')}</p>
 			) : page.data.items.length === 0 ? (
@@ -73,12 +75,12 @@ export async function ComponentsContent({ searchParams }: ComponentsContentProps
 								<PaginationContent>
 									{cursor && (
 										<PaginationItem>
-											<PaginationPrevious aria-label={t('components.firstPage')} href={componentsListPath()} text={t('components.firstPage')} />
+											<PaginationPrevious aria-label={t('components.firstPage')} href={componentsListPath({ order })} text={t('components.firstPage')} />
 										</PaginationItem>
 									)}
 									{page.data.nextCursor && (
 										<PaginationItem>
-											<PaginationNext aria-label={t('components.nextPage')} href={componentsListPath(page.data.nextCursor)} text={t('components.nextPage')} />
+											<PaginationNext aria-label={t('components.nextPage')} href={componentsListPath({ cursor: page.data.nextCursor, order })} text={t('components.nextPage')} />
 										</PaginationItem>
 									)}
 								</PaginationContent>

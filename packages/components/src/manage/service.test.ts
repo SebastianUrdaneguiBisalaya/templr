@@ -97,15 +97,36 @@ describe('componentService', () => {
 		expect(created.data).toMatchObject({ document: footer, name: 'Footer', workspaceId: EDITOR_WORKSPACE });
 
 		expect(await service.get(USER_ID, EDITOR_WORKSPACE, created.data.id)).toMatchObject({ data: { name: 'Footer' }, ok: true });
-		expect(await service.list(USER_ID, EDITOR_WORKSPACE, { limit: 20 })).toMatchObject({ data: { items: [{ id: created.data.id, name: 'Footer' }], nextCursor: null, total: 1 }, ok: true });
+		expect(await service.list(USER_ID, EDITOR_WORKSPACE, { limit: 20, order: 'desc' })).toMatchObject({
+			data: { items: [{ id: created.data.id, name: 'Footer' }], nextCursor: null, total: 1 },
+			ok: true,
+		});
 		expect(await service.update(USER_ID, EDITOR_WORKSPACE, created.data.id, { document: header, name: 'Header' })).toMatchObject({ data: { document: header, name: 'Header' }, ok: true });
 		expect(await service.delete(USER_ID, EDITOR_WORKSPACE, created.data.id)).toEqual({ data: { id: created.data.id }, ok: true });
 		expect(store.rows.size).toBe(0);
 	});
 
+	test('passes the order to the repository', async () => {
+		let order: string | undefined;
+		const sorted = componentService({
+			authorize: (_userId, workspaceId) => Promise.resolve(success(workspaceId)),
+			record,
+			render,
+			repository: {
+				...store.repository,
+				list: (workspaceId, query) => {
+					order = query.order;
+					return store.repository.list(workspaceId, query);
+				},
+			},
+		});
+		await sorted.list(USER_ID, EDITOR_WORKSPACE, { limit: 20, order: 'asc' });
+		expect(order).toBe('asc');
+	});
+
 	test('lists without documents', async () => {
 		seed(EDITOR_WORKSPACE);
-		const listed = await service.list(USER_ID, EDITOR_WORKSPACE, { limit: 20 });
+		const listed = await service.list(USER_ID, EDITOR_WORKSPACE, { limit: 20, order: 'desc' });
 		expect(listed.ok && listed.data.items[0]).not.toHaveProperty('document');
 	});
 
@@ -113,7 +134,7 @@ describe('componentService', () => {
 		const row = seed(VIEWER_WORKSPACE);
 
 		expect((await service.get(USER_ID, VIEWER_WORKSPACE, row.id)).ok).toBeTrue();
-		expect((await service.list(USER_ID, VIEWER_WORKSPACE, { limit: 20 })).ok).toBeTrue();
+		expect((await service.list(USER_ID, VIEWER_WORKSPACE, { limit: 20, order: 'desc' })).ok).toBeTrue();
 		for (const result of [
 			await service.create(USER_ID, VIEWER_WORKSPACE, { document: footer, name: 'Nope' }),
 			await service.update(USER_ID, VIEWER_WORKSPACE, row.id, { name: 'Nope' }),
@@ -143,7 +164,7 @@ describe('componentService', () => {
 
 	test('returns not_found for a workspace the user cannot access or a malformed id, without querying', async () => {
 		store.workspaces.length = 0;
-		const unknown = await service.list(USER_ID, UNKNOWN_WORKSPACE, { limit: 20 });
+		const unknown = await service.list(USER_ID, UNKNOWN_WORKSPACE, { limit: 20, order: 'desc' });
 		const malformed = await service.get(USER_ID, EDITOR_WORKSPACE, 'not-a-uuid');
 
 		expect(!unknown.ok && unknown.error.code).toBe('not_found');
@@ -192,7 +213,7 @@ describe('componentService', () => {
 		if (!created.ok) throw created.error;
 		const id = created.data.id;
 		await service.get(USER_ID, EDITOR_WORKSPACE, id);
-		await service.list(USER_ID, EDITOR_WORKSPACE, { limit: 20 });
+		await service.list(USER_ID, EDITOR_WORKSPACE, { limit: 20, order: 'desc' });
 		await service.update(USER_ID, EDITOR_WORKSPACE, id, { name: 'Header' });
 		await service.update(USER_ID, EDITOR_WORKSPACE, id, { document: header });
 		await service.delete(USER_ID, EDITOR_WORKSPACE, id);
@@ -213,7 +234,7 @@ describe('componentService', () => {
 			render,
 			repository: { ...store.repository, list: () => Promise.reject(new Error('connection refused')) },
 		});
-		const listed = await failing.list(USER_ID, EDITOR_WORKSPACE, { limit: 20 });
+		const listed = await failing.list(USER_ID, EDITOR_WORKSPACE, { limit: 20, order: 'desc' });
 		expect(!listed.ok && listed.error.code).toBe('database_error');
 	});
 

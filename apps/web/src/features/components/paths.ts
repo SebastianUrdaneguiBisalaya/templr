@@ -5,6 +5,9 @@
  * @module
  */
 
+import type { SortOrder } from '@templr/database/pagination';
+import { serializeComponentsSearchParams } from './search-params';
+
 /** The component list. */
 export const COMPONENTS_PATH = '/components';
 
@@ -18,12 +21,13 @@ export function componentPath(id: string): string {
 }
 
 /**
- * The component list at a page cursor; none is the first page.
+ * The component list in an order and at a page cursor; default values are
+ * left out, and no cursor is the first page.
  *
- * @param cursor - The page cursor.
+ * @param query - The `order` and the page `cursor`.
  */
-export function componentsListPath(cursor?: string): string {
-	return cursor ? `${COMPONENTS_PATH}?${new URLSearchParams({ cursor }).toString()}` : COMPONENTS_PATH;
+export function componentsListPath(query: { readonly cursor?: string | null; readonly order?: SortOrder }): string {
+	return serializeComponentsSearchParams(COMPONENTS_PATH, { cursor: query.cursor ?? null, order: query.order ?? null });
 }
 
 /**

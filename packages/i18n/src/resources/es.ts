@@ -127,6 +127,13 @@ export const es: Translation = {
 			signOutFailed: 'No pudimos cerrar tu sesión. Inténtalo de nuevo.',
 		},
 	},
+	lists: {
+		order: {
+			label: 'Ordenar por',
+			desc: 'Última actualización: más reciente',
+			asc: 'Última actualización: más antigua',
+		},
+	},
 	templates: {
 		title: 'Plantillas',
 		create: 'Nueva plantilla',

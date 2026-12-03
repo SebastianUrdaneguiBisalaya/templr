@@ -6,7 +6,7 @@
  * @module
  */
 
-import { pageQuerySchema } from '@templr/database/pagination';
+import { sortablePageQuerySchema } from '@templr/database/pagination';
 import type { components } from '@templr/database/schema';
 import { COMPONENT_NODE_TYPE, savedTemplateDocumentSchema, type TemplateDocument, type TemplateNode, templateDocumentSchema } from '@templr/templates/schemas';
 import { z } from 'zod';
@@ -54,8 +54,8 @@ export type CreateComponentInput = z.input<typeof createComponentInputSchema>;
 /** The fields of a component update. */
 export type UpdateComponentInput = z.input<typeof updateComponentInputSchema>;
 
-/** The `cursor` and `limit` search params of a component list. */
-export const componentListQuerySchema = pageQuerySchema;
+/** The `cursor`, `limit` and `order` by last update (`desc` by default, or `asc`) search params of a component list. */
+export const componentListQuerySchema = sortablePageQuerySchema;
 
 /** A component without its document, as listed. */
 export interface ComponentSummary {

@@ -7,7 +7,7 @@
  */
 
 import { db } from '@templr/database';
-import { afterCursor, countOf, cursorTimestamp, type Page, toPage } from '@templr/database/pagination';
+import { afterCursor, countOf, cursorOrder, cursorTimestamp, type Page, toPage } from '@templr/database/pagination';
 import { templates, templateVersions } from '@templr/database/schema';
 import { and, count, desc, eq, ilike } from 'drizzle-orm';
 import { attempt, success } from '../errors';
@@ -16,8 +16,8 @@ import type { TemplatesResult } from '../types';
 import { namePattern, type TemplateBrowseQuery, type TemplateListItem } from './schemas';
 
 /**
- * Lists the templates of a workspace, most recently updated first, with their
- * latest published version. Any member may list (`viewer` included).
+ * Lists the templates of a workspace by last update, newest first unless
+ * `query.order` is `asc`, with their latest published version. Any member may list (`viewer` included).
  *
  * @param userId - The session user's id; never from the client.
  * @param workspaceId - The workspace from the request.
@@ -50,8 +50,8 @@ export async function browseTemplates(userId: string, workspaceId: string, query
 				})
 				.from(templates)
 				.leftJoin(latest, eq(latest.templateId, templates.id))
-				.where(and(filters, query.cursor ? afterCursor(templates.updatedAt, templates.id, query.cursor) : undefined))
-				.orderBy(desc(templates.updatedAt), desc(templates.id))
+				.where(and(filters, query.cursor ? afterCursor(templates.updatedAt, templates.id, query.cursor, query.order) : undefined))
+				.orderBy(...cursorOrder(templates.updatedAt, templates.id, query.order))
 				.limit(query.limit + 1),
 			db.select({ total: count() }).from(templates).where(filters),
 		])

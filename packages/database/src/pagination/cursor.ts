@@ -25,7 +25,7 @@
  * @module
  */
 
-import { type Column, type SQL, sql } from 'drizzle-orm';
+import { asc, type Column, desc, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 /** Items per page when the request sets no `limit`. */
@@ -91,6 +91,25 @@ export const pageQuerySchema = cursorQuerySchema(pageCursorSchema);
 /** The parsed `cursor` and `limit` of a request. */
 export type PageQuery = z.output<typeof pageQuerySchema>;
 
+/** The directions a `(timestamp, id)` list can go: newest first (`desc`) or oldest first (`asc`). */
+export const SORT_ORDERS = ['desc', 'asc'] as const;
+
+/** A direction of {@link SORT_ORDERS}. */
+export type SortOrder = (typeof SORT_ORDERS)[number];
+
+/** The `order` search param of a sortable list; newest first when missing. */
+export const sortOrderSchema = z.enum(SORT_ORDERS).default('desc');
+
+/**
+ * The `cursor`, `limit` and `order` search params of a sortable
+ * `(timestamp, id)` list. A cursor belongs to the order of the page that
+ * returned it: send the same `order` with it.
+ */
+export const sortablePageQuerySchema = pageQuerySchema.extend({ order: sortOrderSchema });
+
+/** The parsed `cursor`, `limit` and `order` of a request. */
+export type SortablePageQuery = z.output<typeof sortablePageQuerySchema>;
+
 /** One page of a list. */
 export interface Page<T> {
 	readonly items: readonly T[];
@@ -105,9 +124,25 @@ export function cursorTimestamp(column: Column): SQL<string> {
 	return sql<string>`${column}::text`;
 }
 
-/** The rows after the cursor in `(at, id)` descending order; `at` is the list's ordering timestamp. */
-export function afterCursor(at: Column, id: Column, cursor: PageCursor): SQL {
-	return sql`(${at}, ${id}) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)`;
+/**
+ * The rows after the cursor in `(at, id)` order; `at` is the list's ordering
+ * timestamp. Descending by default; `asc` for lists going oldest first.
+ */
+export function afterCursor(at: Column, id: Column, cursor: PageCursor, order: SortOrder = 'desc'): SQL {
+	const operator = sql.raw(order === 'asc' ? '>' : '<');
+	return sql`(${at}, ${id}) ${operator} (${cursor.at}::timestamptz, ${cursor.id}::uuid)`;
+}
+
+/**
+ * The `ORDER BY` of a `(timestamp, id)` list in `order`, matching {@link afterCursor}.
+ *
+ * @example
+ * ```ts
+ * db.select().from(documents).orderBy(...cursorOrder(documents.updatedAt, documents.id, query.order));
+ * ```
+ */
+export function cursorOrder(at: Column, id: Column, order: SortOrder): [SQL, SQL] {
+	return order === 'asc' ? [asc(at), asc(id)] : [desc(at), desc(id)];
 }
 
 /**

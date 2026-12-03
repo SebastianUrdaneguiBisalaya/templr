@@ -5,6 +5,9 @@
  * @module
  */
 
+import type { SortOrder } from '@templr/database/pagination';
+import { serializeTemplatesSearchParams } from './search-params';
+
 /** The template list. */
 export const TEMPLATES_PATH = '/templates';
 
@@ -28,16 +31,13 @@ export function versionPath(id: string, version: number): string {
 }
 
 /**
- * The template list with a search text and a page cursor; empty values are left out.
+ * The template list with a search text, an order and a page cursor; empty and
+ * default values are left out.
  *
- * @param query - The search text `q` and the page `cursor`.
+ * @param query - The search text `q`, the `order` and the page `cursor`.
  */
-export function templatesListPath(query: { readonly cursor?: string | undefined; readonly q?: string | undefined }): string {
-	const params = new URLSearchParams();
-	if (query.q) params.set('q', query.q);
-	if (query.cursor) params.set('cursor', query.cursor);
-	const search = params.toString();
-	return search ? `${TEMPLATES_PATH}?${search}` : TEMPLATES_PATH;
+export function templatesListPath(query: { readonly cursor?: string | null; readonly order?: SortOrder; readonly q?: string }): string {
+	return serializeTemplatesSearchParams(TEMPLATES_PATH, { cursor: query.cursor ?? null, order: query.order ?? null, q: query.q ?? null });
 }
 
 /**

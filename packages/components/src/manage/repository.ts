@@ -6,9 +6,9 @@
  */
 
 import { db } from '@templr/database';
-import { afterCursor, countOf, cursorTimestamp, toPage } from '@templr/database/pagination';
+import { afterCursor, countOf, cursorOrder, cursorTimestamp, toPage } from '@templr/database/pagination';
 import { components } from '@templr/database/schema';
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import type { ComponentRepository } from './service';
 
 const summaryColumns = {
@@ -40,8 +40,8 @@ export const databaseComponentRepository: ComponentRepository = {
 			db
 				.select({ ...summaryColumns, cursorAt: cursorTimestamp(components.updatedAt) })
 				.from(components)
-				.where(and(filters, query.cursor ? afterCursor(components.updatedAt, components.id, query.cursor) : undefined))
-				.orderBy(desc(components.updatedAt), desc(components.id))
+				.where(and(filters, query.cursor ? afterCursor(components.updatedAt, components.id, query.cursor, query.order) : undefined))
+				.orderBy(...cursorOrder(components.updatedAt, components.id, query.order))
 				.limit(query.limit + 1),
 			db.select({ total: count() }).from(components).where(filters),
 		]);
