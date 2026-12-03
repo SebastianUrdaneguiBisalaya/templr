@@ -83,6 +83,21 @@ const email = await templr.templates.render(templateId, { values: { name: 'Ada',
 const preview = await templr.templates.render(templateId, { draft: true, values: { name: 'Ada' } });
 ```
 
+### Variables
+
+The variables of a template are the values `render` takes. Each key appears once, in document order.
+
+```ts
+const variables = await templr.templates.listVariables(templateId); // { draft: true } for the draft
+for (const variable of variables) {
+	console.log(variable.key, variable.fallback); // fallback is null when nothing renders without a value
+}
+
+// Rename a variable of the draft, change its fallback (null for nothing) or both, at every occurrence.
+// Requires a `write` key; published versions are not changed.
+const variable = await templr.templates.updateVariable(templateId, 'name', { fallback: 'there', key: 'first_name' });
+```
+
 ### Pagination
 
 Lists return a `Page` with `items`, `total` (the size of the whole list) and `nextCursor`, which is
@@ -101,15 +116,23 @@ do {
 
 ### Images
 
-Uploading an image takes three steps: start the upload, send the file straight to the storage bucket
-with the presigned form, then confirm it.
+`upload` starts the upload, sends the file straight to the storage bucket and confirms it. It requires a
+`write` key; accepted types are gif, jpeg, png and webp, up to 5 MiB. The file can be a `Uint8Array`
+(such as a Node.js `Buffer`) or a `Blob`.
 
 ```ts
 import { readFile } from 'node:fs/promises';
 
+const asset = await templr.assets.upload(await readFile('logo.png'), { contentType: 'image/png' });
+console.log(asset.url);
+```
+
+The same three steps can also be run one by one:
+
+```ts
 const file = await readFile('logo.png');
 
-// 1. Start the upload (requires a `write` key). Accepted types: gif, jpeg, png and webp, up to 5 MiB.
+// 1. Start the upload
 const upload = await templr.assets.createUpload({ contentType: 'image/png', sizeBytes: file.byteLength });
 
 // 2. Send the fields, then the file as the last field, to the bucket before `upload.expiresAt`
@@ -120,8 +143,7 @@ const response = await fetch(upload.upload.url, { body: form, method: 'POST' });
 if (!response.ok) throw new Error(`Upload failed with ${response.status}`);
 
 // 3. Confirm it; the image is now listed, with its public URL
-const asset = await templr.assets.confirm(upload.assetId);
-console.log(asset.url);
+const confirmed = await templr.assets.confirm(upload.assetId);
 ```
 
 ```ts
@@ -161,10 +183,11 @@ try {
 | `AuthenticationError`     | 401    | `unauthorized`                                                                                 |
 | `PermissionDeniedError`   | 403    | `forbidden`                                                                                    |
 | `NotFoundError`           | 404    | `not_found`                                                                                    |
-| `ConflictError`           | 409    | `upload_missing`                                                                               |
+| `ConflictError`           | 409    | `upload_missing`, `conflict`                                                                   |
 | `PayloadTooLargeError`    | 413    | `payload_too_large`                                                                            |
 | `RateLimitError`          | 429    | `rate_limited`                                                                                 |
 | `InternalServerError`     | 5xx    | `internal_error`, `database_error`, `render_failed`, `storage_error`, `storage_not_configured` |
+| `UploadError`             | bucket | `upload_failed`: the storage bucket rejected the file sent by `assets.upload`                  |
 | `APIConnectionError`      | none   | `connection_error`                                                                             |
 | `APITimeoutError`         | none   | `timeout`                                                                                      |
 | `UnexpectedResponseError` | 2xx    | `unexpected_response`: the server answered with a body this SDK does not understand            |
