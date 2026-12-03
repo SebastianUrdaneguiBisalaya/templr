@@ -5,6 +5,8 @@ description: Lista, obtén y renderiza las plantillas del workspace.
 
 Por defecto la API sirve la última versión **publicada** de cada plantilla. Los métodos `*_draft` y `draft=True` sirven el borrador en el que trabajan los editores.
 
+## Listar plantillas
+
 ```python
 # Published templates, most recently published first
 page = client.templates.list(limit=50)
@@ -16,11 +18,19 @@ drafts = client.templates.list_drafts()
 
 # Oldest first: order="asc" (the default is "desc")
 oldest = client.templates.list(order="asc")
+```
 
+## Obtener una plantilla
+
+```python
 # One template, with its document
 version = client.templates.get(template_id)  # latest published version
 draft = client.templates.get_draft(template_id)  # draft
+```
 
+## Renderizar una plantilla
+
+```python
 # Render to HTML and plain text; missing values use the placeholder's fallback
 email = client.templates.render(template_id, values={"name": "Ada", "plan": "Pro"})
 preview = client.templates.render(template_id, values={"name": "Ada"}, draft=True)

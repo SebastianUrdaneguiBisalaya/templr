@@ -5,6 +5,8 @@ description: Recorre todas las páginas de una lista con su cursor.
 
 Las listas devuelven un `Page` con `items`, `total` (el tamaño de toda la lista) y `nextCursor`, que es `null` en la última página. Si listas plantillas con `order`, envía el mismo `order` con cada `cursor`.
 
+## Recorrer todas las páginas
+
 ```ts
 let cursor: string | undefined;
 do {

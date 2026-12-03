@@ -5,6 +5,8 @@ description: Go through every page of a list with its cursor.
 
 Lists return a `Page` with `items`, `total` (the size of the whole list) and `next_cursor`, which is `None` on the last page. When listing templates with `order`, pass the same `order` with each `cursor`.
 
+## Go through every page
+
 ```python
 cursor = None
 while True:

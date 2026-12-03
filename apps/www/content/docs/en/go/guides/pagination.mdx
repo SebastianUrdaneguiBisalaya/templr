@@ -5,6 +5,8 @@ description: Go through every page of a list with its cursor.
 
 Lists return a `*Page[T]` with `Items`, `Total` (the size of the whole list) and `NextCursor`, which is empty on the last page. When listing templates with `Order`, keep the same `Order` with each `Cursor`.
 
+## Go through every page
+
 ```go
 params := &templr.ListParams{Limit: 100}
 for {

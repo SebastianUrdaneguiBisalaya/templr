@@ -5,12 +5,18 @@ description: Lee las variables de una plantilla y renómbralas.
 
 Las variables de una plantilla son los valores que recibe `Render`. Cada key aparece una vez, en el orden del documento.
 
+## Listar las variables
+
 ```go
 variables, err := client.Templates.ListVariables(ctx, templateID, nil) // &templr.ListVariablesParams{Draft: true} for the draft
 for _, variable := range variables {
 	fmt.Println(variable.Key, variable.Fallback) // Fallback is nil when nothing renders without a value
 }
+```
 
+## Renombrar una variable
+
+```go
 // Rename a variable of the draft, change its fallback or both, at every occurrence.
 // Requires a `write` key; published versions are not changed.
 fallback := "there"

@@ -3,6 +3,8 @@ title: Configuration
 description: Set the timeout and the HTTP client.
 ---
 
+## Client options
+
 ```python
 import httpx
 
@@ -15,5 +17,7 @@ client = Templr(
     http_client=httpx.Client(proxy="http://proxy.internal:8080"),  # Optional: your own httpx client
 )
 ```
+
+## Closing the client
 
 The SDK closes the HTTP client it creates when you call `close()` or leave the `with` block. It never closes an `http_client` you pass in.

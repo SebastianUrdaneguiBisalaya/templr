@@ -5,6 +5,8 @@ description: Lista, obtén y renderiza las plantillas del workspace.
 
 Por defecto la API sirve la última versión **publicada** de cada plantilla. `listDrafts`, `getDraft` y `draft: true` sirven el borrador en el que trabajan los editores.
 
+## Listar plantillas
+
 ```ts
 // Published templates, most recently published first
 const page = await templr.templates.list({ limit: 50 });
@@ -17,11 +19,19 @@ const drafts = await templr.templates.listDrafts();
 
 // Oldest first: `order: 'asc'` (the default is 'desc')
 const oldest = await templr.templates.list({ order: 'asc' });
+```
 
+## Obtener una plantilla
+
+```ts
 // One template, with its document
 const version = await templr.templates.get(templateId); // latest published version
 const draft = await templr.templates.getDraft(templateId); // draft
+```
 
+## Renderizar una plantilla
+
+```ts
 // Render to HTML and plain text; missing values use the placeholder's fallback
 const email = await templr.templates.render(templateId, { values: { name: 'Ada', plan: 'Pro' } });
 const preview = await templr.templates.render(templateId, { draft: true, values: { name: 'Ada' } });
