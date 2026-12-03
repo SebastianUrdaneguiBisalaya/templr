@@ -479,10 +479,7 @@ export const en = {
 		pagination: 'Component pages',
 		firstPage: 'First page',
 		nextPage: 'Next page',
-		columns: {
-			name: 'Name',
-			updated: 'Last updated',
-		},
+		updated: 'Updated {{date}}',
 		empty: {
 			title: 'No components yet',
 			description: 'Create blocks that repeat across emails, like a header or a footer, and reuse them in your templates.',

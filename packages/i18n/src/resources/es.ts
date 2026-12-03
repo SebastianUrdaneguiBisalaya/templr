@@ -482,10 +482,7 @@ export const es: Translation = {
 		pagination: 'Páginas de componentes',
 		firstPage: 'Primera página',
 		nextPage: 'Página siguiente',
-		columns: {
-			name: 'Nombre',
-			updated: 'Última actualización',
-		},
+		updated: 'Actualizado el {{date}}',
 		empty: {
 			title: 'Aún no hay componentes',
 			description: 'Crea bloques que se repiten en tus emails, como una cabecera o un pie, y reutilízalos en tus plantillas.',
