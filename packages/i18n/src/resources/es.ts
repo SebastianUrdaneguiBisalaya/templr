@@ -66,7 +66,6 @@ export const es: Translation = {
 		nav: {
 			apiKeys: 'API keys',
 			assets: 'Assets',
-			billing: 'Facturación',
 			components: 'Componentes',
 			members: 'Miembros',
 			settings: 'Ajustes',
@@ -124,6 +123,7 @@ export const es: Translation = {
 				es: 'Español',
 			},
 			settings: 'Ajustes',
+			billing: 'Facturación',
 			signOut: 'Cerrar sesión',
 			signOutFailed: 'No pudimos cerrar tu sesión. Inténtalo de nuevo.',
 		},
@@ -857,6 +857,7 @@ export const es: Translation = {
 	},
 	billing: {
 		title: 'Facturación',
+		back: 'Volver a Templr',
 		description: 'Tu suscripción a Templr y tus pagos. Cobrados por Mercado Pago.',
 		loadFailed: 'No pudimos cargar tu facturación. Inténtalo de nuevo.',
 		forbidden: {

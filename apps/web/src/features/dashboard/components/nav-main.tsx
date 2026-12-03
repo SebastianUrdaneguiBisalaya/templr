@@ -5,17 +5,15 @@ import { SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, Side
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { PermissionGate } from '@/features/permissions/permission-gate';
-import { isActive, navItems, navPermission } from '../navigation';
+import { isActive, NAV_ITEMS, navPermission } from '../navigation';
 
 interface NavMainProps {
-	/** Whether billing is enabled on the instance. */
-	readonly billingEnabled: boolean;
 	/** Whether the user has an active workspace. */
 	readonly hasWorkspace: boolean;
 }
 
 /** The main navigation of the sidebar, with the current page highlighted. */
-export function NavMain({ billingEnabled, hasWorkspace }: NavMainProps) {
+export function NavMain({ hasWorkspace }: NavMainProps) {
 	const { t } = useTranslation();
 	const pathname = usePathname();
 
@@ -23,7 +21,7 @@ export function NavMain({ billingEnabled, hasWorkspace }: NavMainProps) {
 		<SidebarGroup>
 			<SidebarGroupContent>
 				<SidebarMenu>
-					{navItems(billingEnabled).map(item => {
+					{NAV_ITEMS.map(item => {
 						const label = t(`dashboard.nav.${item.label}`);
 						return (
 							<PermissionGate key={item.href} permission={navPermission(item, hasWorkspace)}>

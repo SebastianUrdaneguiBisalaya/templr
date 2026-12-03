@@ -64,7 +64,6 @@ export const en = {
 		nav: {
 			apiKeys: 'API keys',
 			assets: 'Assets',
-			billing: 'Billing',
 			components: 'Components',
 			members: 'Members',
 			settings: 'Settings',
@@ -122,6 +121,7 @@ export const en = {
 				es: 'Spanish',
 			},
 			settings: 'Settings',
+			billing: 'Billing',
 			signOut: 'Sign out',
 			signOutFailed: 'We could not sign you out. Please try again.',
 		},
@@ -854,6 +854,7 @@ export const en = {
 	},
 	billing: {
 		title: 'Billing',
+		back: 'Back to Templr',
 		description: 'Your Templr subscription and payments. Charged by Mercado Pago.',
 		loadFailed: 'We could not load your billing. Please try again.',
 		forbidden: {

@@ -47,16 +47,16 @@ export function AppSidebar({ activeWorkspaceId, billingEnabled, workspaces }: Ap
 				<SidebarGroup className='p-0'>
 					<SidebarGroupContent>
 						<SidebarMenu>
-							<CommandPalette billingEnabled={billingEnabled} hasWorkspace={activeWorkspaceId !== null} />
+							<CommandPalette hasWorkspace={activeWorkspaceId !== null} />
 						</SidebarMenu>
 					</SidebarGroupContent>
 				</SidebarGroup>
 			</SidebarHeader>
 			<SidebarContent>
-				<NavMain billingEnabled={billingEnabled} hasWorkspace={activeWorkspaceId !== null} />
+				<NavMain hasWorkspace={activeWorkspaceId !== null} />
 			</SidebarContent>
 			<SidebarFooter>
-				<NavUser />
+				<NavUser billingEnabled={billingEnabled} />
 			</SidebarFooter>
 			<SidebarRail />
 		</Sidebar>
