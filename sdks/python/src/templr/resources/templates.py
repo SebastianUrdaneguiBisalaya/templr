@@ -14,6 +14,7 @@ from .._transport import ApiRequest, AsyncTransport, SyncTransport, path_id, que
 from ..models import (
     Page,
     RenderedTemplate,
+    SortOrder,
     Template,
     TemplateSummary,
     TemplateVariable,
@@ -45,8 +46,10 @@ _VARIABLES = TypeAdapter(_TemplateVariableList)
 _VARIABLE = TypeAdapter(TemplateVariable)
 
 
-def _list(cursor: str | None, limit: int | None, *, draft: bool) -> ApiRequest:
-    return ApiRequest("GET", "/api/v1/templates", query(cursor=cursor, limit=limit, draft="true" if draft else None))
+def _list(cursor: str | None, limit: int | None, order: SortOrder | None, *, draft: bool) -> ApiRequest:
+    return ApiRequest(
+        "GET", "/api/v1/templates", query(cursor=cursor, limit=limit, order=order, draft="true" if draft else None)
+    )
 
 
 def _get(template_id: str | UUID, *, draft: bool) -> ApiRequest:
@@ -89,23 +92,31 @@ class Templates:
         """Binds the resource to the client transport."""
         self._transport = transport
 
-    def list(self, *, cursor: str | None = None, limit: int | None = None) -> Page[TemplateVersionSummary]:
+    def list(
+        self, *, cursor: str | None = None, limit: int | None = None, order: SortOrder | None = None
+    ) -> Page[TemplateVersionSummary]:
         """Lists the published templates, each with its latest version, most recently published first.
 
         Args:
             cursor: The ``next_cursor`` of the previous page; omit it for the first page.
             limit: Items per page, from 1 to 100 (the API defaults to 20).
+            order: ``"asc"`` lists the oldest first (the API defaults to ``"desc"``); keep the same order
+                when passing ``cursor``.
         """
-        return self._transport.send(_list(cursor, limit, draft=False), _VERSION_PAGE)
+        return self._transport.send(_list(cursor, limit, order, draft=False), _VERSION_PAGE)
 
-    def list_drafts(self, *, cursor: str | None = None, limit: int | None = None) -> Page[TemplateSummary]:
+    def list_drafts(
+        self, *, cursor: str | None = None, limit: int | None = None, order: SortOrder | None = None
+    ) -> Page[TemplateSummary]:
         """Lists every template with its draft, most recently updated first.
 
         Args:
             cursor: The ``next_cursor`` of the previous page; omit it for the first page.
             limit: Items per page, from 1 to 100 (the API defaults to 20).
+            order: ``"asc"`` lists the oldest first (the API defaults to ``"desc"``); keep the same order
+                when passing ``cursor``.
         """
-        return self._transport.send(_list(cursor, limit, draft=True), _DRAFT_PAGE)
+        return self._transport.send(_list(cursor, limit, order, draft=True), _DRAFT_PAGE)
 
     def get(self, template_id: str | UUID) -> TemplateVersion:
         """Gets the latest published version of a template, with its document.
@@ -192,13 +203,17 @@ class AsyncTemplates:
         """Binds the resource to the client transport."""
         self._transport = transport
 
-    async def list(self, *, cursor: str | None = None, limit: int | None = None) -> Page[TemplateVersionSummary]:
+    async def list(
+        self, *, cursor: str | None = None, limit: int | None = None, order: SortOrder | None = None
+    ) -> Page[TemplateVersionSummary]:
         """Lists the published templates; see :meth:`Templates.list`."""
-        return await self._transport.send(_list(cursor, limit, draft=False), _VERSION_PAGE)
+        return await self._transport.send(_list(cursor, limit, order, draft=False), _VERSION_PAGE)
 
-    async def list_drafts(self, *, cursor: str | None = None, limit: int | None = None) -> Page[TemplateSummary]:
+    async def list_drafts(
+        self, *, cursor: str | None = None, limit: int | None = None, order: SortOrder | None = None
+    ) -> Page[TemplateSummary]:
         """Lists every template with its draft; see :meth:`Templates.list_drafts`."""
-        return await self._transport.send(_list(cursor, limit, draft=True), _DRAFT_PAGE)
+        return await self._transport.send(_list(cursor, limit, order, draft=True), _DRAFT_PAGE)
 
     async def get(self, template_id: str | UUID) -> TemplateVersion:
         """Gets the latest published version of a template; see :meth:`Templates.get`."""

@@ -38,6 +38,8 @@ async def test_drafts(respx_mock: respx.MockRouter, async_client: AsyncTemplr) -
     respx_mock.get(TEMPLATE_PATH, params={"draft": "true"}).respond(200, json=payloads.TEMPLATE)
 
     assert (await async_client.templates.list_drafts()).total == 1
+    assert (await async_client.templates.list_drafts(order="asc")).total == 1
+    assert respx_mock.calls.last.request.url.params["order"] == "asc"
     assert (await async_client.templates.get_draft(payloads.TEMPLATE_ID)).name == "Welcome"
 
 

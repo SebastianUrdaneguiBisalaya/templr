@@ -74,6 +74,9 @@ for version in page.items:
 # Every template with its draft, most recently updated first
 drafts = client.templates.list_drafts()
 
+# Oldest first: order="asc" (the default is "desc")
+oldest = client.templates.list(order="asc")
+
 # One template, with its document
 version = client.templates.get(template_id)  # latest published version
 draft = client.templates.get_draft(template_id)  # draft
@@ -99,7 +102,7 @@ variable = client.templates.update_variable(template_id, "name", new_key="first_
 ### Pagination
 
 Lists return a `Page` with `items`, `total` (the size of the whole list) and `next_cursor`, which is
-`None` on the last page.
+`None` on the last page. When listing templates with `order`, pass the same `order` with each `cursor`.
 
 ```python
 cursor = None
