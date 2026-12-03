@@ -20,11 +20,13 @@ export {
 export {
 	SECTION_PRESET_CATEGORIES,
 	SECTION_PRESET_IDS,
+	SECTION_PRESET_IMAGE_PATHS,
 	SECTION_PRESET_TEXT_KEYS,
 	SECTION_PRESETS,
 	type SectionPreset,
 	type SectionPresetCategory,
 	type SectionPresetId,
+	type SectionPresetImages,
 	type SectionPresetTextKey,
 	type SectionPresetTexts,
 } from './presets/presets';
