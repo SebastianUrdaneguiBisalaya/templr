@@ -868,7 +868,6 @@ export const es: Translation = {
 	},
 	billing: {
 		title: 'Facturación',
-		back: 'Volver a Templr',
 		description: 'Tu suscripción y tu historial de pagos.',
 		loadFailed: 'No pudimos cargar tu facturación. Inténtalo de nuevo.',
 		forbidden: {
