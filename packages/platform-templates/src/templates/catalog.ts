@@ -34,6 +34,15 @@ export const PLATFORM_TEMPLATES = {
 	'auth.sign-in-notification': { category: 'auth', variables: ['name', 'time', 'ip_address', 'device'] },
 	/** The welcome email of a new account. */
 	'auth.welcome': { category: 'auth', variables: ['name'] },
+	/**
+	 * The receipt of an approved subscription payment, with Mercado Pago's data.
+	 * `date` is a UTC date; `amount` has two decimals; `card_brand`, e.g. `visa`,
+	 * and `card_last_four` are empty when unknown.
+	 */
+	'billing.receipt': {
+		category: 'billing',
+		variables: ['payment_id', 'date', 'amount', 'currency', 'plan', 'billing_period', 'card_brand', 'card_last_four', 'payer_email'],
+	},
 } as const satisfies Readonly<Record<string, PlatformTemplateDefinition>>;
 
 /** The key of a platform template, e.g. `auth.welcome`. */
