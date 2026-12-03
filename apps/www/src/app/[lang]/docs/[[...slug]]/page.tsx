@@ -3,8 +3,9 @@ import { createRelativeLink } from 'fumadocs-ui/mdx';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { APIPage } from '@/lib/docs/api-page';
+import { ApiVersionSelect } from '@/lib/docs/api-version-select';
 import { getMDXComponents } from '@/lib/docs/mdx';
-import { sectionHome, source } from '@/lib/docs/source';
+import { apiVersionLinks, sectionHome, source } from '@/lib/docs/source';
 import { getLocale } from '@/lib/i18n';
 
 /**
@@ -25,7 +26,11 @@ export default async function DocsSlugPage({ params }: PageProps<'/[lang]/docs/[
 		return (
 			<DocsPage toc={page.data.toc}>
 				<DocsTitle>{page.data.title}</DocsTitle>
-				<DocsDescription className='mb-0 border-b pb-6'>{page.data.description}</DocsDescription>
+				<DocsDescription className='mb-0'>{page.data.description}</DocsDescription>
+				{/* The version of the API, with the same line as the actions of the MDX pages. */}
+				<div className='flex items-center gap-2 border-b pb-6'>
+					<ApiVersionSelect current={page.slugs[2] ?? ''} label={locale === 'es' ? 'Versión de la API' : 'API version'} versions={apiVersionLinks(page.slugs, locale)} />
+				</div>
 				<DocsBody>
 					<APIPage {...page.data.getOpenAPIPageProps()} />
 				</DocsBody>

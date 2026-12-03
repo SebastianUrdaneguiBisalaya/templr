@@ -8,9 +8,10 @@
 
 import { loader } from 'fumadocs-core/source';
 import { defineDocs } from 'fumadocs-mdx/macro';
+import type { ApiVersionLink } from './api-version-select';
 import { docsI18n } from './i18n';
 import { docsIcon } from './icons';
-import { apiReferenceSource, openapiLoaderPlugin } from './openapi';
+import { API_REFERENCE_DIR, API_VERSIONS, apiReferenceSource, openapiLoaderPlugin } from './openapi';
 
 const docs = defineDocs({
 	dir: 'content/docs',
@@ -47,4 +48,22 @@ export function sectionHome(slug: readonly string[] | undefined, locale: string)
 	if (slug && slug.length > 1) return undefined;
 	const sdk = slug?.[0] ?? DEFAULT_SDK;
 	return source.getPage([sdk, 'getting-started', 'introduction'], locale)?.url;
+}
+
+/**
+ * The versions of an API reference page, for its version select: each one
+ * opens the same operation in that version, or the first page of the version
+ * when the operation does not exist there.
+ *
+ * @param slugs - The slugs of the page: `<sdk>/api-reference/<version>/...`.
+ * @param locale - The locale of the docs.
+ */
+export function apiVersionLinks(slugs: readonly string[], locale: string): readonly ApiVersionLink[] {
+	const [sdk = DEFAULT_SDK, , , ...rest] = slugs;
+	return API_VERSIONS.flatMap(version => {
+		const page =
+			source.getPage([sdk, API_REFERENCE_DIR, version, ...rest], locale) ??
+			source.getPages(locale).find(({ slugs: [pageSdk, dir, pageVersion] }) => pageSdk === sdk && dir === API_REFERENCE_DIR && pageVersion === version);
+		return page ? [{ url: page.url, version }] : [];
+	});
 }
