@@ -1,11 +1,14 @@
 /**
  * Transactional emails sent by the auth flows, delivered with `@templr/mailing`.
+ * Each one is rendered from its platform template (`@templr/platform-templates`);
+ * while no template is stored for its key, the plain-text email is sent instead.
  *
  * @module
  */
 
 import { logger } from '@templr/logging';
 import { Mailer, type MailingResult, type SentEmail } from '@templr/mailing';
+import { type PlatformEmail, type PlatformTemplateKey, type PlatformTemplateValues, platformTemplates } from '@templr/platform-templates';
 import { APIError } from 'better-auth/api';
 import { type InvitationDetails, invitationSubject, invitationText } from '../authorization/invitation';
 import { type SignInDetails, signInNotificationText } from './sign-in-notification';
@@ -20,6 +23,13 @@ const OTP_SUBJECTS: Readonly<Record<OtpPurpose, string>> = {
 	'email-verification': 'Verify your email',
 	'forget-password': 'Reset your password',
 	'sign-in': 'Your sign-in code',
+};
+
+const OTP_TEMPLATES: Readonly<Record<OtpPurpose, PlatformTemplateKey & `auth.otp.${OtpPurpose}`>> = {
+	'change-email': 'auth.otp.change-email',
+	'email-verification': 'auth.otp.email-verification',
+	'forget-password': 'auth.otp.forget-password',
+	'sign-in': 'auth.otp.sign-in',
 };
 
 let mailer: MailingResult<Mailer> | undefined;
@@ -39,7 +49,8 @@ function getMailer(): MailingResult<Mailer> {
  * @param purpose - Why the code is being sent; selects the subject.
  */
 export async function sendOtpEmail(email: string, otp: string, purpose: OtpPurpose): Promise<void> {
-	const result = await send(email, OTP_SUBJECTS[purpose], `Your Templr code is ${otp}. It expires in 5 minutes.`);
+	const fallback = { subject: OTP_SUBJECTS[purpose], text: `Your Templr code is ${otp}. It expires in 5 minutes.` };
+	const result = await send(email, await compose(OTP_TEMPLATES[purpose], { code: otp }, fallback));
 	if (!result.ok) {
 		log.error({ code: result.error.code, issues: result.error.issues }, 'Failed to send OTP email');
 		throw new APIError('INTERNAL_SERVER_ERROR', { message: 'We could not send the verification code. Please try again.' });
@@ -52,7 +63,8 @@ export async function sendOtpEmail(email: string, otp: string, purpose: OtpPurpo
  * @param user - The newly created user.
  */
 export async function sendWelcomeEmail(user: { readonly email: string; readonly name: string }): Promise<void> {
-	const result = await send(user.email, 'Welcome to Templr', `Hi ${user.name}, welcome to Templr!`);
+	const fallback = { subject: 'Welcome to Templr', text: `Hi ${user.name}, welcome to Templr!` };
+	const result = await send(user.email, await compose('auth.welcome', { name: user.name }, fallback));
 	if (!result.ok) log.error({ code: result.error.code, issues: result.error.issues }, 'Failed to send welcome email');
 }
 
@@ -63,7 +75,9 @@ export async function sendWelcomeEmail(user: { readonly email: string; readonly 
  * @param details - When and from where.
  */
 export async function sendSignInNotificationEmail(user: { readonly email: string; readonly name: string }, details: SignInDetails): Promise<void> {
-	const result = await send(user.email, 'New sign-in to your Templr account', signInNotificationText(user.name, details));
+	const values = { device: details.userAgent ?? '', ip_address: details.ipAddress ?? '', name: user.name, time: details.at.toUTCString() };
+	const fallback = { subject: 'New sign-in to your Templr account', text: signInNotificationText(user.name, details) };
+	const result = await send(user.email, await compose('auth.sign-in-notification', values, fallback));
 	if (!result.ok) log.error({ code: result.error.code, issues: result.error.issues }, 'Failed to send sign-in notification email');
 }
 
@@ -75,15 +89,34 @@ export async function sendSignInNotificationEmail(user: { readonly email: string
  * @param details - Who invited them, to which workspace, with which role, and the link.
  */
 export async function sendInvitationEmail(email: string, details: InvitationDetails): Promise<void> {
-	const result = await send(email, invitationSubject(details), invitationText(details));
+	const values = { expires_at: details.expiresAt.toUTCString(), inviter_name: details.inviterName, role: details.role, url: details.url, workspace_name: details.workspaceName };
+	const result = await send(email, await compose('auth.invitation', values, { subject: invitationSubject(details), text: invitationText(details) }));
 	if (!result.ok) {
 		log.error({ code: result.error.code, issues: result.error.issues }, 'Failed to send invitation email');
 		throw new APIError('INTERNAL_SERVER_ERROR', { message: 'We could not send the invitation. Please try again.' });
 	}
 }
 
-async function send(to: string, subject: string, text: string): Promise<MailingResult<SentEmail>> {
+/** The plain-text email sent while no platform template is stored for a key. */
+interface FallbackEmail {
+	readonly subject: string;
+	readonly text: string;
+}
+
+/**
+ * Renders the platform template of a key, or returns the plain-text fallback
+ * when it cannot be rendered. Only a missing template is expected; any other
+ * failure is logged.
+ */
+async function compose<K extends PlatformTemplateKey>(key: K, values: PlatformTemplateValues<K>, fallback: FallbackEmail): Promise<PlatformEmail | FallbackEmail> {
+	const rendered = await platformTemplates.render(key, values);
+	if (rendered.ok) return rendered.data;
+	if (rendered.error.code !== 'not_found') log.error({ code: rendered.error.code, issues: rendered.error.issues, key }, 'Failed to render platform template; sending plain text');
+	return fallback;
+}
+
+async function send(to: string, email: PlatformEmail | FallbackEmail): Promise<MailingResult<SentEmail>> {
 	const created = getMailer();
 	if (!created.ok) return created;
-	return await created.data.send({ subject, text, to });
+	return await created.data.send({ ...email, to });
 }
