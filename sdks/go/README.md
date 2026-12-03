@@ -102,6 +102,25 @@ email, err := client.Templates.Render(ctx, templateID, &templr.RenderParams{
 preview, err := client.Templates.Render(ctx, templateID, &templr.RenderParams{Draft: true})
 ```
 
+### Variables
+
+The variables of a template are the values `Render` takes. Each key appears once, in document order.
+
+```go
+variables, err := client.Templates.ListVariables(ctx, templateID, nil) // &templr.ListVariablesParams{Draft: true} for the draft
+for _, variable := range variables {
+	fmt.Println(variable.Key, variable.Fallback) // Fallback is nil when nothing renders without a value
+}
+
+// Rename a variable of the draft, change its fallback or both, at every occurrence.
+// Requires a `write` key; published versions are not changed.
+fallback := "there"
+variable, err := client.Templates.UpdateVariable(ctx, templateID, "name", templr.UpdateVariableParams{
+	Key:      "first_name",
+	Fallback: &fallback, // or ClearFallback: true for nothing
+})
+```
+
 ### Pagination
 
 Lists return a `*Page[T]` with `Items`, `Total` (the size of the whole list) and `NextCursor`, which is
@@ -126,13 +145,19 @@ for {
 
 ### Images
 
-Uploading an image takes three steps: start the upload, send the file straight to the storage bucket
-with the presigned form, then confirm it.
+`Upload` starts the upload, sends the file straight to the storage bucket and confirms it. It requires a
+`write` key; accepted types are gif, jpeg, png and webp, up to 5 MiB.
 
 ```go
 file, err := os.ReadFile("logo.png")
+asset, err := client.Assets.Upload(ctx, file, templr.ImagePNG)
+fmt.Println(asset.URL)
+```
 
-// 1. Start the upload (requires a `write` key). Accepted types: gif, jpeg, png and webp, up to 5 MiB.
+The same three steps can also be run one by one:
+
+```go
+// 1. Start the upload
 upload, err := client.Assets.CreateUpload(ctx, templr.CreateUploadParams{
 	ContentType: templr.ImagePNG,
 	SizeBytes:   int64(len(file)),
@@ -151,8 +176,7 @@ res, err := http.Post(upload.Upload.URL, form.FormDataContentType(), &body)
 // Check res.StatusCode is 2xx
 
 // 3. Confirm it; the image is now listed, with its public URL
-asset, err := client.Assets.Confirm(ctx, upload.AssetID)
-fmt.Println(asset.URL)
+confirmed, err := client.Assets.Confirm(ctx, upload.AssetID)
 ```
 
 ```go
@@ -191,7 +215,7 @@ case err != nil:
 | `ErrUnauthorized`    | 401    | `unauthorized`                                                                                 |
 | `ErrForbidden`       | 403    | `forbidden`                                                                                    |
 | `ErrNotFound`        | 404    | `not_found`                                                                                    |
-| `ErrConflict`        | 409    | `upload_missing`                                                                               |
+| `ErrConflict`        | 409    | `upload_missing`, `conflict`                                                                   |
 | `ErrPayloadTooLarge` | 413    | `payload_too_large`                                                                            |
 | `ErrRateLimited`     | 429    | `rate_limited`                                                                                 |
 | `ErrServer`          | 5xx    | `internal_error`, `database_error`, `render_failed`, `storage_error`, `storage_not_configured` |
@@ -199,6 +223,8 @@ case err != nil:
 The SDK also returns:
 
 - `*templr.ConnectionError` with `Code` `connection_error`, or `timeout` when the client timeout expired.
+- `*templr.UploadError` with `Code` `upload_failed`, when the storage bucket rejects the file sent by
+  `Assets.Upload`.
 - `*templr.UnexpectedResponseError` with `Code` `unexpected_response`, when the server answered with a
   body this SDK does not understand.
 - An `*APIError` with `Code` `unknown_error` for an error response without a Templr error body (for

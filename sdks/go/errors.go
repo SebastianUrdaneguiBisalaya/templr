@@ -20,7 +20,8 @@ var (
 	ErrForbidden = errors.New("templr: forbidden")
 	// ErrNotFound matches 404: the resource does not exist or belongs to another workspace (not_found).
 	ErrNotFound = errors.New("templr: not found")
-	// ErrConflict matches 409: the resource is not in the expected state, e.g. the file is not uploaded yet (upload_missing).
+	// ErrConflict matches 409: the resource is not in the expected state, e.g. the file is not uploaded yet
+	// (upload_missing), or another variable already has the new key (conflict).
 	ErrConflict = errors.New("templr: conflict")
 	// ErrPayloadTooLarge matches 413: the request body is too large (payload_too_large).
 	ErrPayloadTooLarge = errors.New("templr: payload too large")
@@ -44,6 +45,8 @@ const (
 	CodeTimeout = "timeout"
 	// CodeUnexpectedResponse is the code of an [*UnexpectedResponseError].
 	CodeUnexpectedResponse = "unexpected_response"
+	// CodeUploadFailed is the code of an [*UploadError].
+	CodeUploadFailed = "upload_failed"
 	// CodeUnknownError is the code of an [*APIError] whose response has no Templr error body,
 	// for example an HTML page from a proxy.
 	CodeUnknownError = "unknown_error"
@@ -132,6 +135,22 @@ func (e *UnexpectedResponseError) Error() string {
 }
 
 func (e *UnexpectedResponseError) Unwrap() error { return e.Err }
+
+// UploadError reports that the storage bucket rejected the file of an image
+// upload: a file of another type or size than the upload was started with, or
+// an expired upload.
+type UploadError struct {
+	// Code is always [CodeUploadFailed].
+	Code string
+	// StatusCode is the HTTP status of the bucket response.
+	StatusCode int
+	// Body is the raw response body.
+	Body string
+}
+
+func (e *UploadError) Error() string {
+	return fmt.Sprintf("templr: the storage bucket rejected the file with HTTP %d", e.StatusCode)
+}
 
 // missingFields reports the required fields of a response that are empty.
 type missingFields []string

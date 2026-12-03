@@ -142,6 +142,7 @@
               "code": {
                 "type": "string",
                 "enum": [
+                  "conflict",
                   "cors_forbidden",
                   "database_error",
                   "forbidden",
@@ -414,6 +415,40 @@
         ],
         "additionalProperties": false
       },
+      "TemplateVariable": {
+        "type": "object",
+        "properties": {
+          "fallback": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fallback",
+          "key"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateVariableList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateVariable"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
       "TemplateVersion": {
         "type": "object",
         "properties": {
@@ -546,7 +581,7 @@
     }
   },
   "info": {
-    "description": "The Templr REST API. Every request is scoped to the workspace of its API key. Errors share one shape (`Error`); their codes are: cors_forbidden, database_error, forbidden, internal_error, invalid_document, invalid_input, not_found, payload_too_large, rate_limited, render_failed, storage_error, storage_not_configured, unauthorized, upload_missing, validation_error.",
+    "description": "The Templr REST API. Every request is scoped to the workspace of its API key. Errors share one shape (`Error`); their codes are: conflict, cors_forbidden, database_error, forbidden, internal_error, invalid_document, invalid_input, not_found, payload_too_large, rate_limited, render_failed, storage_error, storage_not_configured, unauthorized, upload_missing, validation_error.",
     "license": {
       "identifier": "PolyForm-Noncommercial-1.0.0",
       "name": "PolyForm Noncommercial 1.0.0"
@@ -905,6 +940,253 @@
         ]
       }
     },
+    "/api/v1/templates/{id}/variables": {
+      "get": {
+        "description": "Lists the variables of the latest published version (404 when never published), or of the draft with `draft=true`: the same version the render route renders, so they are the values to send. Each key appears once, in document order; not paginated. Requires a `read` or `write` key.",
+        "operationId": "listTemplateVariables",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "draft",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateVariableList"
+                }
+              }
+            },
+            "description": "The variables of the template."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request (`invalid_input`, `validation_error`)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing, unknown or expired API key (`unauthorized`)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key scope does not allow this (`forbidden`)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not found, or it belongs to another workspace (`not_found`)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key is over its rate limit (`rate_limited`); see `Retry-After`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unexpected error (`internal_error`, `database_error`, `render_failed`)."
+          }
+        },
+        "summary": "List template variables",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
+    "/api/v1/templates/{id}/variables/{key}": {
+      "patch": {
+        "description": "Renames a variable of the draft, changes its fallback (`null` for nothing) or both, at every occurrence, and returns the variable as it is now. Published versions are not changed. 404 when the template or the variable does not exist; 409 `conflict` when another variable already has the new key. Recorded in the audit log. Requires a `write` key.",
+        "operationId": "updateTemplateVariable",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "description": "The key of a template variable.",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fallback": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateVariable"
+                }
+              }
+            },
+            "description": "The updated variable."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request (`invalid_input`, `validation_error`)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing, unknown or expired API key (`unauthorized`)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key scope does not allow this (`forbidden`)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not found, or it belongs to another workspace (`not_found`)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The file is not in the bucket yet (`upload_missing`), or the change clashes with what exists (`conflict`)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The body is over 1048576 bytes (`payload_too_large`)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key is over its rate limit (`rate_limited`); see `Retry-After`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unexpected error (`internal_error`, `database_error`, `render_failed`)."
+          }
+        },
+        "summary": "Update a template variable",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
     "/api/v1/assets": {
       "get": {
         "description": "Lists the confirmed images of the workspace, newest first, with their public URLs. Requires a `read` or `write` key.",
@@ -1213,7 +1495,7 @@
                 }
               }
             },
-            "description": "The file is not in the bucket yet (`upload_missing`)."
+            "description": "The file is not in the bucket yet (`upload_missing`), or the change clashes with what exists (`conflict`)."
           },
           "429": {
             "content": {

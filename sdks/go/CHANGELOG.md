@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Templates: `ListVariables` and `UpdateVariable`, with the `TemplateVariable` type.
+- Assets: `Upload`, which starts an upload, sends the file to the storage bucket and confirms it in one call.
+- `UploadError`, returned when the storage bucket rejects the file of an upload.
+
 ## [0.1.0]
 
 ### Added

@@ -159,6 +159,19 @@ var operations = []operation{
 	{"Templates.Render/draft", "renderTemplate", func(ctx context.Context, c *templr.Client) error {
 		return ignore(c.Templates.Render(ctx, templateID, &templr.RenderParams{Draft: true}))
 	}, renderedTemplatePayload(), 200},
+	{"Templates.ListVariables", "listTemplateVariables", func(ctx context.Context, c *templr.Client) error {
+		return ignore(c.Templates.ListVariables(ctx, templateID, nil))
+	}, templateVariableListPayload(), 200},
+	{"Templates.ListVariables/draft", "listTemplateVariables", func(ctx context.Context, c *templr.Client) error {
+		return ignore(c.Templates.ListVariables(ctx, templateID, &templr.ListVariablesParams{Draft: true}))
+	}, templateVariableListPayload(), 200},
+	{"Templates.UpdateVariable", "updateTemplateVariable", func(ctx context.Context, c *templr.Client) error {
+		return ignore(c.Templates.UpdateVariable(ctx, templateID, "name", templr.UpdateVariableParams{Key: "first_name", ClearFallback: true}))
+	}, templateVariablePayload(), 200},
+	{"Templates.UpdateVariable/fallback", "updateTemplateVariable", func(ctx context.Context, c *templr.Client) error {
+		fallback := "friend"
+		return ignore(c.Templates.UpdateVariable(ctx, templateID, "name", templr.UpdateVariableParams{Fallback: &fallback}))
+	}, templateVariablePayload(), 200},
 	{"Assets.List", "listAssets", func(ctx context.Context, c *templr.Client) error {
 		return ignore(c.Assets.List(ctx, &templr.ListParams{Cursor: "abc", Limit: 10}))
 	}, assetPagePayload(), 200},

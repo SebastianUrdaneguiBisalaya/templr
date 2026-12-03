@@ -66,6 +66,14 @@ func renderedTemplatePayload() object {
 	return object{"html": "<!DOCTYPE html><html><body>Hello Ada!</body></html>", "text": "Hello Ada!"}
 }
 
+func templateVariablePayload() object {
+	return object{"key": "name", "fallback": "there"}
+}
+
+func templateVariableListPayload() object {
+	return object{"items": []any{templateVariablePayload(), object{"key": "plan", "fallback": nil}}}
+}
+
 func assetPayload() object {
 	return object{
 		"id": assetID, "workspaceId": workspaceID, "contentType": "image/png", "sizeBytes": 2048,
@@ -110,6 +118,8 @@ func samples() map[string]object {
 		"TemplateDocument":           documentPayload(),
 		"TemplateSummary":            templateSummaryPayload(),
 		"TemplateSummaryPage":        templateSummaryPagePayload(),
+		"TemplateVariable":           templateVariablePayload(),
+		"TemplateVariableList":       templateVariableListPayload(),
 		"TemplateVersion":            templateVersionPayload(),
 		"TemplateVersionSummary":     templateVersionSummaryPayload(),
 		"TemplateVersionSummaryPage": templateVersionSummaryPagePayload(),

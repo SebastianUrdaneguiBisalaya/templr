@@ -7,8 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -153,6 +156,66 @@ func (c *Client) send(ctx context.Context, r request, out validator) error {
 	}
 	if err := out.validate(); err != nil {
 		return &UnexpectedResponseError{Code: CodeUnexpectedResponse, StatusCode: res.StatusCode, Body: string(raw), Err: err}
+	}
+	return nil
+}
+
+// upload sends a file to a presigned storage form: the fields, then the file
+// as the last field. The form is for the bucket, not the API, so it never
+// carries the API key.
+func (c *Client) upload(ctx context.Context, presigned PresignedUpload, content []byte, contentType ImageContentType) error {
+	callCtx := ctx
+	if c.timeout > 0 {
+		var cancel context.CancelFunc
+		callCtx, cancel = context.WithTimeout(ctx, c.timeout)
+		defer cancel()
+	}
+
+	var form bytes.Buffer
+	writer := multipart.NewWriter(&form)
+	// Sorted so the form is the same on every call; the bucket only needs the file last.
+	names := make([]string, 0, len(presigned.Fields))
+	for name := range presigned.Fields {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		if err := writer.WriteField(name, presigned.Fields[name]); err != nil {
+			return fmt.Errorf("templr: encoding the upload form: %w", err)
+		}
+	}
+	header := textproto.MIMEHeader{}
+	header.Set("Content-Disposition", `form-data; name="file"; filename="file"`)
+	header.Set("Content-Type", string(contentType))
+	part, err := writer.CreatePart(header)
+	if err == nil {
+		_, err = part.Write(content)
+	}
+	if err == nil {
+		err = writer.Close()
+	}
+	if err != nil {
+		return fmt.Errorf("templr: encoding the upload form: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(callCtx, http.MethodPost, presigned.URL, &form)
+	if err != nil {
+		return fmt.Errorf("templr: building the upload request: %w", err)
+	}
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	req.Header.Set("User-Agent", "templr-go/"+Version)
+
+	res, err := c.httpClient.Do(req)
+	if err != nil {
+		return c.transportError(ctx, err)
+	}
+	defer res.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(res.Body, maxResponseBytes))
+	if err != nil {
+		return c.transportError(ctx, err)
+	}
+	if res.StatusCode < 200 || res.StatusCode > 299 {
+		return &UploadError{Code: CodeUploadFailed, StatusCode: res.StatusCode, Body: string(raw)}
 	}
 	return nil
 }

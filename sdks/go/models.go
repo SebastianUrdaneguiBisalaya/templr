@@ -88,6 +88,14 @@ type RenderedTemplate struct {
 	Text string `json:"text"`
 }
 
+// TemplateVariable is a variable of a template.
+type TemplateVariable struct {
+	// Key is the key its value is sent with when rendering.
+	Key string `json:"key"`
+	// Fallback is what renders without a value; nil for nothing.
+	Fallback *string `json:"fallback"`
+}
+
 // Asset is an uploaded image with its public URL.
 type Asset struct {
 	ID          string    `json:"id"`
@@ -186,6 +194,12 @@ func (v *TemplateVersion) validate() error {
 func (r *RenderedTemplate) validate() error {
 	var m missingFields
 	m.check("html", r.HTML == "")
+	return m.err()
+}
+
+func (v *TemplateVariable) validate() error {
+	var m missingFields
+	m.check("key", v.Key == "")
 	return m.err()
 }
 
