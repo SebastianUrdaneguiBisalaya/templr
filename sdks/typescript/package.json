@@ -1,6 +1,6 @@
 {
   "name": "@templr/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Official TypeScript SDK for the Templr REST API.",
   "keywords": ["templr", "email", "email-templates", "react-email", "sdk", "api-client"],
   "homepage": "https://github.com/SebastianUrdaneguiBisalaya/templr/tree/main/sdks/typescript#readme",

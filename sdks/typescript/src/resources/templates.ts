@@ -31,6 +31,15 @@ export interface ListOptions {
 	readonly limit?: number;
 }
 
+/** The order of the template lists: newest first (`desc`, the default) or oldest first (`asc`). */
+export type SortOrder = 'desc' | 'asc';
+
+/** Options of {@link Templates.list} and {@link Templates.listDrafts}. */
+export interface ListTemplatesOptions extends ListOptions {
+	/** `asc` lists the oldest first; keep the same order when passing `cursor`. The API defaults to `desc`. */
+	readonly order?: SortOrder;
+}
+
 /** Options of {@link Templates.render}. */
 export interface RenderOptions {
 	/** Render the draft instead of the latest published version. */
@@ -70,14 +79,14 @@ export class Templates {
 		this.#transport = transport;
 	}
 
-	/** Lists the published templates, each with its latest version, most recently published first. */
-	list(options: ListOptions = {}): Promise<Page<TemplateVersionSummary>> {
-		return this.#transport.send({ method: 'GET', path: '/api/v1/templates', query: { cursor: options.cursor, limit: options.limit } }, versionPage);
+	/** Lists the published templates, each with its latest version, most recently published first (oldest first with `order: 'asc'`). */
+	list(options: ListTemplatesOptions = {}): Promise<Page<TemplateVersionSummary>> {
+		return this.#transport.send({ method: 'GET', path: '/api/v1/templates', query: { cursor: options.cursor, limit: options.limit, order: options.order } }, versionPage);
 	}
 
-	/** Lists every template with its draft, most recently updated first. */
-	listDrafts(options: ListOptions = {}): Promise<Page<TemplateSummary>> {
-		return this.#transport.send({ method: 'GET', path: '/api/v1/templates', query: { cursor: options.cursor, draft: 'true', limit: options.limit } }, draftPage);
+	/** Lists every template with its draft, most recently updated first (oldest first with `order: 'asc'`). */
+	listDrafts(options: ListTemplatesOptions = {}): Promise<Page<TemplateSummary>> {
+		return this.#transport.send({ method: 'GET', path: '/api/v1/templates', query: { cursor: options.cursor, draft: 'true', limit: options.limit, order: options.order } }, draftPage);
 	}
 
 	/**
