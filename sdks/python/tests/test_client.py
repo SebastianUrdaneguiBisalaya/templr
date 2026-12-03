@@ -20,9 +20,11 @@ from templr import (
     PayloadTooLargeError,
     PermissionDeniedError,
     RateLimitError,
+    TemplateVariable,
     TemplateVersion,
     Templr,
     UnexpectedResponseError,
+    UploadError,
     __version__,
 )
 
@@ -30,6 +32,7 @@ from . import payloads
 from .conftest import API_KEY, BASE_URL
 
 TEMPLATE_PATH = f"/api/v1/templates/{payloads.TEMPLATE_ID}"
+UPLOAD_URL = "https://bucket.example.com/"
 
 
 class TestConfiguration:
@@ -133,6 +136,51 @@ class TestTemplates:
         assert route.called
 
 
+class TestTemplateVariables:
+    @respx.mock(base_url=BASE_URL)
+    def test_lists_the_variables_of_the_published_version(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        route = respx_mock.get(f"{TEMPLATE_PATH}/variables").respond(200, json=payloads.TEMPLATE_VARIABLE_LIST)
+        variables = client.templates.list_variables(payloads.TEMPLATE_ID)
+        assert not route.calls.last.request.url.params
+        assert variables == [
+            TemplateVariable(key="name", fallback="there"),
+            TemplateVariable(key="plan", fallback=None),
+        ]
+
+    @respx.mock(base_url=BASE_URL)
+    def test_lists_the_variables_of_the_draft(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        route = respx_mock.get(f"{TEMPLATE_PATH}/variables").respond(200, json=payloads.TEMPLATE_VARIABLE_LIST)
+        client.templates.list_variables(payloads.TEMPLATE_ID, draft=True)
+        assert dict(route.calls.last.request.url.params) == {"draft": "true"}
+
+    @respx.mock(base_url=BASE_URL)
+    def test_renames_a_variable(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        route = respx_mock.patch(f"{TEMPLATE_PATH}/variables/name").respond(200, json=payloads.TEMPLATE_VARIABLE)
+        variable = client.templates.update_variable(payloads.TEMPLATE_ID, "name", new_key="first_name")
+        request = route.calls.last.request
+        assert request.content == b'{"key":"first_name"}'
+        assert request.headers["content-type"] == "application/json"
+        assert variable.fallback == "there"
+
+    @pytest.mark.parametrize(("fallback", "body"), [(None, b'{"fallback":null}'), ("friend", b'{"fallback":"friend"}')])
+    @respx.mock(base_url=BASE_URL)
+    def test_changes_or_clears_the_fallback(
+        self, respx_mock: respx.MockRouter, client: Templr, fallback: str | None, body: bytes
+    ) -> None:
+        route = respx_mock.patch(f"{TEMPLATE_PATH}/variables/name").respond(200, json=payloads.TEMPLATE_VARIABLE)
+        client.templates.update_variable(payloads.TEMPLATE_ID, "name", fallback=fallback)
+        assert route.calls.last.request.content == body
+
+    @respx.mock(base_url=BASE_URL)
+    def test_raises_a_conflict_when_the_new_key_is_taken(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        respx_mock.patch(f"{TEMPLATE_PATH}/variables/name").respond(
+            409, json=payloads.error_body("conflict", "Another variable already has this key.")
+        )
+        with pytest.raises(ConflictError) as raised:
+            client.templates.update_variable(payloads.TEMPLATE_ID, "name", new_key="plan")
+        assert raised.value.code == "conflict"
+
+
 class TestAssets:
     @respx.mock(base_url=BASE_URL)
     def test_upload_flow(self, respx_mock: respx.MockRouter, client: Templr) -> None:
@@ -146,6 +194,45 @@ class TestAssets:
         assert not confirm.calls.last.request.content
         assert upload.upload.fields["key"] == "assets/logo.png"
         assert asset.size_bytes == 2048
+
+    @respx.mock
+    def test_uploads_in_one_call(self, client: Templr) -> None:
+        create = respx.post(f"{BASE_URL}/api/v1/assets").respond(201, json=payloads.ASSET_UPLOAD)
+        bucket = respx.post(UPLOAD_URL).respond(204)
+        confirm = respx.post(f"{BASE_URL}/api/v1/assets/{payloads.ASSET_ID}/confirm").respond(200, json=payloads.ASSET)
+
+        asset = client.assets.upload(b"\x89PNG", content_type="image/png")
+
+        assert create.calls.last.request.content == b'{"contentType":"image/png","sizeBytes":4}'
+        request = bucket.calls.last.request
+        assert "x-api-key" not in request.headers
+        assert request.headers["content-type"].startswith("multipart/form-data")
+        form = request.content
+        assert form.index(b'name="key"') < form.index(b'name="policy"') < form.index(b'name="file"')
+        assert b"Content-Type: image/png\r\n\r\n\x89PNG" in form
+        assert confirm.called
+        assert asset.id == payloads.ASSET_ID
+
+    @respx.mock
+    def test_upload_raises_when_the_bucket_rejects_the_file(self, client: Templr) -> None:
+        respx.post(f"{BASE_URL}/api/v1/assets").respond(201, json=payloads.ASSET_UPLOAD)
+        respx.post(UPLOAD_URL).respond(403, text="<Error><Code>AccessDenied</Code></Error>")
+        confirm = respx.post(f"{BASE_URL}/api/v1/assets/{payloads.ASSET_ID}/confirm")
+
+        with pytest.raises(UploadError) as raised:
+            client.assets.upload(b"\x89PNG", content_type="image/png")
+
+        assert raised.value.status_code == 403
+        assert raised.value.code == "upload_failed"
+        assert "AccessDenied" in raised.value.body
+        assert not confirm.called
+
+    @respx.mock
+    def test_upload_raises_a_connection_error_when_the_bucket_is_unreachable(self, client: Templr) -> None:
+        respx.post(f"{BASE_URL}/api/v1/assets").respond(201, json=payloads.ASSET_UPLOAD)
+        respx.post(UPLOAD_URL).mock(side_effect=httpx.ConnectError("refused"))
+        with pytest.raises(APIConnectionError, match="storage bucket"):
+            client.assets.upload(b"\x89PNG", content_type="image/png")
 
     @respx.mock(base_url=BASE_URL)
     def test_deletes(self, respx_mock: respx.MockRouter, client: Templr) -> None:

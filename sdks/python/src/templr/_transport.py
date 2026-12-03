@@ -25,6 +25,7 @@ from .errors import (
     PermissionDeniedError,
     RateLimitError,
     UnexpectedResponseError,
+    UploadError,
 )
 
 T = TypeVar("T")
@@ -38,6 +39,16 @@ DEFAULT_TIMEOUT = 30.0
 USER_AGENT = f"templr-python/{version('templr')}"
 
 QueryValue = str | int
+
+
+@dataclass(frozen=True)
+class FileUpload:
+    """A file sent to a presigned storage form, outside the API."""
+
+    url: str
+    fields: Mapping[str, str]
+    content: bytes
+    content_type: str
 
 
 @dataclass(frozen=True)
@@ -145,6 +156,16 @@ def parse_response(response: httpx.Response, adapter: TypeAdapter[T]) -> T:
         ) from error
 
 
+def check_upload(response: httpx.Response) -> None:
+    """Raises :class:`~templr.errors.UploadError` when the bucket rejected the file."""
+    if not response.is_success:
+        raise UploadError(
+            f"The storage bucket rejected the file with HTTP {response.status_code}.",
+            status_code=response.status_code,
+            body=response.text,
+        )
+
+
 class _BaseTransport:
     def __init__(self, *, api_key: str, base_url: str, timeout: float) -> None:
         self._base_url = normalize_base_url(base_url)
@@ -162,6 +183,17 @@ class _BaseTransport:
             params=dict(request.params),
             json=request.json if request.method in ("POST", "PUT", "PATCH") else None,
             headers=self._headers,
+            timeout=self._timeout,
+        )
+
+    def _build_upload(self, client: httpx.Client | httpx.AsyncClient, upload: FileUpload) -> httpx.Request:
+        # The presigned form is for the bucket, not the API: it never carries the API key.
+        return client.build_request(
+            "POST",
+            upload.url,
+            data=dict(upload.fields),
+            files={"file": ("file", upload.content, upload.content_type)},
+            headers={"user-agent": USER_AGENT},
             timeout=self._timeout,
         )
 
@@ -184,6 +216,16 @@ class SyncTransport(_BaseTransport):
         except httpx.TransportError as error:
             raise APIConnectionError(f"Could not connect to the Templr API: {error}") from error
         return parse_response(response, adapter)
+
+    def upload(self, upload: FileUpload) -> None:
+        """Sends a file to a presigned storage form."""
+        try:
+            response = self._client.send(self._build_upload(self._client, upload))
+        except httpx.TimeoutException as error:
+            raise APITimeoutError("The upload to the storage bucket timed out.") from error
+        except httpx.TransportError as error:
+            raise APIConnectionError(f"Could not connect to the storage bucket: {error}") from error
+        check_upload(response)
 
     def close(self) -> None:
         """Closes the HTTP client if the transport created it."""
@@ -209,6 +251,16 @@ class AsyncTransport(_BaseTransport):
         except httpx.TransportError as error:
             raise APIConnectionError(f"Could not connect to the Templr API: {error}") from error
         return parse_response(response, adapter)
+
+    async def upload(self, upload: FileUpload) -> None:
+        """Sends a file to a presigned storage form."""
+        try:
+            response = await self._client.send(self._build_upload(self._client, upload))
+        except httpx.TimeoutException as error:
+            raise APITimeoutError("The upload to the storage bucket timed out.") from error
+        except httpx.TransportError as error:
+            raise APIConnectionError(f"Could not connect to the storage bucket: {error}") from error
+        check_upload(response)
 
     async def close(self) -> None:
         """Closes the HTTP client if the transport created it."""

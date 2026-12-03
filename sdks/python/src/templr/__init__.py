@@ -24,6 +24,7 @@ from .errors import (
     RateLimitError,
     TemplrError,
     UnexpectedResponseError,
+    UploadError,
 )
 from .models import (
     Asset,
@@ -38,6 +39,7 @@ from .models import (
     TemplateMark,
     TemplateNode,
     TemplateSummary,
+    TemplateVariable,
     TemplateVersion,
     TemplateVersionSummary,
 )
@@ -69,10 +71,12 @@ __all__ = [
     "TemplateMark",
     "TemplateNode",
     "TemplateSummary",
+    "TemplateVariable",
     "TemplateVersion",
     "TemplateVersionSummary",
     "Templr",
     "TemplrError",
     "UnexpectedResponseError",
+    "UploadError",
     "__version__",
 ]

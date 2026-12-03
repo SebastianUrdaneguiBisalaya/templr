@@ -64,6 +64,27 @@ class UnexpectedResponseError(TemplrError):
         self.body = body
 
 
+class UploadError(TemplrError):
+    """The storage bucket rejected the file of an image upload.
+
+    The bucket rejects files of another type or size than the ones the upload
+    was started with, and uploads that expired.
+
+    Attributes:
+        status_code: The HTTP status of the bucket response.
+        body: The raw response body.
+    """
+
+    status_code: int
+    body: str
+
+    def __init__(self, message: str, *, status_code: int, body: str) -> None:
+        """Creates an upload error."""
+        super().__init__(message, code="upload_failed")
+        self.status_code = status_code
+        self.body = body
+
+
 class APIError(TemplrError):
     """The API answered with an error status.
 
@@ -106,7 +127,11 @@ class NotFoundError(APIError):
 
 
 class ConflictError(APIError):
-    """409: the resource is not in the expected state, e.g. the file is not uploaded yet (``upload_missing``)."""
+    """409: the resource is not in the expected state.
+
+    E.g. the file is not uploaded yet (``upload_missing``), or another variable
+    already has the new key (``conflict``).
+    """
 
 
 class PayloadTooLargeError(APIError):
@@ -154,4 +179,5 @@ __all__ = [
     "RateLimitError",
     "TemplrError",
     "UnexpectedResponseError",
+    "UploadError",
 ]

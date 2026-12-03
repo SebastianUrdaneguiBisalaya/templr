@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import TypeAdapter
 
-from .._transport import ApiRequest, AsyncTransport, SyncTransport, path_id, query
+from .._transport import ApiRequest, AsyncTransport, FileUpload, SyncTransport, path_id, query
 from ..models import Asset, AssetUpload, Deleted, ImageContentType, Page
 
 _PAGE = TypeAdapter(Page[Asset])
@@ -27,6 +27,10 @@ def _confirm(asset_id: str | UUID) -> ApiRequest:
     return ApiRequest("POST", f"/api/v1/assets/{path_id(asset_id)}/confirm")
 
 
+def _file_upload(upload: AssetUpload, content: bytes, content_type: ImageContentType) -> FileUpload:
+    return FileUpload(upload.upload.url, upload.upload.fields, content, content_type)
+
+
 def _delete(asset_id: str | UUID) -> ApiRequest:
     return ApiRequest("DELETE", f"/api/v1/assets/{path_id(asset_id)}")
 
@@ -34,7 +38,8 @@ def _delete(asset_id: str | UUID) -> ApiRequest:
 class Assets:
     """Images of the workspace.
 
-    Uploading takes three steps: :meth:`create_upload`, sending the file to the
+    :meth:`upload` uploads an image in one call. It takes three steps, which can
+    also be run one by one: :meth:`create_upload`, sending the file to the
     returned presigned URL, then :meth:`confirm`.
     """
 
@@ -50,6 +55,26 @@ class Assets:
             limit: Items per page, from 1 to 100 (the API defaults to 20).
         """
         return self._transport.send(_list(cursor, limit), _PAGE)
+
+    def upload(self, content: bytes, *, content_type: ImageContentType) -> Asset:
+        """Uploads an image: starts the upload, sends the file to the bucket and confirms it.
+
+        Requires a ``write`` API key.
+
+        Args:
+            content: The bytes of the image (at most 5 MiB).
+            content_type: The image type.
+
+        Returns:
+            The confirmed image, with its public URL.
+
+        Raises:
+            PayloadTooLargeError: The file is larger than 5 MiB.
+            UploadError: The storage bucket rejected the file.
+        """
+        upload = self.create_upload(content_type=content_type, size_bytes=len(content))
+        self._transport.upload(_file_upload(upload, content, content_type))
+        return self.confirm(upload.asset_id)
 
     def create_upload(self, *, content_type: ImageContentType, size_bytes: int) -> AssetUpload:
         """Starts an image upload. Requires a ``write`` API key.
@@ -92,6 +117,12 @@ class AsyncAssets:
     async def list(self, *, cursor: str | None = None, limit: int | None = None) -> Page[Asset]:
         """Lists the confirmed images; see :meth:`Assets.list`."""
         return await self._transport.send(_list(cursor, limit), _PAGE)
+
+    async def upload(self, content: bytes, *, content_type: ImageContentType) -> Asset:
+        """Uploads an image in one call; see :meth:`Assets.upload`."""
+        upload = await self.create_upload(content_type=content_type, size_bytes=len(content))
+        await self._transport.upload(_file_upload(upload, content, content_type))
+        return await self.confirm(upload.asset_id)
 
     async def create_upload(self, *, content_type: ImageContentType, size_bytes: int) -> AssetUpload:
         """Starts an image upload; see :meth:`Assets.create_upload`."""
