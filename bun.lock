@@ -154,6 +154,18 @@
         "typescript": "catalog:",
       },
     },
+    "packages/billing": {
+      "name": "@templr/billing",
+      "dependencies": {
+        "@templr/database": "workspace:*",
+        "@templr/mercadopago": "workspace:*",
+        "drizzle-orm": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
     "packages/components": {
       "name": "@templr/components",
       "dependencies": {
@@ -931,6 +943,8 @@
     "@templr/audit": ["@templr/audit@workspace:packages/audit"],
 
     "@templr/auth": ["@templr/auth@workspace:packages/auth"],
+
+    "@templr/billing": ["@templr/billing@workspace:packages/billing"],
 
     "@templr/components": ["@templr/components@workspace:packages/components"],
 
