@@ -36,6 +36,7 @@ export { type LoggedHandler, type RequestLog, withRequestLog } from './http/requ
 export { API_ERROR_STATUS, type ApiErrorBody, type ApiErrorCode, errorResponse, type HttpErrorCode, httpErrorResponse, invalidInputResponse, statusOf } from './http/responses';
 export { type ApiRouteOptions, apiRoute, preflightRoute } from './http/route';
 export { SECURITY_HEADERS, withHeaders } from './http/security-headers';
+export { THUMBNAIL_HEADERS, THUMBNAIL_MAX_AGE_SECONDS, thumbnailResponse } from './http/thumbnail';
 export { type ProfileApi, type ProfileOperations, type ProfileOperationsDeps, profileOperations } from './profile/operations';
 export {
 	type BrowseQueryInput,
