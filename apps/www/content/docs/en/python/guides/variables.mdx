@@ -1,0 +1,15 @@
+---
+title: Variables
+description: Read the variables of a template and rename them.
+---
+
+The variables of a template are the values `render` takes. Each key appears once, in document order.
+
+```python
+for variable in client.templates.list_variables(template_id):  # draft=True for the draft
+    print(variable.key, variable.fallback)  # fallback is None when nothing renders without a value
+
+# Rename a variable of the draft, change its fallback (None for nothing) or both, at every occurrence.
+# Requires a `write` key; published versions are not changed.
+variable = client.templates.update_variable(template_id, "name", new_key="first_name", fallback="there")
+```

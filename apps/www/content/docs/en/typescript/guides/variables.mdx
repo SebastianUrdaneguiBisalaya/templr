@@ -1,0 +1,17 @@
+---
+title: Variables
+description: Read the variables of a template and rename them.
+---
+
+The variables of a template are the values `render` takes. Each key appears once, in document order.
+
+```ts
+const variables = await templr.templates.listVariables(templateId); // { draft: true } for the draft
+for (const variable of variables) {
+	console.log(variable.key, variable.fallback); // fallback is null when nothing renders without a value
+}
+
+// Rename a variable of the draft, change its fallback (null for nothing) or both, at every occurrence.
+// Requires a `write` key; published versions are not changed.
+const variable = await templr.templates.updateVariable(templateId, 'name', { fallback: 'there', key: 'first_name' });
+```

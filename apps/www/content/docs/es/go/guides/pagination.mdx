@@ -1,0 +1,23 @@
+---
+title: Paginación
+description: Recorre todas las páginas de una lista con su cursor.
+---
+
+Las listas devuelven un `*Page[T]` con `Items`, `Total` (el tamaño de toda la lista) y `NextCursor`, que está vacío en la última página. Si listas plantillas con `Order`, mantén el mismo `Order` con cada `Cursor`.
+
+```go
+params := &templr.ListParams{Limit: 100}
+for {
+	page, err := client.Templates.List(ctx, params)
+	if err != nil {
+		return err
+	}
+	for _, version := range page.Items {
+		// ...
+	}
+	if page.NextCursor == "" {
+		break
+	}
+	params.Cursor = page.NextCursor
+}
+```

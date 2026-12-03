@@ -1,0 +1,21 @@
+---
+title: Async
+description: Use the async client with asyncio.
+---
+
+`AsyncTemplr` has the same methods as `Templr`, as coroutines:
+
+```python
+import asyncio
+
+from templr import AsyncTemplr
+
+
+async def main() -> None:
+    async with AsyncTemplr(api_key="tmpl_...", base_url="https://templr.example.com") as client:
+        email = await client.templates.render(template_id, values={"name": "Ada"})
+        print(email.html)
+
+
+asyncio.run(main())
+```

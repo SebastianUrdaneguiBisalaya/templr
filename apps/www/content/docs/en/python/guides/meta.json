@@ -1,0 +1,5 @@
+{
+  "title": "Guides",
+  "defaultOpen": true,
+  "pages": ["templates", "variables", "pagination", "images", "async", "errors", "configuration"]
+}

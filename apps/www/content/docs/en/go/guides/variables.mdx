@@ -1,0 +1,21 @@
+---
+title: Variables
+description: Read the variables of a template and rename them.
+---
+
+The variables of a template are the values `Render` takes. Each key appears once, in document order.
+
+```go
+variables, err := client.Templates.ListVariables(ctx, templateID, nil) // &templr.ListVariablesParams{Draft: true} for the draft
+for _, variable := range variables {
+	fmt.Println(variable.Key, variable.Fallback) // Fallback is nil when nothing renders without a value
+}
+
+// Rename a variable of the draft, change its fallback or both, at every occurrence.
+// Requires a `write` key; published versions are not changed.
+fallback := "there"
+variable, err := client.Templates.UpdateVariable(ctx, templateID, "name", templr.UpdateVariableParams{
+	Key:      "first_name",
+	Fallback: &fallback, // or ClearFallback: true for nothing
+})
+```

@@ -1,0 +1,19 @@
+---
+title: Configuración
+description: Configura el timeout y el cliente HTTP.
+---
+
+```python
+import httpx
+
+from templr import Templr
+
+client = Templr(
+    api_key="tmpl_...",
+    base_url="https://templr.example.com",
+    timeout=10.0,  # Seconds per request (default: 30)
+    http_client=httpx.Client(proxy="http://proxy.internal:8080"),  # Optional: your own httpx client
+)
+```
+
+El SDK cierra el cliente HTTP que crea cuando llamas a `close()` o sales del bloque `with`. Nunca cierra un `http_client` que le pases.

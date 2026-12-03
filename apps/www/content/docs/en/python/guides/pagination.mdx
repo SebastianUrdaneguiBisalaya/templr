@@ -1,0 +1,17 @@
+---
+title: Pagination
+description: Go through every page of a list with its cursor.
+---
+
+Lists return a `Page` with `items`, `total` (the size of the whole list) and `next_cursor`, which is `None` on the last page. When listing templates with `order`, pass the same `order` with each `cursor`.
+
+```python
+cursor = None
+while True:
+    page = client.templates.list(cursor=cursor, limit=100)
+    for version in page.items:
+        ...
+    if page.next_cursor is None:
+        break
+    cursor = page.next_cursor
+```

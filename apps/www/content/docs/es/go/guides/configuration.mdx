@@ -1,0 +1,13 @@
+---
+title: Configuración
+description: Configura el timeout y el cliente HTTP.
+---
+
+```go
+client, err := templr.NewClient(apiKey, "https://templr.example.com",
+	templr.WithTimeout(10*time.Second),                            // Per request (default: 30s); 0 disables it
+	templr.WithHTTPClient(&http.Client{Transport: myTransport}),   // Optional: proxies, custom TLS, retries...
+)
+```
+
+Un `Client` es seguro para uso concurrente; créalo una vez y reutilízalo.
