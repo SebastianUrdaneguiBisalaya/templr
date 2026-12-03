@@ -23,7 +23,7 @@ export default async function DocsSlugPage({ params }: PageProps<'/[lang]/docs/[
 
 	if (page.type === 'openapi') {
 		return (
-			<DocsPage full toc={page.data.toc}>
+			<DocsPage toc={page.data.toc}>
 				<DocsTitle>{page.data.title}</DocsTitle>
 				<DocsDescription className='mb-0 border-b pb-6'>{page.data.description}</DocsDescription>
 				<DocsBody>
