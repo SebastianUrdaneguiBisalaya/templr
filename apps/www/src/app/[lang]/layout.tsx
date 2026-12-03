@@ -4,6 +4,7 @@ import '../globals.css';
 import { LOCALES } from '@templr/i18n';
 import { I18nProvider } from '@templr/i18n/react';
 import { getLocale, getT } from '@/lib/i18n';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
 
 const geistSans = Geist({ subsets: ['latin'], variable: '--font-sans' });
 
@@ -17,8 +18,12 @@ export function generateStaticParams() {
 export async function generateMetadata(): Promise<Metadata> {
 	const t = await getT();
 	return {
-		title: { default: 'Templr', template: '%s · Templr' },
+		title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
 		description: t('metadata.description'),
+		applicationName: SITE_NAME,
+		// Resolves the relative URLs of the metadata (canonical, alternates, Open Graph).
+		metadataBase: new URL(SITE_URL),
+		openGraph: { siteName: SITE_NAME, type: 'website' },
 	};
 }
 

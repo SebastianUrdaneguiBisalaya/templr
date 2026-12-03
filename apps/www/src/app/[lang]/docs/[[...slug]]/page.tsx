@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 import { APIPage } from '@/lib/docs/api-page';
 import { ApiVersionSelect } from '@/lib/docs/api-version-select';
 import { getMDXComponents } from '@/lib/docs/mdx';
+import { docsPageMetadata } from '@/lib/docs/metadata';
 import { operationToc } from '@/lib/docs/openapi';
 import { apiVersionLinks, sectionHome, source } from '@/lib/docs/source';
 import { getLocale } from '@/lib/i18n';
@@ -68,12 +69,10 @@ export function generateStaticParams({ params }: { readonly params: { readonly l
 
 export async function generateMetadata({ params }: PageProps<'/[lang]/docs/[[...slug]]'>): Promise<Metadata> {
 	const { slug } = await params;
-	const page = source.getPage(slug, await getLocale());
+	const locale = await getLocale();
+	const page = source.getPage(slug, locale);
 	// URLs without a page redirect (see the page) or are a 404.
 	if (!page) return {};
 
-	return {
-		description: page.data.description,
-		title: page.data.title,
-	};
+	return docsPageMetadata(page, locale);
 }
