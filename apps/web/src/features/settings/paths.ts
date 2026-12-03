@@ -5,6 +5,8 @@
  * @module
  */
 
+import { serializeSettingsSearchParams } from './search-params';
+
 /** The workspace settings. */
 export const SETTINGS_PATH = '/settings';
 
@@ -13,6 +15,6 @@ export const SETTINGS_PATH = '/settings';
  *
  * @param cursor - The audit log page cursor.
  */
-export function settingsAuditPath(cursor?: string): string {
-	return cursor ? `${SETTINGS_PATH}?${new URLSearchParams({ cursor }).toString()}#audit-log` : `${SETTINGS_PATH}#audit-log`;
+export function settingsAuditPath(cursor?: string | null): string {
+	return `${serializeSettingsSearchParams(SETTINGS_PATH, { cursor: cursor ?? null })}#audit-log`;
 }

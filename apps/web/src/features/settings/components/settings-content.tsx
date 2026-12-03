@@ -1,10 +1,10 @@
 import { can } from '@templr/auth/permissions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@templr/ui/components/card';
-import { readTextParam } from '@/features/templates/schemas';
 import { apiKeysForRequest } from '@/lib/api-keys/server';
 import { getT } from '@/lib/i18n';
 import { profileForRequest } from '@/lib/profile/server';
 import { getActiveWorkspace } from '@/lib/workspaces/active';
+import { loadSettingsSearchParams } from '../search-params';
 import { AuditLog } from './audit-log';
 import { AvatarField } from './avatar-field';
 import { GeneralSettingsForm } from './general-settings-form';
@@ -24,7 +24,7 @@ interface SettingsContentProps {
  */
 export async function SettingsContent({ searchParams }: SettingsContentProps) {
 	const t = await getT();
-	const cursor = readTextParam((await searchParams).cursor);
+	const { cursor } = await loadSettingsSearchParams(searchParams);
 	const workspace = (await getActiveWorkspace())?.active;
 	// Without workspaces the page's `WorkspaceGate` shows an empty state instead.
 	if (!workspace) return null;
@@ -86,7 +86,7 @@ export async function SettingsContent({ searchParams }: SettingsContentProps) {
 						<CardDescription>{t('settings.audit.description')}</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<AuditLog cursor={cursor} workspaceId={workspace.id} />
+						<AuditLog cursor={cursor ?? undefined} workspaceId={workspace.id} />
 					</CardContent>
 				</Card>
 			)}
