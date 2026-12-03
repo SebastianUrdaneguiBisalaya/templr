@@ -9,7 +9,7 @@
 
 import { recordAuditEvent, userActor } from '@templr/audit';
 import { db } from '@templr/database';
-import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, pageOf, toPage } from '@templr/database/pagination';
+import { afterCursor, countOf, cursorOrder, cursorTimestamp, type Page, type PageQuery, pageOf, type SortablePageQuery, toPage } from '@templr/database/pagination';
 import { templates, templateVersions } from '@templr/database/schema';
 import { and, count, countDistinct, desc, eq, lt, max } from 'drizzle-orm';
 import { attempt, failure, success, TemplatesError } from '../errors';
@@ -209,14 +209,15 @@ export async function readPublishedVersion(workspaceId: string, templateId: stri
 
 /**
  * Lists the latest published version of every published template of a
- * workspace, most recently published first, without documents. Templates
+ * workspace by when it was last published, newest first unless `query.order`
+ * is `asc`, without documents. Templates
  * never published are left out. Does not check access: callers must have
  * authorized the workspace already, e.g. with `requireApiKey`.
  *
  * @param workspaceId - An authorized workspace id.
- * @param query - The parsed `cursor` and `limit` (`templateListQuerySchema`); the cursor is `(publishedAt, templateId)`.
+ * @param query - The parsed `cursor`, `limit` and `order` (`templateListQuerySchema`); the cursor is `(publishedAt, templateId)`.
  */
-export async function readPublishedTemplates(workspaceId: string, query: PageQuery): Promise<TemplatesResult<Page<TemplateVersionSummary>>> {
+export async function readPublishedTemplates(workspaceId: string, query: SortablePageQuery): Promise<TemplatesResult<Page<TemplateVersionSummary>>> {
 	const latest = db
 		.selectDistinctOn([templateVersions.templateId], versionSummaryColumns)
 		.from(templateVersions)
@@ -237,8 +238,8 @@ export async function readPublishedTemplates(workspaceId: string, query: PageQue
 					workspaceId: latest.workspaceId,
 				})
 				.from(latest)
-				.where(query.cursor ? afterCursor(latest.publishedAt, latest.templateId, query.cursor) : undefined)
-				.orderBy(desc(latest.publishedAt), desc(latest.templateId))
+				.where(query.cursor ? afterCursor(latest.publishedAt, latest.templateId, query.cursor, query.order) : undefined)
+				.orderBy(...cursorOrder(latest.publishedAt, latest.templateId, query.order))
 				.limit(query.limit + 1),
 			db
 				.select({ total: countDistinct(templateVersions.templateId) })

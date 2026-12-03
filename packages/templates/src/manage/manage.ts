@@ -8,7 +8,7 @@
 
 import { recordAuditEvent, userActor } from '@templr/audit';
 import { db } from '@templr/database';
-import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, toPage } from '@templr/database/pagination';
+import { afterCursor, countOf, cursorOrder, cursorTimestamp, type Page, type SortablePageQuery, toPage } from '@templr/database/pagination';
 import { templates } from '@templr/database/schema';
 import { and, count, desc, eq } from 'drizzle-orm';
 import { attempt, failure, success, TemplatesError } from '../errors';
@@ -104,14 +104,14 @@ export async function readTemplate(workspaceId: string, templateId: string): Pro
 }
 
 /**
- * Lists the templates of a workspace without their documents, most recently
- * updated first. Requires `template:read`.
+ * Lists the templates of a workspace without their documents by last update,
+ * newest first unless `query.order` is `asc`. Requires `template:read`.
  *
  * @param userId - The session user's id; never from the client.
  * @param workspaceId - The workspace from the request.
- * @param query - The parsed `cursor` and `limit` ({@link templateListQuerySchema}).
+ * @param query - The parsed `cursor`, `limit` and `order` ({@link templateListQuerySchema}).
  */
-export async function listTemplates(userId: string, workspaceId: string, query: PageQuery): Promise<TemplatesResult<Page<TemplateSummary>>> {
+export async function listTemplates(userId: string, workspaceId: string, query: SortablePageQuery): Promise<TemplatesResult<Page<TemplateSummary>>> {
 	const access = await authorize(userId, workspaceId, 'list');
 	if (!access.ok) return access;
 	return await readTemplates(access.data.workspaceId, query);
@@ -123,17 +123,17 @@ export async function listTemplates(userId: string, workspaceId: string, query: 
  * with `requireApiKey`.
  *
  * @param workspaceId - An authorized workspace id.
- * @param query - The parsed `cursor` and `limit` ({@link templateListQuerySchema}).
+ * @param query - The parsed `cursor`, `limit` and `order` ({@link templateListQuerySchema}).
  */
-export async function readTemplates(workspaceId: string, query: PageQuery): Promise<TemplatesResult<Page<TemplateSummary>>> {
+export async function readTemplates(workspaceId: string, query: SortablePageQuery): Promise<TemplatesResult<Page<TemplateSummary>>> {
 	const filters = eq(templates.workspaceId, workspaceId);
 	const result = await attempt('Could not list the templates.', () =>
 		Promise.all([
 			db
 				.select({ ...summaryColumns, cursorAt: cursorTimestamp(templates.updatedAt) })
 				.from(templates)
-				.where(and(filters, query.cursor ? afterCursor(templates.updatedAt, templates.id, query.cursor) : undefined))
-				.orderBy(desc(templates.updatedAt), desc(templates.id))
+				.where(and(filters, query.cursor ? afterCursor(templates.updatedAt, templates.id, query.cursor, query.order) : undefined))
+				.orderBy(...cursorOrder(templates.updatedAt, templates.id, query.order))
 				.limit(query.limit + 1),
 			db.select({ total: count() }).from(templates).where(filters),
 		])

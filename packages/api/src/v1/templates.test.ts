@@ -88,10 +88,16 @@ const findDraft = (workspaceId: string, templateId: string) => [...drafts, withC
 const findPublished = (workspaceId: string, templateId: string) => (published.workspaceId === workspaceId && published.templateId === templateId ? published : undefined);
 const pageOf = <T>(items: readonly T[]) => ({ data: { items, nextCursor: null, total: items.length }, ok: true });
 
+/** The `order` the last list read was asked for. */
+let listedOrder: string | undefined;
+
 // The templates and their versions are read from the database; tests replace the reads with in-memory data.
 mock.module('@templr/templates', () => ({
 	...actual,
-	readPublishedTemplates: (workspaceId: string) => Promise.resolve(pageOf(workspaceId === WORKSPACE_ID ? [published] : [])),
+	readPublishedTemplates: (workspaceId: string, query: { readonly order: string }) => {
+		listedOrder = query.order;
+		return Promise.resolve(pageOf(workspaceId === WORKSPACE_ID ? [published] : []));
+	},
 	readPublishedVersion: (workspaceId: string, templateId: string) => {
 		const found = findPublished(workspaceId, templateId);
 		return Promise.resolve(found === undefined ? notFound() : { data: found, ok: true });
@@ -103,7 +109,10 @@ mock.module('@templr/templates', () => ({
 	// Only the footer exists, in the workspace of the read keys.
 	resolveComponents: (workspaceId: string, document: TemplateDocument) =>
 		Promise.resolve({ data: actual.inlineComponents(document, new Map(workspaceId === WORKSPACE_ID ? [[FOOTER_ID, footer]] : [])), ok: true }),
-	readTemplates: (workspaceId: string) => Promise.resolve(pageOf(drafts.filter(item => item.workspaceId === workspaceId))),
+	readTemplates: (workspaceId: string, query: { readonly order: string }) => {
+		listedOrder = query.order;
+		return Promise.resolve(pageOf(drafts.filter(item => item.workspaceId === workspaceId)));
+	},
 	renderDraftTemplate: async (workspaceId: string, templateId: string, values?: Record<string, string>) => {
 		const found = findDraft(workspaceId, templateId);
 		return found === undefined ? notFound() : await actual.renderTemplate({ document: found.document, values });
@@ -193,16 +202,26 @@ describe('GET /api/v1/templates', () => {
 		expect(body.items.map((item: { id: string }) => item.id)).toEqual([TEMPLATE_ID, UNPUBLISHED_ID]);
 	});
 
+	test('lists newest first by default and oldest first with order=asc', async () => {
+		await listTemplates('read-key');
+		expect(listedOrder).toBe('desc');
+		expect((await listTemplates('read-key', '?order=asc')).status).toBe(200);
+		expect(listedOrder).toBe('asc');
+		await listTemplates('read-key', '?draft=true&order=asc');
+		expect(listedOrder).toBe('asc');
+	});
+
 	test('lists nothing for another workspace', async () => {
 		expect((await (await listTemplates('other-workspace-key')).json()).total).toBe(0);
 	});
 
-	test('rejects an invalid limit, cursor or draft flag with 400', async () => {
+	test('rejects an invalid limit, cursor, draft flag or order with 400', async () => {
 		const response = await listTemplates('read-key', '?limit=0');
 		expect(response.status).toBe(400);
 		expect((await response.json()).error.code).toBe('invalid_input');
 		expect((await listTemplates('read-key', '?cursor=nope')).status).toBe(400);
 		expect((await listTemplates('read-key', '?draft=maybe')).status).toBe(400);
+		expect((await listTemplates('read-key', '?order=newest')).status).toBe(400);
 	});
 });
 
