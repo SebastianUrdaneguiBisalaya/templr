@@ -2,20 +2,25 @@
  * Response of the Mercado Pago webhook (`/api/billing/webhook`). The route
  * handler only passes the request: `@templr/mercadopago` verifies the
  * signature and re-fetches the notified resource, and `@templr/billing`
- * applies the confirmed event once.
+ * applies the confirmed event once. The receipts it queued are sent after the
+ * response, so Mercado Pago never waits for an email.
  *
  * @module
  */
 
-import type { BillingService } from '@templr/billing';
+import type { BillingService, ReceiptOutbox } from '@templr/billing';
 import { logger } from '@templr/logging';
 import type { MercadoPago } from '@templr/mercadopago';
 
 /** The billing the webhook needs. */
 export interface BillingWebhookDeps {
 	readonly mercadoPago: Pick<MercadoPago, 'webhooks'>;
+	readonly receipts: Pick<ReceiptOutbox, 'sendDue'>;
 	readonly service: Pick<BillingService, 'applyEvent'>;
 }
+
+/** Runs a task after the response is sent, e.g. `after` of `next/server`. */
+export type AfterResponse = (task: () => Promise<void>) => void;
 
 const log = logger.child({ module: 'billing-webhook' });
 
@@ -29,10 +34,14 @@ const empty = (status: number) => new Response(null, { headers: { 'Cache-Control
  * - 500 when Mercado Pago or the database failed, so Mercado Pago retries it.
  * - 200 otherwise, also for ignored and already processed events.
  *
+ * When the event changed the stored data, the due receipts are sent after the
+ * response; a receipt that fails is retried by the receipts schedule.
+ *
  * @param request - The incoming request.
  * @param billing - The billing of the instance, or `null`.
+ * @param afterResponse - Runs the receipt sends after the response.
  */
-export async function billingWebhookResponse(request: Request, billing: BillingWebhookDeps | null): Promise<Response> {
+export async function billingWebhookResponse(request: Request, billing: BillingWebhookDeps | null, afterResponse: AfterResponse): Promise<Response> {
 	if (!billing) return empty(404);
 
 	const event = await billing.mercadoPago.webhooks.handle(request);
@@ -48,5 +57,13 @@ export async function billingWebhookResponse(request: Request, billing: BillingW
 		log.error({ code: applied.error.code, err: applied.error, eventType: event.data.type }, 'Mercado Pago webhook could not be applied');
 		return empty(500);
 	}
+	if (applied.data.applied) afterResponse(() => sendReceipts(billing.receipts));
 	return empty(200);
+}
+
+/** Sends the due receipts, logging what failed; never throws. */
+async function sendReceipts(receipts: Pick<ReceiptOutbox, 'sendDue'>): Promise<void> {
+	const sent = await receipts.sendDue();
+	if (!sent.ok) log.error({ code: sent.error.code, err: sent.error }, 'Receipts could not be sent');
+	else if (sent.data.retrying > 0 || sent.data.failed > 0) log.warn(sent.data, 'Some receipts could not be sent');
 }

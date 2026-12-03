@@ -29,7 +29,8 @@ export { type ApiKeyListQueryInput, type ApiKeyOperations, type ApiKeyOperations
 export { type AssetListQueryInput, type AssetOperations, type AssetOperationsDeps, type AssetsApi, assetOperations } from './assets/operations';
 export { type AuditApi, type AuditListQueryInput, type AuditOperationsDeps, auditOperations } from './audit/operations';
 export { type BillingApi, type BillingOperations, type BillingOperationsDeps, billingOperations } from './billing/operations';
-export { type BillingWebhookDeps, billingWebhookResponse } from './billing/webhook';
+export { type BillingReceiptsDeps, billingReceiptsResponse } from './billing/receipts';
+export { type AfterResponse, type BillingWebhookDeps, billingWebhookResponse } from './billing/webhook';
 export { type ComponentListQueryInput, type ComponentOperations, type ComponentOperationsDeps, type ComponentsApi, componentOperations } from './components/operations';
 export { type JsonBody, MAX_BODY_BYTES, readJsonBody } from './http/body';
 export { type CorsOrigins, corsHeaders, isOriginAllowed, PREFLIGHT_MAX_AGE_SECONDS, parseCorsOrigins, preflightHeaders } from './http/cors';
