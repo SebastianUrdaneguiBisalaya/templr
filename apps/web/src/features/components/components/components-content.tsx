@@ -1,14 +1,13 @@
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@templr/ui/components/empty';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@templr/ui/components/pagination';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@templr/ui/components/table';
 import { BlocksIcon } from 'lucide-react';
-import Link from 'next/link';
+import { THUMBNAIL_GRID_CLASS, ThumbnailCard } from '@/features/dashboard/components/thumbnail-card';
 import { PermissionGate } from '@/features/permissions/permission-gate';
 import { readTextParam } from '@/features/templates/schemas';
 import { componentsForRequest } from '@/lib/components/server';
 import { getLocale, getT } from '@/lib/i18n';
 import { getActiveWorkspace } from '@/lib/workspaces/active';
-import { componentPath, componentsListPath } from '../paths';
+import { componentPath, componentsListPath, componentThumbnailPath } from '../paths';
 import { ComponentRowActions } from './component-row-actions';
 import { CreateComponentDialog } from './create-component-dialog';
 
@@ -18,8 +17,8 @@ interface ComponentsContentProps {
 }
 
 /**
- * The components page body: "New component" and the table of the active
- * workspace's reusable components. It reads the request, so the page renders
+ * The components page body: "New component" and the grid of the active
+ * workspace's reusable components, with a preview. It reads the request, so the page renders
  * it inside `<Suspense>`.
  */
 export async function ComponentsContent({ searchParams }: ComponentsContentProps) {
@@ -55,32 +54,18 @@ export async function ComponentsContent({ searchParams }: ComponentsContentProps
 				</Empty>
 			) : (
 				<>
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t('components.columns.name')}</TableHead>
-								<TableHead>{t('components.columns.updated')}</TableHead>
-								<TableHead className='w-12'>
-									<span className='sr-only'>{t('components.actions')}</span>
-								</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{page.data.items.map(component => (
-								<TableRow key={component.id}>
-									<TableCell className='font-medium'>
-										<Link className='hover:underline' href={componentPath(component.id)}>
-											{component.name}
-										</Link>
-									</TableCell>
-									<TableCell className='text-muted-foreground'>{dates.format(component.updatedAt)}</TableCell>
-									<TableCell>
-										<ComponentRowActions componentId={component.id} componentName={component.name} workspaceId={workspace.id} />
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+					<div className={THUMBNAIL_GRID_CLASS}>
+						{page.data.items.map(component => (
+							<ThumbnailCard
+								actions={<ComponentRowActions componentId={component.id} componentName={component.name} workspaceId={workspace.id} />}
+								href={componentPath(component.id)}
+								key={component.id}
+								meta={t('components.updated', { date: dates.format(component.updatedAt) })}
+								name={component.name}
+								thumbnailSrc={componentThumbnailPath(workspace.id, component.id, component.updatedAt)}
+							/>
+						))}
+					</div>
 					<div className='flex items-center justify-between gap-4 text-sm text-muted-foreground'>
 						<span>{t('components.total', { count: page.data.total })}</span>
 						{(cursor || page.data.nextCursor) && (
