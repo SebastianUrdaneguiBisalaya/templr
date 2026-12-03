@@ -97,4 +97,4 @@ jobs:
           registry-url: "https://registry.npmjs.org"
 
       - name: Publish
-        run: npm publish dist-npm/*.tgz --access public
+        run: npm publish ./dist-npm/*.tgz --access public # "./": without it npm reads the path as a GitHub user/repo
