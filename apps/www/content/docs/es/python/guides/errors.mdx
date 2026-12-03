@@ -1,0 +1,40 @@
+---
+title: Manejo de errores
+description: Maneja los errores de la API, de la red y del SDK.
+---
+
+Todo error que lanza el SDK hereda de `TemplrError` y tiene un `code` legible por máquina. Los errores que devuelve la API son subclases de `APIError` elegidas por el estado HTTP, con el `code`, el `message` y los `issues` de validación que envía la API.
+
+```python
+from templr import APIConnectionError, APIError, NotFoundError, RateLimitError
+
+try:
+    email = client.templates.render(template_id, values={"name": "Ada"})
+except NotFoundError:
+    ...  # The template does not exist, belongs to another workspace, or was never published
+except RateLimitError as error:
+    ...  # Retry after `error.retry_after` seconds
+except APIError as error:
+    print(error.status_code, error.code, error.message, error.issues)
+except APIConnectionError:
+    ...  # The server could not be reached, or the request timed out (`APITimeoutError`)
+```
+
+## Errores por estado
+
+| Error                     | Estado | Códigos de la API                                                                                      |
+| ------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `BadRequestError`         | 400    | `invalid_input`, `validation_error`                                                            |
+| `AuthenticationError`     | 401    | `unauthorized`                                                                                 |
+| `PermissionDeniedError`   | 403    | `forbidden`                                                                                    |
+| `NotFoundError`           | 404    | `not_found`                                                                                    |
+| `ConflictError`           | 409    | `upload_missing`, `conflict`                                                                   |
+| `PayloadTooLargeError`    | 413    | `payload_too_large`                                                                            |
+| `RateLimitError`          | 429    | `rate_limited`                                                                                 |
+| `InternalServerError`     | 5xx    | `internal_error`, `database_error`, `render_failed`, `storage_error`, `storage_not_configured` |
+| `UploadError`             | bucket | `upload_failed`: el bucket de almacenamiento rechazó el archivo enviado por `assets.upload`                  |
+| `APIConnectionError`      | ninguno | `connection_error`                                                                             |
+| `APITimeoutError`         | ninguno | `timeout`                                                                                      |
+| `UnexpectedResponseError` | 2xx    | `unexpected_response`: el servidor respondió con un cuerpo que este SDK no entiende            |
+
+Una respuesta de error sin un cuerpo de error de Templr (por ejemplo, una página HTML de un proxy) lanza la clase de su estado con el código `unknown_error`.

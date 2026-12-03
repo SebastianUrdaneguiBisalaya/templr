@@ -1,0 +1,48 @@
+---
+title: Images
+description: Upload, list and delete the images your templates use.
+---
+
+## Upload in one call
+
+`Upload` starts the upload, sends the file straight to the storage bucket and confirms it. It requires a `write` key; accepted types are gif, jpeg, png and webp, up to 5 MiB.
+
+```go
+file, err := os.ReadFile("logo.png")
+asset, err := client.Assets.Upload(ctx, file, templr.ImagePNG)
+fmt.Println(asset.URL)
+```
+
+## Upload step by step
+
+The same three steps can also be run one by one:
+
+```go
+// 1. Start the upload
+upload, err := client.Assets.CreateUpload(ctx, templr.CreateUploadParams{
+	ContentType: templr.ImagePNG,
+	SizeBytes:   int64(len(file)),
+})
+
+// 2. Send the fields, then the file as the last field, to the bucket before upload.ExpiresAt
+var body bytes.Buffer
+form := multipart.NewWriter(&body)
+for name, value := range upload.Upload.Fields {
+	form.WriteField(name, value)
+}
+part, err := form.CreateFormFile("file", "logo.png")
+part.Write(file)
+form.Close()
+res, err := http.Post(upload.Upload.URL, form.FormDataContentType(), &body)
+// Check res.StatusCode is 2xx
+
+// 3. Confirm it; the image is now listed, with its public URL
+confirmed, err := client.Assets.Confirm(ctx, upload.AssetID)
+```
+
+## List and delete
+
+```go
+images, err := client.Assets.List(ctx, nil)
+_, err = client.Assets.Delete(ctx, asset.ID) // Templates that use it will show a broken image
+```

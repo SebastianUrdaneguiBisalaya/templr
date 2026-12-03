@@ -1,0 +1,42 @@
+---
+title: Instalación
+description: Instala el SDK de Python y renderiza tu primera plantilla.
+---
+
+## Instalar
+
+```bash
+pip install templr
+# or
+uv add templr
+```
+
+## Inicio rápido
+
+```python
+import os
+
+from templr import Templr
+
+with Templr(api_key=os.environ["TEMPLR_API_KEY"], base_url="https://app-templr.sebastianurdanegui.com") as client:
+    email = client.templates.render(
+        "2b0f3a0e-6a1c-4d43-9a57-1f1f6b7d5e01",
+        values={"name": "Ada"},
+    )
+
+print(email.html)  # El HTML del email
+print(email.text)  # La versión en texto plano
+```
+
+## Autenticación
+
+Cada petición se autentica con una API key del workspace y solo accede a ese workspace.
+
+- Una key `read` puede listar, obtener y renderizar plantillas, y listar imágenes.
+- Una key `write` además puede subir y eliminar imágenes.
+
+Las keys tienen una expiración fija y nunca se renuevan solas. Mantenlas en secreto: úsalas solo en tu
+servidor y léelas del entorno en lugar de escribirlas en el código.
+
+`base_url` es la URL de Templr: `https://app-templr.sebastianurdanegui.com` en Templr Cloud, o la URL de tu instancia si lo alojas tú.
+Consulta [Cloud y self-hosted](./cloud-and-self-hosted.mdx).

@@ -1,10 +1,13 @@
+// @ts-check
+// Fumadocs MDX is ESM only, so the config is an `.mjs` file (see the Fumadocs manual installation).
 import { resolve } from 'node:path';
-import type { NextConfig } from 'next';
+import { createMDX } from 'fumadocs-mdx/next';
 
 /** The monorepo root, so Turbopack resolves the hoisted workspace dependencies. */
 const workspaceRoot = resolve(process.cwd(), '../..');
 
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
 	/** Workspace packages export TypeScript sources. */
 	transpilePackages: ['@templr/i18n'],
 	reactCompiler: true,
@@ -19,4 +22,7 @@ const nextConfig: NextConfig = {
 	},
 };
 
-export default nextConfig;
+/** Compiles the MDX docs in `content/docs`, read by `src/lib/docs/source.ts`. */
+const withMDX = createMDX();
+
+export default withMDX(nextConfig);

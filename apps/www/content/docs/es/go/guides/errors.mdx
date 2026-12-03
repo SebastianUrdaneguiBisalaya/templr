@@ -1,0 +1,46 @@
+---
+title: Manejo de errores
+description: Maneja los errores de la API, de la red y del SDK.
+---
+
+Los errores que devuelve la API son valores `*templr.APIError` con el `StatusCode` HTTP y el `Code` legible por máquina, el `Message` y los `Issues` de validación que envía la API. Compáralos por estado con `errors.Is` y los errores sentinela, o lee sus campos con `errors.As`:
+
+```go
+email, err := client.Templates.Render(ctx, templateID, nil)
+
+var apiErr *templr.APIError
+var connErr *templr.ConnectionError
+switch {
+case errors.Is(err, templr.ErrNotFound):
+	// The template does not exist, belongs to another workspace, or was never published
+case errors.Is(err, templr.ErrRateLimited) && errors.As(err, &apiErr):
+	// Retry after apiErr.RetryAfter
+case errors.As(err, &apiErr):
+	log.Println(apiErr.StatusCode, apiErr.Code, apiErr.Message, apiErr.Issues)
+case errors.As(err, &connErr):
+	// The server could not be reached, or connErr.Timeout() is true
+case err != nil:
+	return err
+}
+```
+
+## Errores por estado
+
+| Sentinela             | Estado | Códigos de la API                                                                                      |
+| -------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `ErrBadRequest`      | 400    | `invalid_input`, `validation_error`                                                            |
+| `ErrUnauthorized`    | 401    | `unauthorized`                                                                                 |
+| `ErrForbidden`       | 403    | `forbidden`                                                                                    |
+| `ErrNotFound`        | 404    | `not_found`                                                                                    |
+| `ErrConflict`        | 409    | `upload_missing`, `conflict`                                                                   |
+| `ErrPayloadTooLarge` | 413    | `payload_too_large`                                                                            |
+| `ErrRateLimited`     | 429    | `rate_limited`                                                                                 |
+| `ErrServer`          | 5xx    | `internal_error`, `database_error`, `render_failed`, `storage_error`, `storage_not_configured` |
+
+El SDK también devuelve:
+- `*templr.ConnectionError` con `Code` `connection_error`, o `timeout` cuando venció el timeout del cliente.
+- `*templr.UploadError` con `Code` `upload_failed`, cuando el bucket de almacenamiento rechaza el archivo enviado por `Assets.Upload`.
+- `*templr.UnexpectedResponseError` con `Code` `unexpected_response`, cuando el servidor respondió con un cuerpo que este SDK no entiende.
+- Un `*APIError` con `Code` `unknown_error` para una respuesta de error sin un cuerpo de error de Templr (por ejemplo, una página HTML de un proxy).
+- El error de tu propio contexto, tal cual, cuando se cancela o vence su deadline.
+- Desde `NewClient`, un error que coincide con `templr.ErrInvalidOptions` cuando la API key está vacía o la URL base no es una URL http(s).

@@ -1,0 +1,37 @@
+---
+title: Templates
+description: List, get and render the templates of the workspace.
+---
+
+By default the API serves the latest **published** version of each template. The `*_draft` methods and `draft=True` serve the draft editors are working on.
+
+## List templates
+
+```python
+# Published templates, most recently published first
+page = client.templates.list(limit=50)
+for version in page.items:
+    print(version.template_id, version.name, version.version, version.published_at)
+
+# Every template with its draft, most recently updated first
+drafts = client.templates.list_drafts()
+
+# Oldest first: order="asc" (the default is "desc")
+oldest = client.templates.list(order="asc")
+```
+
+## Get a template
+
+```python
+# One template, with its document
+version = client.templates.get(template_id)  # latest published version
+draft = client.templates.get_draft(template_id)  # draft
+```
+
+## Render a template
+
+```python
+# Render to HTML and plain text; missing values use the placeholder's fallback
+email = client.templates.render(template_id, values={"name": "Ada", "plan": "Pro"})
+preview = client.templates.render(template_id, values={"name": "Ada"}, draft=True)
+```

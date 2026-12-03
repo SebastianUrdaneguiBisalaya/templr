@@ -1,0 +1,42 @@
+---
+title: Plantillas
+description: Lista, obtén y renderiza las plantillas del workspace.
+---
+
+Por defecto la API sirve la última versión **publicada** de cada plantilla. `ListDrafts`, `GetDraft` y `RenderParams.Draft` sirven el borrador en el que trabajan los editores.
+
+## Listar plantillas
+
+```go
+ctx := context.Background()
+
+// Published templates, most recently published first
+page, err := client.Templates.List(ctx, &templr.ListParams{Limit: 50})
+for _, version := range page.Items {
+	fmt.Println(version.TemplateID, version.Name, version.Version, version.PublishedAt)
+}
+
+// Every template with its draft, most recently updated first
+drafts, err := client.Templates.ListDrafts(ctx, nil)
+
+// Oldest first: Order templr.SortAsc (the default is templr.SortDesc)
+oldest, err := client.Templates.List(ctx, &templr.ListParams{Order: templr.SortAsc})
+```
+
+## Obtener una plantilla
+
+```go
+// One template, with its document
+version, err := client.Templates.Get(ctx, templateID)     // latest published version
+draft, err := client.Templates.GetDraft(ctx, templateID) // draft
+```
+
+## Renderizar una plantilla
+
+```go
+// Render to HTML and plain text; missing values use the placeholder's fallback
+email, err := client.Templates.Render(ctx, templateID, &templr.RenderParams{
+	Values: map[string]string{"name": "Ada", "plan": "Pro"},
+})
+preview, err := client.Templates.Render(ctx, templateID, &templr.RenderParams{Draft: true})
+```

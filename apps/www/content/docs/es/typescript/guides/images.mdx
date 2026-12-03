@@ -1,0 +1,43 @@
+---
+title: Imágenes
+description: Sube, lista y elimina las imágenes que usan tus plantillas.
+---
+
+## Subir en una llamada
+
+`upload` inicia la subida, envía el archivo directo al bucket de almacenamiento y la confirma. Requiere una key `write`; acepta gif, jpeg, png y webp, de hasta 5 MiB. El archivo puede ser un `Uint8Array` (como un `Buffer` de Node.js) o un `Blob`.
+
+```ts
+import { readFile } from 'node:fs/promises';
+
+const asset = await templr.assets.upload(await readFile('logo.png'), { contentType: 'image/png' });
+console.log(asset.url);
+```
+
+## Subir paso a paso
+
+Los mismos tres pasos también se pueden ejecutar uno por uno:
+
+```ts
+const file = await readFile('logo.png');
+
+// 1. Start the upload
+const upload = await templr.assets.createUpload({ contentType: 'image/png', sizeBytes: file.byteLength });
+
+// 2. Send the fields, then the file as the last field, to the bucket before `upload.expiresAt`
+const form = new FormData();
+for (const [name, value] of Object.entries(upload.upload.fields)) form.append(name, value);
+form.append('file', new Blob([file], { type: 'image/png' }), 'logo.png');
+const response = await fetch(upload.upload.url, { body: form, method: 'POST' });
+if (!response.ok) throw new Error(`Upload failed with ${response.status}`);
+
+// 3. Confirm it; the image is now listed, with its public URL
+const confirmed = await templr.assets.confirm(upload.assetId);
+```
+
+## Listar y eliminar
+
+```ts
+const images = await templr.assets.list();
+await templr.assets.delete(asset.id); // Templates that use it will show a broken image
+```

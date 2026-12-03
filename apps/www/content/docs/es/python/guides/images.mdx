@@ -1,0 +1,46 @@
+---
+title: Imágenes
+description: Sube, lista y elimina las imágenes que usan tus plantillas.
+---
+
+## Subir en una llamada
+
+`upload` inicia la subida, envía el archivo directo al bucket de almacenamiento y la confirma. Requiere una key `write`; acepta gif, jpeg, png y webp, de hasta 5 MiB.
+
+```python
+from pathlib import Path
+
+asset = client.assets.upload(Path("logo.png").read_bytes(), content_type="image/png")
+print(asset.url)
+```
+
+## Subir paso a paso
+
+Los mismos tres pasos también se pueden ejecutar uno por uno:
+
+```python
+import httpx
+
+content = Path("logo.png").read_bytes()
+
+# 1. Start the upload
+upload = client.assets.create_upload(content_type="image/png", size_bytes=len(content))
+
+# 2. Send the fields, then the file as the last field, to the bucket before `upload.expires_at`
+response = httpx.post(
+    upload.upload.url,
+    data=upload.upload.fields,
+    files={"file": ("logo.png", content, "image/png")},
+)
+response.raise_for_status()
+
+# 3. Confirm it; the image is now listed, with its public URL
+asset = client.assets.confirm(upload.asset_id)
+```
+
+## Listar y eliminar
+
+```python
+images = client.assets.list()
+client.assets.delete(asset.id)  # Templates that use it will show a broken image
+```

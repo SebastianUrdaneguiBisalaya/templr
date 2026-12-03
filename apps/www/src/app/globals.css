@@ -1,4 +1,11 @@
 @import "tailwindcss";
+/* The Fumadocs UI styles of the docs (`/[lang]/docs`). */
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+/* The preset only lists the classes of the default layouts; the docs use the spacious one. */
+@import "fumadocs-ui/css/generated/spacious.css";
+/* The API reference pages. */
+@import "fumadocs-openapi/css/preset.css";
 
 /* The fonts the root layout loads with next/font, the same as apps/web. */
 @theme inline {

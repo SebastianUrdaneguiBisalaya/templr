@@ -1,0 +1,46 @@
+---
+title: Images
+description: Upload, list and delete the images your templates use.
+---
+
+## Upload in one call
+
+`upload` starts the upload, sends the file straight to the storage bucket and confirms it. It requires a `write` key; accepted types are gif, jpeg, png and webp, up to 5 MiB.
+
+```python
+from pathlib import Path
+
+asset = client.assets.upload(Path("logo.png").read_bytes(), content_type="image/png")
+print(asset.url)
+```
+
+## Upload step by step
+
+The same three steps can also be run one by one:
+
+```python
+import httpx
+
+content = Path("logo.png").read_bytes()
+
+# 1. Start the upload
+upload = client.assets.create_upload(content_type="image/png", size_bytes=len(content))
+
+# 2. Send the fields, then the file as the last field, to the bucket before `upload.expires_at`
+response = httpx.post(
+    upload.upload.url,
+    data=upload.upload.fields,
+    files={"file": ("logo.png", content, "image/png")},
+)
+response.raise_for_status()
+
+# 3. Confirm it; the image is now listed, with its public URL
+asset = client.assets.confirm(upload.asset_id)
+```
+
+## List and delete
+
+```python
+images = client.assets.list()
+client.assets.delete(asset.id)  # Templates that use it will show a broken image
+```

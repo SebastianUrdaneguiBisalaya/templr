@@ -1,0 +1,23 @@
+---
+title: Async
+description: Usa el cliente asíncrono con asyncio.
+---
+
+`AsyncTemplr` tiene los mismos métodos que `Templr`, como corrutinas:
+
+## Cliente asíncrono
+
+```python
+import asyncio
+
+from templr import AsyncTemplr
+
+
+async def main() -> None:
+    async with AsyncTemplr(api_key="tmpl_...", base_url="https://app-templr.sebastianurdanegui.com") as client:
+        email = await client.templates.render(template_id, values={"name": "Ada"})
+        print(email.html)
+
+
+asyncio.run(main())
+```

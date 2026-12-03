@@ -1,0 +1,5 @@
+{
+  "title": "Guías",
+  "defaultOpen": true,
+  "pages": ["templates", "variables", "pagination", "images", "errors", "configuration"]
+}

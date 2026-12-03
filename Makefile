@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev-web dev-www build test openapi-check sdk-python-spec sdk-python-install sdk-python-check sdk-typescript-spec sdk-typescript-install sdk-typescript-check sdk-go-spec sdk-go-check typecheck lint format check auth-generate db-generate db-migrate db-studio up down logs dev-up dev-down clean
+.PHONY: help install dev-web dev-www build test openapi-check sdk-python-spec sdk-python-install sdk-python-check sdk-typescript-spec sdk-typescript-install sdk-typescript-check sdk-go-spec sdk-go-check docs-openapi-spec typecheck lint format check auth-generate db-generate db-migrate db-studio up down logs dev-up dev-down clean
 
 help: ## List available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -45,6 +45,9 @@ sdk-go-spec: ## Copy the OpenAPI document into the Go SDK contract tests
 
 sdk-go-check: ## Format-check, vet, lint and test the Go SDK
 	cd sdks/go && test -z "$$(gofmt -l .)" && go vet ./... && go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./... && go test -race ./...
+
+docs-openapi-spec: ## Copy the OpenAPI document (v1), with the Templr Cloud server, into the docs API reference
+	cd packages/api && bun -e "import { buildOpenApiDocument } from './src/v1/openapi'; console.log(JSON.stringify({ ...buildOpenApiDocument(), servers: [{ description: 'Templr Cloud', url: 'https://app-templr.sebastianurdanegui.com' }] }, null, 2))" > ../../apps/www/content/openapi/v1.json
 
 typecheck: ## Type-check every workspace
 	bun run typecheck

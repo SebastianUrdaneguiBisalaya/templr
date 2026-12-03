@@ -1,0 +1,6 @@
+{
+  "title": "Python",
+  "icon": "python",
+  "root": true,
+  "pages": ["getting-started", "guides", "api-reference"]
+}

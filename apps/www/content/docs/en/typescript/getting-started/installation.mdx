@@ -1,0 +1,47 @@
+---
+title: Installation
+description: Install the TypeScript SDK and render your first template.
+---
+
+## Install
+
+```bash
+npm install @templr/sdk
+# or
+bun add @templr/sdk
+# or
+pnpm add @templr/sdk
+```
+
+The package is ESM only. Node.js 20.19+ can also load it with `require()` from CommonJS code.
+
+## Quick start
+
+```ts
+import { Templr } from '@templr/sdk';
+
+const templr = new Templr({
+	apiKey: process.env.TEMPLR_API_KEY ?? '',
+	baseUrl: 'https://app-templr.sebastianurdanegui.com',
+});
+
+const email = await templr.templates.render('2b0f3a0e-6a1c-4d43-9a57-1f1f6b7d5e01', {
+	values: { name: 'Ada' },
+});
+
+console.log(email.html); // The email HTML
+console.log(email.text); // The plain text version
+```
+
+## Authentication
+
+Every request is authenticated with a workspace API key and scoped to that workspace.
+
+- A `read` key can list, get and render templates, and list images.
+- A `write` key can also upload and delete images.
+
+Keys have a fixed expiration and are never renewed automatically. Keep them secret: use them only on your
+server and read them from the environment instead of hard-coding them.
+
+`baseUrl` is the URL of Templr: `https://app-templr.sebastianurdanegui.com` on Templr Cloud, or the URL of your instance if you self-host it.
+See [Cloud and self-hosted](./cloud-and-self-hosted.mdx).

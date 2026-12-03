@@ -46,3 +46,6 @@ temp/
 .claude/settings.local.json
 # local UI reference images
 design-references/
+
+# fumadocs-mdx generated files
+.source/
