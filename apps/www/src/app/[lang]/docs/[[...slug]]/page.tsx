@@ -2,11 +2,15 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle, MarkdownCopyButton } fr
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { APIPage } from '@/lib/docs/api-page';
 import { getMDXComponents } from '@/lib/docs/mdx';
 import { sectionHome, source } from '@/lib/docs/source';
 import { getLocale } from '@/lib/i18n';
 
-/** A docs page of the locale, from `content/docs/<locale>/<slug>.mdx`. */
+/**
+ * A docs page of the locale: an MDX page of `content/docs/<locale>/`, or an
+ * API reference page generated from the OpenAPI document.
+ */
 export default async function DocsSlugPage({ params }: PageProps<'/[lang]/docs/[[...slug]]'>) {
 	const { slug } = await params;
 	const locale = await getLocale();
@@ -15,6 +19,18 @@ export default async function DocsSlugPage({ params }: PageProps<'/[lang]/docs/[
 		const home = sectionHome(slug, locale);
 		if (home) redirect(home);
 		notFound();
+	}
+
+	if (page.type === 'openapi') {
+		return (
+			<DocsPage full toc={page.data.toc}>
+				<DocsTitle>{page.data.title}</DocsTitle>
+				<DocsDescription className='mb-0 border-b pb-6'>{page.data.description}</DocsDescription>
+				<DocsBody>
+					<APIPage {...page.data.getOpenAPIPageProps()} />
+				</DocsBody>
+			</DocsPage>
+		);
 	}
 
 	const MDX = page.data.body;

@@ -2,5 +2,5 @@
   "title": "TypeScript",
   "icon": "typescript",
   "root": true,
-  "pages": ["getting-started", "guides"]
+  "pages": ["getting-started", "guides", "api-reference"]
 }

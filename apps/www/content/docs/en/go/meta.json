@@ -2,5 +2,5 @@
   "title": "Go",
   "icon": "go",
   "root": true,
-  "pages": ["getting-started", "guides"]
+  "pages": ["getting-started", "guides", "api-reference"]
 }
