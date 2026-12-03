@@ -229,14 +229,18 @@ export const es: Translation = {
 			},
 			blockCategories: { text: 'Texto', layout: 'Diseño', sections: 'Secciones' },
 			sections: {
-				categories: { header: 'encabezado', footer: 'pie de página' },
+				categories: { header: 'encabezado', footer: 'pie de página', avatar: 'avatar' },
 				presets: {
 					headerCentered: { title: 'Encabezado centrado', description: 'Nombre de la empresa, centrado' },
 					headerTagline: { title: 'Encabezado con eslogan', description: 'Nombre de la empresa, eslogan y un separador' },
 					headerNavigation: { title: 'Encabezado con enlaces', description: 'Nombre de la empresa y enlaces de navegación' },
+					headerLogo: { title: 'Encabezado con logo', description: 'Logo de relleno, centrado: bórralo e inserta el tuyo' },
+					headerLogoNavigation: { title: 'Encabezado con logo y enlaces', description: 'Logo de relleno y enlaces de navegación' },
 					footerSimple: { title: 'Pie de página simple', description: 'Copyright, dirección y enlace para darse de baja' },
 					footerSocial: { title: 'Pie de página con redes', description: 'Nombre de la empresa, iconos de redes y enlace para darse de baja' },
 					footerColumns: { title: 'Pie de página en dos columnas', description: 'Empresa y dirección, enlaces a la derecha' },
+					avatarSingle: { title: 'Avatar', description: 'Foto redonda con nombre y cargo' },
+					avatarGroup: { title: 'Grupo de avatares', description: 'Tres fotos redondas con nombres y cargos' },
 				},
 				texts: {
 					companyName: 'Tu empresa',
@@ -249,6 +253,8 @@ export const es: Translation = {
 					reason: 'Recibes este email porque te suscribiste a nuestras novedades.',
 					unsubscribe: 'Darse de baja',
 					preferences: 'Preferencias de email',
+					name: 'Nombre y apellido',
+					role: 'Cargo',
 				},
 			},
 			component: {

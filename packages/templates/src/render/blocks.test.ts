@@ -49,6 +49,32 @@ describe('inspector styles', () => {
 		expect(html).toMatch(/padding-left:24px/);
 	});
 
+	test('renders the border radius and border an image was given in the inspector, over the theme', async () => {
+		const html = await render(doc({ attrs: { src: 'https://templr.test/a.png', style: 'border-radius:32px;border-width:2px;border-style:solid' }, type: 'image' }));
+		const image = html.match(/<img[^>]*>/)?.[0] ?? '';
+
+		expect(image).toContain('border-radius:32px');
+		expect(image).not.toContain('border-radius:8px');
+		expect(image).toContain('border-width:2px');
+	});
+
+	test('renders the alignment of an image, centered by default', async () => {
+		const cell = async (alignment?: string) => {
+			const html = await render(doc({ attrs: { src: 'https://templr.test/a.png', ...(alignment ? { alignment } : {}) }, type: 'image' }));
+			return html.match(/<td align="(\w+)"><img[^>]*>/);
+		};
+
+		const centered = await cell();
+		expect(centered?.[1]).toBe('center');
+		expect(centered?.[0]).toContain('margin-left:auto;margin-right:auto');
+		const right = await cell('right');
+		expect(right?.[1]).toBe('right');
+		expect(right?.[0]).toContain('margin-left:auto;margin-right:0');
+		const left = await cell('left');
+		expect(left?.[1]).toBe('left');
+		expect(left?.[0]).not.toContain('margin-left:auto');
+	});
+
 	test('renders the email styles set in the inspector', async () => {
 		const editor = new Editor({ content: doc(paragraph(text('Hi'))), element: null, extensions: createTemplateExtensions() });
 		setGlobalStyles(editor, themeStylesToPanelOverrides({ body: { backgroundColor: '#123456' } }, EDITOR_THEMES[TEMPLATE_THEME]));

@@ -17,12 +17,58 @@ import { SOCIAL_NETWORKS, SOCIAL_NODE_TYPE, socialAttributesSchema, socialIconPa
 import type { TemplateValues } from './values';
 
 const imageAttributesSchema = z.object({
+	alignment: z.enum(['left', 'center', 'right']).catch('center'),
 	alt: z.string().default(''),
 	height: z.string().default('auto'),
 	href: z.string().nullable().default(null),
 	src: z.string().default(''),
+	style: z.string().default(''),
 	width: z.string().default('auto'),
 });
+
+/**
+ * Parses an inline CSS string, such as the `style` attribute the inspector
+ * writes (`border-radius:32px;padding-top:8px`), into a React style object
+ * with camelCase properties. Semicolons inside parentheses (e.g. `url(...)`)
+ * do not split declarations; declarations without a value are skipped.
+ *
+ * @param css - The inline CSS.
+ */
+export function inlineStyleToObject(css: string): Record<string, string> {
+	const declarations: string[] = [];
+	let current = '';
+	let depth = 0;
+	for (const char of css) {
+		if (char === '(') depth += 1;
+		if (char === ')') depth -= 1;
+		if (char === ';' && depth === 0) {
+			declarations.push(current);
+			current = '';
+		} else current += char;
+	}
+	declarations.push(current);
+	const style: Record<string, string> = {};
+	for (const declaration of declarations) {
+		const separator = declaration.indexOf(':');
+		if (separator === -1) continue;
+		const property = declaration.slice(0, separator).trim();
+		const value = declaration.slice(separator + 1).trim();
+		if (property === '' || value === '') continue;
+		style[property.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())] = value;
+	}
+	return style;
+}
+
+/**
+ * The margins that place a block image (`display: block`, as `Img` renders it)
+ * at its alignment; email clients that ignore them (Outlook) use the cell's
+ * `align` instead.
+ */
+const IMAGE_ALIGNMENT_MARGINS = {
+	center: { marginLeft: 'auto', marginRight: 'auto' },
+	left: {},
+	right: { marginLeft: 'auto', marginRight: '0' },
+} as const;
 
 const variableAttributesSchema = z.object({
 	fallback: z.string().nullable().default(null),
@@ -32,7 +78,11 @@ const variableAttributesSchema = z.object({
 /**
  * An image block. `@react-email/editor` only exposes its image node through a
  * React hook (`useEditorImage`), which cannot run on the server, so this node
- * mirrors its name, attributes and output.
+ * mirrors its name, attributes and output. Unlike that node, it also renders
+ * the styles set in the inspector (its `style` attribute: border radius,
+ * border, padding) over the theme's, as the other blocks do, and its
+ * alignment (left, center or right, set in the inspector) in a full-width
+ * one-cell table, which email clients (Outlook included) keep.
  */
 export const ImageNode = EmailNode.create({
 	addAttributes() {
@@ -62,11 +112,19 @@ export const ImageNode = EmailNode.create({
 				alt={attributes.alt}
 				height={attributes.height === 'auto' ? undefined : attributes.height}
 				src={attributes.src}
-				style={style}
+				style={{ ...style, ...IMAGE_ALIGNMENT_MARGINS[attributes.alignment], ...inlineStyleToObject(attributes.style) }}
 				width={attributes.width === 'auto' ? undefined : attributes.width}
 			/>
 		);
-		return attributes.href === null ? image : <Link href={attributes.href}>{image}</Link>;
+		return (
+			<table border={0} cellPadding={0} cellSpacing={0} role='presentation' width='100%'>
+				<tbody>
+					<tr>
+						<td align={attributes.alignment}>{attributes.href === null ? image : <Link href={attributes.href}>{image}</Link>}</td>
+					</tr>
+				</tbody>
+			</table>
+		);
 	},
 });
 

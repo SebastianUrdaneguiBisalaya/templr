@@ -3,10 +3,12 @@ import { getSchema } from '@tiptap/core';
 import { savedTemplateDocumentSchema } from '../manage/schemas';
 import { createTemplateExtensions } from '../render/extensions';
 import { renderTemplate } from '../render/render';
-import { SECTION_PRESET_IDS, SECTION_PRESET_TEXT_KEYS, SECTION_PRESETS, type SectionPresetTexts } from './presets';
+import { SECTION_PRESET_CATEGORIES, SECTION_PRESET_IDS, SECTION_PRESET_IMAGE_PATHS, SECTION_PRESET_TEXT_KEYS, SECTION_PRESETS, type SectionPresetImages, type SectionPresetTexts } from './presets';
 
 /** Each text is its own key, so tests can find where it lands. */
 const TEXTS = Object.fromEntries(SECTION_PRESET_TEXT_KEYS.map(key => [key, `[${key}]`])) as SectionPresetTexts; // Built from the full key list, so every key is present.
+
+const IMAGES: SectionPresetImages = { avatar: `https://templr.test${SECTION_PRESET_IMAGE_PATHS.avatar}`, logo: `https://templr.test${SECTION_PRESET_IMAGE_PATHS.logo}` };
 
 const schema = getSchema(createTemplateExtensions());
 
@@ -15,14 +17,28 @@ describe('SECTION_PRESETS', () => {
 		expect(SECTION_PRESETS.map(preset => preset.id)).toEqual([...SECTION_PRESET_IDS]);
 	});
 
-	test('has headers and footers', () => {
-		expect(SECTION_PRESETS.filter(preset => preset.category === 'header').length).toBeGreaterThan(0);
-		expect(SECTION_PRESETS.filter(preset => preset.category === 'footer').length).toBeGreaterThan(0);
+	test('has presets in every category', () => {
+		for (const category of SECTION_PRESET_CATEGORIES) expect(SECTION_PRESETS.filter(preset => preset.category === category).length).toBeGreaterThan(0);
+	});
+
+	test('headers with a logo and avatars render their placeholder images', async () => {
+		const html = async (id: string) => {
+			const preset = SECTION_PRESETS.find(candidate => candidate.id === id);
+			const rendered = preset ? await renderTemplate({ document: { content: [...preset.build(TEXTS, IMAGES)], type: 'doc' } }) : null;
+			return rendered?.ok ? rendered.data.html : '';
+		};
+
+		expect(await html('headerLogo')).toContain(IMAGES.logo);
+		expect(await html('headerLogoNavigation')).toContain(IMAGES.logo);
+		const avatars = await html('avatarGroup');
+		expect(avatars.split(IMAGES.avatar).length - 1).toBe(3);
+		expect(avatars).toContain('border-radius:32px');
+		expect(await html('avatarSingle')).toContain('border-radius:32px');
 	});
 
 	for (const preset of SECTION_PRESETS) {
 		test(`${preset.id} matches the editor schema, can be saved and renders with its texts`, async () => {
-			const document = { content: [...preset.build(TEXTS)], type: 'doc' as const };
+			const document = { content: [...preset.build(TEXTS, IMAGES)], type: 'doc' as const };
 
 			expect(() => schema.nodeFromJSON(document).check()).not.toThrow();
 			expect(savedTemplateDocumentSchema.safeParse(document).success).toBe(true);
