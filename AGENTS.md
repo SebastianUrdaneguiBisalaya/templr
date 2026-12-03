@@ -38,7 +38,8 @@ apps/web/src/
   lib/            Next.js wiring only (server actions, cache, auth client, session, i18n, theme)
   proxy.ts        locale rewrite and session redirect
 apps/www/src/
-  app/            the public landing page
+  app/[lang]/     the public landing page, localized by the proxy (English and Spanish, same fonts as apps/web)
+  proxy.ts        locale rewrite
 packages/<name>/
   src/index.ts    public API of the package
   src/<feature>/  one folder per feature
