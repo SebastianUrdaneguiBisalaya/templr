@@ -32,7 +32,7 @@ func (p *assetPage) validate() error {
 // API key. params may be nil.
 func (s *AssetsService) List(ctx context.Context, params *ListParams) (*Page[Asset], error) {
 	var page assetPage
-	if err := s.client.send(ctx, request{method: http.MethodGet, path: "/api/v1/assets", query: listQuery(params, false)}, &page); err != nil {
+	if err := s.client.send(ctx, request{method: http.MethodGet, path: "/api/v1/assets", query: listQuery(params, false, false)}, &page); err != nil {
 		return nil, err
 	}
 	return &page.Page, nil

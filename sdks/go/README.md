@@ -91,6 +91,9 @@ for _, version := range page.Items {
 // Every template with its draft, most recently updated first
 drafts, err := client.Templates.ListDrafts(ctx, nil)
 
+// Oldest first: Order templr.SortAsc (the default is templr.SortDesc)
+oldest, err := client.Templates.List(ctx, &templr.ListParams{Order: templr.SortAsc})
+
 // One template, with its document
 version, err := client.Templates.Get(ctx, templateID)     // latest published version
 draft, err := client.Templates.GetDraft(ctx, templateID) // draft
@@ -124,7 +127,7 @@ variable, err := client.Templates.UpdateVariable(ctx, templateID, "name", templr
 ### Pagination
 
 Lists return a `*Page[T]` with `Items`, `Total` (the size of the whole list) and `NextCursor`, which is
-empty on the last page.
+empty on the last page. When listing templates with `Order`, keep the same `Order` with each `Cursor`.
 
 ```go
 params := &templr.ListParams{Limit: 100}

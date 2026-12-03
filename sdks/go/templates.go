@@ -70,20 +70,21 @@ func (p *templateSummaryPage) validate() error {
 }
 
 // List lists the published templates, each with its latest version, most
-// recently published first. params may be nil.
+// recently published first, or oldest first with params.Order [SortAsc].
+// params may be nil.
 func (s *TemplatesService) List(ctx context.Context, params *ListParams) (*Page[TemplateVersionSummary], error) {
 	var page templateVersionPage
-	if err := s.client.send(ctx, request{method: http.MethodGet, path: "/api/v1/templates", query: listQuery(params, false)}, &page); err != nil {
+	if err := s.client.send(ctx, request{method: http.MethodGet, path: "/api/v1/templates", query: listQuery(params, false, true)}, &page); err != nil {
 		return nil, err
 	}
 	return &page.Page, nil
 }
 
 // ListDrafts lists every template with its draft, most recently updated
-// first. params may be nil.
+// first, or oldest first with params.Order [SortAsc]. params may be nil.
 func (s *TemplatesService) ListDrafts(ctx context.Context, params *ListParams) (*Page[TemplateSummary], error) {
 	var page templateSummaryPage
-	if err := s.client.send(ctx, request{method: http.MethodGet, path: "/api/v1/templates", query: listQuery(params, true)}, &page); err != nil {
+	if err := s.client.send(ctx, request{method: http.MethodGet, path: "/api/v1/templates", query: listQuery(params, true, true)}, &page); err != nil {
 		return nil, err
 	}
 	return &page.Page, nil
