@@ -698,6 +698,11 @@ export const es: Translation = {
 	members: {
 		title: 'Miembros',
 		loadFailed: 'No pudimos cargar los miembros. Inténtalo de nuevo.',
+		total_one: '{{count}} miembro',
+		total_other: '{{count}} miembros',
+		pagination: 'Páginas de miembros',
+		firstPage: 'Primera página',
+		nextPage: 'Página siguiente',
 		actions: 'Acciones del miembro',
 		you: '(tú)',
 		cancel: 'Cancelar',
