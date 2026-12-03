@@ -4,6 +4,7 @@ import { getT } from '@/lib/i18n';
 import { templatesForRequest } from '@/lib/templates/server';
 import { getActiveWorkspace } from '@/lib/workspaces/active';
 import { TemplateEditor } from './template-editor';
+import { TemplateName } from './template-name';
 
 /** How many of the latest versions the history shows. */
 const VERSION_HISTORY_LIMIT = 50;
@@ -42,7 +43,7 @@ export async function TemplateEditorContent({ params }: TemplateEditorContentPro
 
 	return (
 		<>
-			<BreadcrumbLabels labels={{ [template.data.id]: template.data.name }} />
+			<BreadcrumbLabels labels={{ [template.data.id]: <TemplateName name={template.data.name} templateId={template.data.id} workspaceId={workspace.id} /> }} />
 			<TemplateEditor
 				document={template.data.document}
 				key={template.data.id}

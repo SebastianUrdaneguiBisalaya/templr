@@ -5,14 +5,14 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbP
 import { Skeleton } from '@templr/ui/components/skeleton';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { NAV_ITEMS, withoutLocale } from '../navigation';
 import { useBreadcrumbLabels } from './breadcrumb-labels';
 import { PageActionsSlot } from './page-actions';
 
 interface Crumb {
 	readonly href: string;
-	readonly label: string;
+	readonly label: ReactNode;
 }
 
 /**
