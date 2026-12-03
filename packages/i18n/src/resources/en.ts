@@ -64,6 +64,7 @@ export const en = {
 		nav: {
 			apiKeys: 'API keys',
 			assets: 'Assets',
+			billing: 'Billing',
 			components: 'Components',
 			members: 'Members',
 			settings: 'Settings',
@@ -121,7 +122,6 @@ export const en = {
 				es: 'Spanish',
 			},
 			settings: 'Settings',
-			billing: 'Billing',
 			signOut: 'Sign out',
 			signOutFailed: 'We could not sign you out. Please try again.',
 		},
@@ -855,7 +855,7 @@ export const en = {
 	billing: {
 		title: 'Billing',
 		back: 'Back to Templr',
-		description: 'Your Templr subscription and payments. Charged by Mercado Pago.',
+		description: 'Your subscription and payment history.',
 		loadFailed: 'We could not load your billing. Please try again.',
 		forbidden: {
 			title: 'Only workspace owners manage billing',
@@ -872,7 +872,19 @@ export const en = {
 			days_other: '{{count}} days',
 		},
 		perPeriod: '{{amount}} / {{period}}',
+		noSubscription: {
+			title: 'No subscription',
+			description: 'Subscribe to a plan to use Templr.',
+			choose: 'Choose a plan',
+		},
+		subscribed: {
+			title: 'You already have a subscription',
+			description: 'Plans are not prorated: to change plans, cancel your subscription first from Billing.',
+			manage: 'Go to Billing',
+		},
 		checkout: {
+			title: 'Subscribe to Templr',
+			description: 'Choose a plan and pay with your card. Charged by Mercado Pago.',
 			plan: 'Plan',
 			payer: 'Payer',
 			email: 'Email',
@@ -885,6 +897,7 @@ export const en = {
 			securityCode: 'Security code',
 			documentType: 'Document type',
 			documentNumber: 'Document number',
+			documentTypeOther: 'Other',
 			secure: 'Card data goes straight to Mercado Pago. Templr never sees it.',
 			submit: 'Subscribe · {{amount}}',
 			loading: 'Loading the secure payment form…',
@@ -906,7 +919,6 @@ export const en = {
 		},
 		receipt: {
 			title: 'Receipt',
-			preview: 'Preview',
 			plan: 'Plan',
 			billed: 'Billed',
 			every: 'Every {{period}}',
@@ -927,6 +939,10 @@ export const en = {
 			none: '—',
 			unknownPlan: 'Templr plan',
 			changePlan: 'To change plans, cancel this subscription and subscribe to the new one. Changes are not prorated.',
+			changePlanButton: 'Change plan',
+			changePlanTitle: 'Change your plan?',
+			changePlanDescription: 'Plans are not prorated. Your current subscription is cancelled now and never charged again; then you choose the new plan.',
+			changePlanConfirm: 'Cancel and choose a plan',
 			cancel: 'Cancel subscription',
 			cancelTitle: 'Cancel your subscription?',
 			cancelDescription: 'It is cancelled right away and never charged again. To use Templr again you will need a new subscription.',
@@ -943,7 +959,6 @@ export const en = {
 		},
 		payments: {
 			title: 'Payment history',
-			empty: 'No payments yet.',
 			date: 'Date',
 			amount: 'Amount',
 			status: 'Status',

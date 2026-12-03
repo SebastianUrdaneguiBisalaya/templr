@@ -5,6 +5,7 @@ import { ToneBadge } from '@/features/dashboard/components/tone-badge';
 import { getLocale, getT } from '@/lib/i18n';
 import { formatMoney, periodLabel, SUBSCRIPTION_TONES } from '../format';
 import { CancelSubscriptionButton } from './cancel-subscription-button';
+import { ChangePlanButton } from './change-plan-button';
 
 interface CurrentSubscriptionProps {
 	/** The plans offered, to name the subscription's plan. */
@@ -24,8 +25,8 @@ function Stat({ children, label }: { readonly children: ReactNode; readonly labe
 
 /**
  * The user's subscription: its plan, status, price, next charge and start,
- * with the cancel button. Plan changes are a cancellation plus a new
- * subscription, without proration; the panel says so.
+ * with the cancel and change plan buttons. Plan changes are a cancellation
+ * plus a new subscription, without proration; the panel says so.
  */
 export async function CurrentSubscription({ plans, subscription }: CurrentSubscriptionProps) {
 	const t = await getT();
@@ -48,7 +49,10 @@ export async function CurrentSubscription({ plans, subscription }: CurrentSubscr
 					<span className='font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground'>{t('billing.subscription.title')}</span>
 					<h2 className='font-heading text-lg font-medium tracking-tight'>{plan?.name ?? t('billing.subscription.unknownPlan')}</h2>
 				</div>
-				<CancelSubscriptionButton />
+				<div className='flex items-center gap-2'>
+					<CancelSubscriptionButton />
+					<ChangePlanButton />
+				</div>
 			</div>
 			<div className='grid divide-y sm:grid-cols-4 sm:divide-x sm:divide-y-0'>
 				<Stat label={t('billing.subscription.status')}>

@@ -15,6 +15,7 @@ import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { cn } from '@templr/ui/lib/utils';
 import { CircleAlertIcon, LockIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -22,6 +23,7 @@ import { TextField } from '@/features/forms/text-field';
 import { subscribeAction } from '@/lib/billing/actions';
 import { useCurrentUser } from '@/lib/current-user';
 import { formatMoney, periodLabel } from '../format';
+import { SUBSCRIPTION_PATH } from '../paths';
 import { type CheckoutValues, checkoutSchema } from '../schemas';
 import { ReceiptPreview } from './receipt-preview';
 
@@ -50,6 +52,9 @@ interface SecureFieldStyle {
 	readonly fontSize: string;
 	readonly placeholderColor: string;
 }
+
+/** The id of Mercado Pago's catch-all document type, named in Spanish. */
+const OTHER_DOCUMENT_TYPE = 'Otro';
 
 const SECURE_FIELDS: readonly SecureFieldName[] = ['cardNumber', 'expirationDate', 'securityCode'];
 const IDLE_FIELD: SecureFieldState = { focused: false, invalid: false };
@@ -116,6 +121,7 @@ export function Checkout({ plans, publicKey }: CheckoutProps) {
 	const { t } = useTranslation();
 	const locale = useLocale();
 	const user = useCurrentUser();
+	const router = useRouter();
 	const { resolvedTheme } = useTheme();
 	const probe = useRef<HTMLSpanElement>(null);
 	const [sdk, setSdk] = useState<'failed' | 'loading' | 'ready'>('loading');
@@ -132,8 +138,12 @@ export function Checkout({ plans, publicKey }: CheckoutProps) {
 	});
 	const values = form.watch();
 	const plan = plans.find(candidate => candidate.id === values.planId);
-	const documentTypeName = documentTypes.find(type => type.id === values.documentType)?.name ?? '';
-	const documentItems = useMemo(() => documentTypes.map(type => ({ label: type.name, value: type.id })), [documentTypes]);
+	// Mercado Pago names Peru's document types by their acronyms (DNI, C.E, RUC), except "Otro", which is translated.
+	const documentItems = useMemo(
+		() => documentTypes.map(type => ({ label: type.id === OTHER_DOCUMENT_TYPE ? t('billing.checkout.documentTypeOther') : type.name, value: type.id })),
+		[documentTypes, t]
+	);
+	const documentTypeName = documentItems.find(item => item.value === values.documentType)?.label ?? '';
 
 	// Mercado Pago's code only runs in the browser: load it once mounted.
 	useEffect(() => {
@@ -193,13 +203,14 @@ export function Checkout({ plans, publicKey }: CheckoutProps) {
 
 		const subscribed = await subscribeAction({ cardTokenId: token.id, payerEmail, planId });
 		if (subscribed.ok) {
-			// The page refreshes and shows the new subscription instead of the checkout.
+			// Billing in the dashboard shows the new subscription and its payments.
 			const approved = subscribed.data.status === 'authorized';
 			toast.add({
 				description: t(approved ? 'billing.result.approved.description' : 'billing.result.pending.description'),
 				title: t(approved ? 'billing.result.approved.title' : 'billing.result.pending.title'),
 				type: approved ? 'success' : 'info',
 			});
+			router.push(SUBSCRIPTION_PATH);
 			return;
 		}
 		const code = subscribed.error.code;

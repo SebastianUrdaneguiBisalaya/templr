@@ -20,7 +20,7 @@ export function AppSidebarSkeleton() {
 			<SidebarContent>
 				<SidebarGroup>
 					<SidebarMenu>
-						{NAV_ITEMS.map(item => (
+						{NAV_ITEMS.filter(item => !item.requiresBilling).map(item => (
 							<SidebarMenuItem key={item.href}>
 								<SidebarMenuSkeleton showIcon />
 							</SidebarMenuItem>

@@ -66,6 +66,7 @@ export const es: Translation = {
 		nav: {
 			apiKeys: 'API keys',
 			assets: 'Assets',
+			billing: 'Facturación',
 			components: 'Componentes',
 			members: 'Miembros',
 			settings: 'Ajustes',
@@ -123,7 +124,6 @@ export const es: Translation = {
 				es: 'Español',
 			},
 			settings: 'Ajustes',
-			billing: 'Facturación',
 			signOut: 'Cerrar sesión',
 			signOutFailed: 'No pudimos cerrar tu sesión. Inténtalo de nuevo.',
 		},
@@ -858,7 +858,7 @@ export const es: Translation = {
 	billing: {
 		title: 'Facturación',
 		back: 'Volver a Templr',
-		description: 'Tu suscripción a Templr y tus pagos. Cobrados por Mercado Pago.',
+		description: 'Tu suscripción y tu historial de pagos.',
 		loadFailed: 'No pudimos cargar tu facturación. Inténtalo de nuevo.',
 		forbidden: {
 			title: 'Solo los dueños de un workspace gestionan la facturación',
@@ -875,7 +875,19 @@ export const es: Translation = {
 			days_other: '{{count}} días',
 		},
 		perPeriod: '{{amount}} / {{period}}',
+		noSubscription: {
+			title: 'Sin suscripción',
+			description: 'Suscríbete a un plan para usar Templr.',
+			choose: 'Elegir un plan',
+		},
+		subscribed: {
+			title: 'Ya tienes una suscripción',
+			description: 'Los planes no se prorratean: para cambiar de plan, primero cancela tu suscripción desde Facturación.',
+			manage: 'Ir a Facturación',
+		},
 		checkout: {
+			title: 'Suscríbete a Templr',
+			description: 'Elige un plan y paga con tu tarjeta. Cobrado por Mercado Pago.',
 			plan: 'Plan',
 			payer: 'Pagador',
 			email: 'Email',
@@ -888,6 +900,7 @@ export const es: Translation = {
 			securityCode: 'Código de seguridad',
 			documentType: 'Tipo de documento',
 			documentNumber: 'Número de documento',
+			documentTypeOther: 'Otro',
 			secure: 'Los datos de la tarjeta van directo a Mercado Pago. Templr nunca los ve.',
 			submit: 'Suscribirme · {{amount}}',
 			loading: 'Cargando el formulario de pago seguro…',
@@ -909,7 +922,6 @@ export const es: Translation = {
 		},
 		receipt: {
 			title: 'Recibo',
-			preview: 'Vista previa',
 			plan: 'Plan',
 			billed: 'Cobro',
 			every: 'Cada {{period}}',
@@ -930,6 +942,10 @@ export const es: Translation = {
 			none: '—',
 			unknownPlan: 'Plan de Templr',
 			changePlan: 'Para cambiar de plan, cancela esta suscripción y suscríbete al nuevo. Los cambios no se prorratean.',
+			changePlanButton: 'Cambiar plan',
+			changePlanTitle: '¿Cambiar tu plan?',
+			changePlanDescription: 'Los planes no se prorratean. Tu suscripción actual se cancela ahora y no se vuelve a cobrar; luego eliges el nuevo plan.',
+			changePlanConfirm: 'Cancelar y elegir un plan',
 			cancel: 'Cancelar suscripción',
 			cancelTitle: '¿Cancelar tu suscripción?',
 			cancelDescription: 'Se cancela al instante y no se vuelve a cobrar. Para volver a usar Templr necesitarás una nueva suscripción.',
@@ -946,7 +962,6 @@ export const es: Translation = {
 		},
 		payments: {
 			title: 'Historial de pagos',
-			empty: 'Todavía no hay pagos.',
 			date: 'Fecha',
 			amount: 'Monto',
 			status: 'Estado',

@@ -19,12 +19,11 @@ import {
 } from '@templr/ui/components/dropdown-menu';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@templr/ui/components/sidebar';
 import { toast } from '@templr/ui/components/toast';
-import { ChevronsUpDownIcon, CreditCardIcon, LanguagesIcon, LogOutIcon, SettingsIcon, SunMoonIcon } from 'lucide-react';
+import { ChevronsUpDownIcon, LanguagesIcon, LogOutIcon, SettingsIcon, SunMoonIcon } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { z } from 'zod';
 import { AUTH_PATHS } from '@/features/auth/paths';
-import { PermissionGate } from '@/features/permissions/permission-gate';
 import { SETTINGS_PATH } from '@/features/settings/paths';
 import { authClient } from '@/lib/auth-client';
 import { useCurrentUser } from '@/lib/current-user';
@@ -37,19 +36,11 @@ const THEMES = ['light', 'dark', 'system'] as const;
 
 const themeSchema = z.enum(THEMES);
 
-/** The billing page: a full page outside the dashboard. */
-const BILLING_PATH = '/billing';
-
-interface NavUserProps {
-	/** Whether billing is enabled on the instance; its entry is shown to workspace owners only. */
-	readonly billingEnabled: boolean;
-}
-
 /**
  * The signed-in user at the bottom of the sidebar. Clicking it opens a menu
- * with the settings, billing, the theme, the language and sign out.
+ * with the settings, the theme, the language and sign out.
  */
-export function NavUser({ billingEnabled }: NavUserProps) {
+export function NavUser() {
 	const { t } = useTranslation();
 	const user = useCurrentUser();
 	const locale = useLocale();
@@ -118,14 +109,6 @@ export function NavUser({ billingEnabled }: NavUserProps) {
 								<SettingsIcon />
 								{t('dashboard.user.settings')}
 							</DropdownMenuItem>
-							{billingEnabled && (
-								<PermissionGate permission={{ action: 'manage', resource: 'billing' }}>
-									<DropdownMenuItem onClick={() => navigate(BILLING_PATH)}>
-										<CreditCardIcon />
-										{t('dashboard.user.billing')}
-									</DropdownMenuItem>
-								</PermissionGate>
-							)}
 							<DropdownMenuSub>
 								<DropdownMenuSubTrigger>
 									<SunMoonIcon />

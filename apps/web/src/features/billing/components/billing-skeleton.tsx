@@ -1,6 +1,6 @@
 import { Skeleton } from '@templr/ui/components/skeleton';
 
-/** The billing page while it loads: header, checkout grid and history. */
+/** The checkout while it loads: header and the form and receipt grid. */
 export function BillingSkeleton() {
 	return (
 		<div className='mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 p-4 md:p-8'>
@@ -16,7 +16,6 @@ export function BillingSkeleton() {
 				</div>
 				<Skeleton className='h-80 w-full' />
 			</div>
-			<Skeleton className='h-32 w-full' />
 		</div>
 	);
 }

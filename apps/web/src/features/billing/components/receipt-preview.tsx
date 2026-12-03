@@ -38,13 +38,6 @@ export function ReceiptPreview({ cardBrand, cardholderName, document, payerEmail
 
 	return (
 		<aside aria-label={t('billing.receipt.title')} className='overflow-hidden rounded-xl border bg-card'>
-			<div className='flex items-center justify-between border-b px-5 py-3'>
-				<span className='font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground'>{t('billing.receipt.title')}</span>
-				<span className='flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground'>
-					<span aria-hidden className='size-1.5 animate-pulse rounded-full bg-emerald-500' />
-					{t('billing.receipt.preview')}
-				</span>
-			</div>
 			<div className='flex flex-col gap-5 p-5'>
 				<div className='flex flex-col gap-1'>
 					<span className='text-xs text-muted-foreground'>{t('billing.receipt.plan')}</span>
