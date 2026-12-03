@@ -2,11 +2,11 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@t
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@templr/ui/components/pagination';
 import { ImageIcon } from 'lucide-react';
 import { PermissionGate } from '@/features/permissions/permission-gate';
-import { readTextParam } from '@/features/templates/schemas';
 import { assetsForRequest } from '@/lib/assets/server';
 import { getLocale, getT } from '@/lib/i18n';
 import { getActiveWorkspace } from '@/lib/workspaces/active';
 import { assetsListPath } from '../paths';
+import { loadAssetsSearchParams } from '../search-params';
 import { AssetCard } from './asset-card';
 import { AssetUploader } from './asset-uploader';
 
@@ -23,12 +23,12 @@ interface AssetsContentProps {
 export async function AssetsContent({ searchParams }: AssetsContentProps) {
 	const t = await getT();
 	const locale = await getLocale();
-	const cursor = readTextParam((await searchParams).cursor);
+	const { cursor } = await loadAssetsSearchParams(searchParams);
 	const workspace = (await getActiveWorkspace())?.active;
 	// Without workspaces the page's `WorkspaceGate` shows an empty state instead.
 	if (!workspace) return null;
 
-	const page = await assetsForRequest.list(workspace.id, { cursor });
+	const page = await assetsForRequest.list(workspace.id, { cursor: cursor ?? undefined });
 	const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
 	const sizes = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, style: 'unit', unit: 'kilobyte' });
 	const heading = (

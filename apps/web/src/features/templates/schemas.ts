@@ -1,5 +1,5 @@
 /**
- * Zod schemas of the template forms and list, built with the `t` function so
+ * Zod schemas of the template forms, built with the `t` function so
  * the validation messages shown under the fields are translated.
  *
  * @module
@@ -49,16 +49,3 @@ export function createVariableSchema(t: Translator) {
 
 /** Values of the create variable form. */
 export type CreateVariableValues = z.infer<ReturnType<typeof createVariableSchema>>;
-
-/** A search param value as Next.js passes it to a page. */
-type SearchParam = string | readonly string[] | undefined;
-
-/**
- * A single text search param, or `undefined` when missing, repeated or empty.
- *
- * @param value - The search param.
- */
-export function readTextParam(value: SearchParam): string | undefined {
-	const parsed = z.string().trim().min(1).safeParse(value);
-	return parsed.success ? parsed.data : undefined;
-}

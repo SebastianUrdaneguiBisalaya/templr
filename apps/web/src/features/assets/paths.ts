@@ -5,6 +5,8 @@
  * @module
  */
 
+import { serializeAssetsSearchParams } from './search-params';
+
 /** The image gallery. */
 export const ASSETS_PATH = '/assets';
 
@@ -13,6 +15,6 @@ export const ASSETS_PATH = '/assets';
  *
  * @param cursor - The page cursor.
  */
-export function assetsListPath(cursor?: string): string {
-	return cursor ? `${ASSETS_PATH}?${new URLSearchParams({ cursor }).toString()}` : ASSETS_PATH;
+export function assetsListPath(cursor?: string | null): string {
+	return serializeAssetsSearchParams(ASSETS_PATH, { cursor: cursor ?? null });
 }
