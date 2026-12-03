@@ -11,11 +11,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** `/api-keys`: the API keys of the active workspace. */
-export default function ApiKeysPage() {
+export default function ApiKeysPage({ searchParams }: PageProps<'/[lang]/api-keys'>) {
 	return (
 		<Suspense fallback={<ApiKeysSkeleton />}>
 			<WorkspaceGate>
-				<ApiKeysContent />
+				<ApiKeysContent searchParams={searchParams} />
 			</WorkspaceGate>
 		</Suspense>
 	);

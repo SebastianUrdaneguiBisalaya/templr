@@ -8,8 +8,9 @@
 
 import { recordAuditEvent, userActor } from '@templr/audit';
 import { db } from '@templr/database';
+import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, pageOf } from '@templr/database/pagination';
 import { apikey } from '@templr/database/schema';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { requireWorkspaceAccess } from '../authorization/workspace-access';
 import { type AuthResult, attempt, failure, success } from '../errors';
@@ -93,8 +94,8 @@ export function toApiKeySummary(row: ApiKeySummaryRow): ApiKeySummary {
 }
 
 /**
- * Lists the API keys of a workspace, newest first. Requires `apiKey:read`
- * (owners and admins).
+ * Lists every API key of a workspace, newest first, e.g. to name the keys
+ * of the audit log. Requires `apiKey:read` (owners and admins).
  *
  * @param userId - The session user's id; never from the client.
  * @param workspaceId - The workspace.
@@ -107,6 +108,53 @@ export async function listWorkspaceApiKeys(userId: string, workspaceId: string):
 		db.select(summaryColumns).from(apikey).where(eq(apikey.referenceId, access.data.workspaceId)).orderBy(desc(apikey.createdAt), desc(apikey.id))
 	);
 	return rows.ok ? success(rows.data.map(toApiKeySummary)) : rows;
+}
+
+/** A listed row with the cursor timestamp of its creation date. */
+export interface ApiKeyPageRow extends ApiKeySummaryRow {
+	readonly cursorAt: string;
+}
+
+/**
+ * Builds a page of key summaries from rows queried with `limit + 1`: the
+ * cursor is the creation date and id of the last key.
+ *
+ * @param rows - The keys, newest first, with one extra row when there is a next page.
+ * @param limit - The page size.
+ * @param total - Every key of the workspace.
+ */
+export function toApiKeyPage(rows: readonly ApiKeyPageRow[], limit: number, total: number): Page<ApiKeySummary> {
+	const page = pageOf(rows, limit, row => ({ at: row.cursorAt, id: row.id }), total);
+	return { ...page, items: page.items.map(toApiKeySummary) };
+}
+
+/**
+ * Lists the API keys of a workspace, newest first by creation date, one page
+ * at a time. Requires `apiKey:read` (owners and admins).
+ *
+ * @param userId - The session user's id; never from the client.
+ * @param workspaceId - The workspace.
+ * @param query - The parsed `cursor` and `limit`.
+ */
+export async function listWorkspaceApiKeysPage(userId: string, workspaceId: string, query: PageQuery): Promise<AuthResult<Page<ApiKeySummary>>> {
+	const access = await requireWorkspaceAccess(userId, workspaceId, { apiKey: ['read'] });
+	if (!access.ok) return access;
+
+	const filters = eq(apikey.referenceId, access.data.workspaceId);
+	const read = await attempt('Could not list the API keys.', () =>
+		Promise.all([
+			db
+				.select({ ...summaryColumns, cursorAt: cursorTimestamp(apikey.createdAt) })
+				.from(apikey)
+				.where(and(filters, query.cursor ? afterCursor(apikey.createdAt, apikey.id, query.cursor) : undefined))
+				.orderBy(desc(apikey.createdAt), desc(apikey.id))
+				.limit(query.limit + 1),
+			db.select({ total: count() }).from(apikey).where(filters),
+		])
+	);
+	if (!read.ok) return read;
+	const [rows, counted] = read.data;
+	return success(toApiKeyPage(rows, query.limit, countOf(counted)));
 }
 
 /** The id of a revoked key. */
