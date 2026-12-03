@@ -37,6 +37,28 @@ export const SECTION_PRESET_TEXT_KEYS = [
 	'linksTitle',
 	'help',
 	'photo',
+	'planName',
+	'planPrice',
+	'planPeriod',
+	'planDescription',
+	'planName2',
+	'planPrice2',
+	'choosePlan',
+	'quote',
+	'stat1Value',
+	'stat1Label',
+	'stat2Value',
+	'stat2Label',
+	'stat3Value',
+	'stat3Label',
+	'heroTitle',
+	'heroText',
+	'getStarted',
+	'ctaTitle',
+	'ctaText',
+	'featureTitle',
+	'featureText',
+	'learnMore',
 ] as const;
 
 /** A key of {@link SECTION_PRESET_TEXT_KEYS}. */
@@ -56,7 +78,7 @@ export const SECTION_PRESET_IMAGE_PATHS = { avatar: '/placeholders/avatar.png', 
 export type SectionPresetImages = Readonly<Record<keyof typeof SECTION_PRESET_IMAGE_PATHS, string>>;
 
 /** The categories presets are grouped in. */
-export const SECTION_PRESET_CATEGORIES = ['header', 'footer', 'avatar', 'list', 'links', 'gallery'] as const;
+export const SECTION_PRESET_CATEGORIES = ['header', 'footer', 'avatar', 'list', 'links', 'gallery', 'pricing', 'testimonial', 'stats', 'marketing'] as const;
 
 /** A category of {@link SECTION_PRESET_CATEGORIES}. */
 export type SectionPresetCategory = (typeof SECTION_PRESET_CATEGORIES)[number];
@@ -80,6 +102,15 @@ export const SECTION_PRESET_IDS = [
 	'galleryTwo',
 	'galleryThree',
 	'galleryGrid',
+	'pricingSingle',
+	'pricingTwo',
+	'testimonialCentered',
+	'testimonialQuote',
+	'statsThree',
+	'statsTwo',
+	'marketingHero',
+	'marketingCta',
+	'marketingFeature',
 ] as const;
 
 /** An id of {@link SECTION_PRESET_IDS}. */
@@ -156,6 +187,24 @@ const threeColumns = (columns: readonly [readonly TemplateNode[], readonly Templ
 	content: columns.map(content => ({ content: [...content], type: 'columnsColumn' })),
 	type: 'threeColumns',
 });
+
+/** A button linking to `#`, with the given alignment. */
+const button = (value: string, alignment: string): TemplateNode => ({ attrs: { alignment, href: '#' }, content: [text(value)], type: 'button' });
+
+/** A pricing plan: name, price and period, description, the features with a check mark and a button, centered. */
+const plan = (texts: SectionPresetTexts, name: string, price: string): TemplateNode[] => [
+	heading(3, name, 'center'),
+	paragraph([text(price, [{ type: 'bold' }]), text(` ${texts.planPeriod}`)], { alignment: 'center', style: 'font-size:28px;line-height:1.3' }),
+	paragraph([text(texts.planDescription)], { alignment: 'center', style: 'color:#6b7280' }),
+	...[texts.feature1, texts.feature2, texts.feature3].map(feature => paragraph([text('✓', [{ type: 'bold' }]), text(`  ${feature}`)], { alignment: 'center' })),
+	button(texts.choosePlan, 'center'),
+];
+
+/** The bordered card a pricing plan sits in. */
+const CARD = 'border:1px solid #e5e7eb;border-radius:8px;padding:24px';
+
+/** A stat: a large value with a small label below, centered. */
+const stat = (value: string, label: string): TemplateNode[] => [heading(2, value, 'center'), paragraph([text(label)], { alignment: 'center', style: SMALL })];
 
 /**
  * Every preset, in the order the editor lists them.
@@ -324,5 +373,90 @@ export const SECTION_PRESETS: readonly SectionPreset[] = [
 		],
 		category: 'gallery',
 		id: 'galleryGrid',
+	},
+	{
+		build: texts => [section(plan(texts, texts.planName, texts.planPrice), CARD)],
+		category: 'pricing',
+		id: 'pricingSingle',
+	},
+	{
+		build: texts => [section([twoColumns([section(plan(texts, texts.planName, texts.planPrice), CARD)], [section(plan(texts, texts.planName2, texts.planPrice2), CARD)])], 'padding:16px 0')],
+		category: 'pricing',
+		id: 'pricingTwo',
+	},
+	{
+		build: (texts, images) => [
+			section(
+				[
+					avatar(images.avatar, texts.name),
+					paragraph([text(texts.quote, [{ type: 'italic' }])], { alignment: 'center', style: 'font-size:18px;line-height:1.5' }),
+					paragraph([text(texts.name, [{ type: 'bold' }])], { alignment: 'center' }),
+					paragraph([text(texts.role)], { alignment: 'center', style: SMALL }),
+				],
+				'padding:24px 0'
+			),
+		],
+		category: 'testimonial',
+		id: 'testimonialCentered',
+	},
+	{
+		build: texts => [
+			section(
+				[{ content: [paragraph([text(texts.quote)])], type: 'blockquote' }, paragraph([text(texts.name, [{ type: 'bold' }]), text(` · ${texts.role}`)], { style: SMALL })],
+				'padding:16px 0'
+			),
+		],
+		category: 'testimonial',
+		id: 'testimonialQuote',
+	},
+	{
+		build: texts => [section([threeColumns([stat(texts.stat1Value, texts.stat1Label), stat(texts.stat2Value, texts.stat2Label), stat(texts.stat3Value, texts.stat3Label)])], 'padding:24px 0')],
+		category: 'stats',
+		id: 'statsThree',
+	},
+	{
+		build: texts => [section([twoColumns(stat(texts.stat1Value, texts.stat1Label), stat(texts.stat2Value, texts.stat2Label))], 'padding:24px 0')],
+		category: 'stats',
+		id: 'statsTwo',
+	},
+	{
+		build: (texts, images) => [
+			section(
+				[
+					photo(images.photo, texts.photo, 540),
+					heading(1, texts.heroTitle, 'center'),
+					paragraph([text(texts.heroText)], { alignment: 'center', style: 'color:#6b7280' }),
+					button(texts.getStarted, 'center'),
+				],
+				'padding:24px 0'
+			),
+		],
+		category: 'marketing',
+		id: 'marketingHero',
+	},
+	{
+		build: texts => [
+			section(
+				[heading(2, texts.ctaTitle, 'center'), paragraph([text(texts.ctaText)], { alignment: 'center', style: 'color:#6b7280' }), button(texts.getStarted, 'center')],
+				'background-color:#f3f4f6;border-radius:8px;padding:32px 24px'
+			),
+		],
+		category: 'marketing',
+		id: 'marketingCta',
+	},
+	{
+		build: (texts, images) => [
+			section(
+				[
+					twoColumns(
+						[photo(images.photo, texts.photo, 270)],
+						[heading(3, texts.featureTitle), paragraph([text(texts.featureText)], { style: 'color:#6b7280' }), button(texts.learnMore, 'left')]
+					),
+				],
+				'padding:16px 0'
+			),
+		],
+		category: 'marketing',
+		id: 'marketingFeature',
 	},
 ];
