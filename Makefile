@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev-web build test openapi-check sdk-python-spec sdk-python-install sdk-python-check sdk-typescript-spec sdk-typescript-install sdk-typescript-check sdk-go-spec sdk-go-check typecheck lint format check auth-generate db-generate db-migrate db-studio up down logs dev-up dev-down clean
+.PHONY: help install dev-web dev-www build test openapi-check sdk-python-spec sdk-python-install sdk-python-check sdk-typescript-spec sdk-typescript-install sdk-typescript-check sdk-go-spec sdk-go-check typecheck lint format check auth-generate db-generate db-migrate db-studio up down logs dev-up dev-down clean
 
 help: ## List available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -9,6 +9,9 @@ install: ## Install all workspace dependencies
 
 dev-web: ## Run the web app (Next dev server, :3000)
 	bun run dev:web
+
+dev-www: ## Run the landing page (Next dev server, :3001)
+	bun run dev:www
 
 build: ## Build every workspace
 	bun run build
