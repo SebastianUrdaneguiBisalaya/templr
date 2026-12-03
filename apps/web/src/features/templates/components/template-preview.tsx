@@ -7,7 +7,8 @@ import { htmlForColorMode, INVERTED_FRAME_FILTER, PREVIEW_COLOR_MODES, type Prev
 import { Button } from '@templr/ui/components/button';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@templr/ui/components/field';
 import { Input } from '@templr/ui/components/input';
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@templr/ui/components/sheet';
+import { Separator } from '@templr/ui/components/separator';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@templr/ui/components/sheet';
 import { Spinner } from '@templr/ui/components/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@templr/ui/components/toggle-group';
 import { ContrastIcon, DownloadIcon, EyeIcon, InfoIcon, MonitorIcon, MoonIcon, SmartphoneIcon, SunIcon, TabletIcon } from 'lucide-react';
@@ -146,26 +147,33 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 						</FieldGroup>
 					)}
 					<div className='flex flex-wrap items-center justify-between gap-2 px-4'>
-						{/* No spacing: the items join into one group, like a button group. */}
-						<ToggleGroup aria-label={t('templates.preview.device')} onValueChange={changeDevice} size='sm' spacing={0} value={[device]} variant='outline'>
-							{DEVICES.map(({ icon: Icon, value }) => (
-								<ToggleGroupItem aria-label={t(`templates.preview.devices.${value}`)} key={value} value={value}>
-									<Icon />
-									{t(`templates.preview.devices.${value}`)}
-								</ToggleGroupItem>
-							))}
-						</ToggleGroup>
-						<ToggleGroup aria-label={t('templates.preview.colorMode')} onValueChange={changeColorMode} size='sm' spacing={0} value={[colorMode]} variant='outline'>
-							{PREVIEW_COLOR_MODES.map(value => {
-								const Icon = COLOR_MODE_ICONS[value];
-								return (
-									<ToggleGroupItem aria-label={t(`templates.preview.colorModes.${value}`)} key={value} value={value}>
+						<div className='flex flex-wrap items-center gap-2'>
+							{/* No spacing: the items join into one group, like a button group. */}
+							<ToggleGroup aria-label={t('templates.preview.device')} onValueChange={changeDevice} size='sm' spacing={0} value={[device]} variant='outline'>
+								{DEVICES.map(({ icon: Icon, value }) => (
+									<ToggleGroupItem aria-label={t(`templates.preview.devices.${value}`)} key={value} value={value}>
 										<Icon />
-										{t(`templates.preview.colorModes.${value}`)}
+										{t(`templates.preview.devices.${value}`)}
 									</ToggleGroupItem>
-								);
-							})}
-						</ToggleGroup>
+								))}
+							</ToggleGroup>
+							<Separator className='h-5 data-vertical:self-center' orientation='vertical' />
+							<ToggleGroup aria-label={t('templates.preview.colorMode')} onValueChange={changeColorMode} size='sm' spacing={0} value={[colorMode]} variant='outline'>
+								{PREVIEW_COLOR_MODES.map(value => {
+									const Icon = COLOR_MODE_ICONS[value];
+									return (
+										<ToggleGroupItem aria-label={t(`templates.preview.colorModes.${value}`)} key={value} value={value}>
+											<Icon />
+											{t(`templates.preview.colorModes.${value}`)}
+										</ToggleGroupItem>
+									);
+								})}
+							</ToggleGroup>
+						</div>
+						<Button disabled={preview.status !== 'ready'} onClick={download} size='sm'>
+							<DownloadIcon />
+							{t('templates.preview.download')}
+						</Button>
 					</div>
 					{colorMode !== 'light' && (
 						<p className='flex items-start gap-1.5 px-4 text-xs text-muted-foreground'>
@@ -173,7 +181,7 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 							{t(`templates.preview.colorModeNotes.${colorMode}`)}
 						</p>
 					)}
-					<div className='relative flex min-h-0 flex-1 justify-center overflow-x-auto px-4'>
+					<div className='relative flex min-h-0 flex-1 justify-center overflow-x-auto px-4 pb-4'>
 						{preview.status === 'error' ? (
 							<p className='text-sm text-destructive'>{t('templates.preview.failed')}</p>
 						) : preview.status === 'loading' ? (
@@ -191,12 +199,6 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 							/>
 						)}
 					</div>
-					<SheetFooter>
-						<Button disabled={preview.status !== 'ready'} onClick={download}>
-							<DownloadIcon />
-							{t('templates.preview.download')}
-						</Button>
-					</SheetFooter>
 				</SheetContent>
 			</Sheet>
 		</>
