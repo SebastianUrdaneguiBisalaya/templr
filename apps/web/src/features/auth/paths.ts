@@ -5,8 +5,8 @@
  * @module
  */
 
-/** Where a user lands once signed in, unless a `next` path says otherwise. */
-export const AFTER_SIGN_IN_PATH = '/dashboard';
+/** Where a user lands once signed in, unless a `next` path says otherwise: the templates, the start page of the platform. */
+export const AFTER_SIGN_IN_PATH = '/templates';
 
 /** The auth pages without parameters. */
 export const AUTH_PATHS = {

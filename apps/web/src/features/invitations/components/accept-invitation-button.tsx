@@ -14,7 +14,7 @@ interface AcceptInvitationButtonProps {
 	readonly workspaceName: string;
 }
 
-/** Joins the workspace of the invitation, makes it the active one and opens the dashboard. */
+/** Joins the workspace of the invitation, makes it the active one and opens the templates, the start page. */
 export function AcceptInvitationButton({ invitationId, workspaceName }: AcceptInvitationButtonProps) {
 	const { t } = useTranslation();
 	const router = useRouter();

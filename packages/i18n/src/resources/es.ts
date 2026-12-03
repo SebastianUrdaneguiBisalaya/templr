@@ -63,12 +63,10 @@ export const es: Translation = {
 		},
 	},
 	dashboard: {
-		title: 'Inicio',
 		nav: {
 			apiKeys: 'API keys',
 			assets: 'Assets',
 			components: 'Componentes',
-			dashboard: 'Inicio',
 			members: 'Miembros',
 			settings: 'Ajustes',
 			templates: 'Plantillas',
