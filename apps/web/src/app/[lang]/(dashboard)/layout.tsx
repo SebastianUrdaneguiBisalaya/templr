@@ -5,9 +5,9 @@ import { SessionSidebar } from '@/features/dashboard/components/session-sidebar'
 import { ThemeProvider } from '@/lib/theme/theme-provider';
 
 /**
- * Every protected page. The proxy only checks that a session cookie exists;
- * the sidebar and each page (`WorkspaceGate`) validate the session on the
- * server, inside their own `<Suspense>`. The layout always renders the page,
+ * Every protected page. The proxy redirects to sign-in without a valid session
+ * (read from the cookie cache); the sidebar and each page (`WorkspaceGate`)
+ * still validate the session on the server, inside their own `<Suspense>`. The layout always renders the page,
  * so Next.js can validate its instant navigation.
  */
 export default function DashboardLayout({ children }: LayoutProps<'/[lang]'>) {

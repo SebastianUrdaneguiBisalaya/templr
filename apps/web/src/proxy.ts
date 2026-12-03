@@ -1,5 +1,5 @@
+import { requireSession } from '@templr/auth';
 import { isLocale, LOCALE_COOKIE, resolveLocale } from '@templr/i18n';
-import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
 import { AFTER_SIGN_IN_PATH, AUTH_PATHS } from '@/features/auth/paths';
 
@@ -15,23 +15,27 @@ function isPublic(path: string): boolean {
  * `/auth/sign-in` to `/es/auth/sign-in` (the `app/[lang]` routes). The saved
  * cookie wins over the browser's `Accept-Language`.
  *
- * Without a session cookie, protected pages redirect to sign-in before
- * rendering. The root has no page: it redirects to the templates with a
- * session cookie and to sign-in without one. This only checks that the
- * cookie exists: protected layouts validate the session.
+ * Without a valid session, protected pages redirect to sign-in before
+ * rendering. The root has no page: it redirects to the templates with a valid
+ * session and to sign-in without one. The session is validated, not only the
+ * presence of its cookie, so an expired or deleted session never renders the
+ * dashboard skeletons; it is read from the signed cookie cache, so most
+ * requests skip the database. Protected pages still validate it themselves.
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
 	const { pathname } = request.nextUrl;
 	const [, first = ''] = pathname.split('/');
 	const prefixed = isLocale(first);
 	const path = prefixed ? pathname.slice(first.length + 1) || '/' : pathname;
 
-	const hasSession = Boolean(getSessionCookie(request));
-	if (path === '/' || (!isPublic(path) && !hasSession)) {
-		const url = request.nextUrl.clone();
-		url.pathname = path === '/' && hasSession ? AFTER_SIGN_IN_PATH : AUTH_PATHS.signIn;
-		url.search = '';
-		return NextResponse.redirect(url);
+	if (path === '/' || !isPublic(path)) {
+		const session = await requireSession(request.headers);
+		if (path === '/' || !session.ok) {
+			const url = request.nextUrl.clone();
+			url.pathname = path === '/' && session.ok ? AFTER_SIGN_IN_PATH : AUTH_PATHS.signIn;
+			url.search = '';
+			return NextResponse.redirect(url);
+		}
 	}
 
 	if (prefixed) return NextResponse.next();
