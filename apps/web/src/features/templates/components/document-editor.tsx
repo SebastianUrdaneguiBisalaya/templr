@@ -43,6 +43,8 @@ import {
 	PanelBottomIcon,
 	PanelTopIcon,
 	Share2Icon,
+	ShoppingCartIcon,
+	StarIcon,
 	TagIcon,
 } from 'lucide-react';
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
@@ -88,6 +90,8 @@ const BLOCKS = [
 /** The icon of each section preset category. */
 const PRESET_ICONS: Readonly<Record<SectionPresetCategory, LucideIcon>> = {
 	avatar: CircleUserRoundIcon,
+	ecommerce: ShoppingCartIcon,
+	feedback: StarIcon,
 	footer: PanelBottomIcon,
 	gallery: LayoutGridIcon,
 	header: PanelTopIcon,
