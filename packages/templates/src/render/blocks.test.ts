@@ -39,6 +39,12 @@ describe('editor blocks', () => {
 		expect(html).toContain('<pre');
 		expect(html.match(/data-id="__react-email-column"/g)?.length).toBeGreaterThanOrEqual(7);
 	});
+
+	test('renders inline code applied to text', async () => {
+		const html = await render(doc(paragraph(text('Run '), { marks: [{ type: 'code' }], text: 'npm install', type: 'text' })));
+
+		expect(html).toMatch(/<code[^>]*>npm install<\/code>/);
+	});
 });
 
 describe('inspector styles', () => {
