@@ -70,6 +70,7 @@
       "name": "@templr/www",
       "version": "0.1.0",
       "dependencies": {
+        "@templr/i18n": "workspace:*",
         "next": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
