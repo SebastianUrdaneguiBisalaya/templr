@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { ApiKeySummary, CreateApiKeyInput, CreatedApiKey } from '@templr/auth';
 import { AuthError } from '@templr/auth/errors';
+import { encodeCursor, type PageQuery } from '@templr/database/pagination';
 import { SERVER_ERROR_MESSAGE } from '../actions/result';
 import { type ApiKeysApi, apiKeyOperations } from './operations';
 
@@ -30,7 +31,7 @@ const created: CreatedApiKey = { expiresAt: null, id: KEY_ID, key: 'tpl_full_sec
  * A fake `@templr/auth` that mirrors its rules: only owners and admins hold
  * `apiKey:*`, unknown workspaces and keys are `not_found`. Records every user id it gets.
  */
-function fakeApiKeys(calls: string[]): ApiKeysApi {
+function fakeApiKeys(calls: string[], queries: PageQuery[] = []): ApiKeysApi {
 	const access = (userId: string, workspaceId: string) => {
 		calls.push(userId);
 		const role = ROLES[workspaceId];
@@ -43,6 +44,10 @@ function fakeApiKeys(calls: string[]): ApiKeysApi {
 		createWorkspaceApiKey: (userId, workspaceId) => Promise.resolve(access(userId, workspaceId) ?? { data: created, ok: true }),
 		getWorkspaceRateLimit: (userId, workspaceId) => Promise.resolve(access(userId, workspaceId) ?? { data: { enabled: false }, ok: true }),
 		listWorkspaceApiKeys: (userId, workspaceId) => Promise.resolve(access(userId, workspaceId) ?? { data: [summary], ok: true }),
+		listWorkspaceApiKeysPage: (userId, workspaceId, query) => {
+			queries.push(query);
+			return Promise.resolve(access(userId, workspaceId) ?? { data: { items: [summary], nextCursor: null, total: 1 }, ok: true });
+		},
 		revokeWorkspaceApiKey: (userId, workspaceId, keyId) => Promise.resolve(access(userId, workspaceId) ?? keyFound(keyId) ?? { data: { id: keyId }, ok: true }),
 		setApiKeyRateLimit: (userId, workspaceId, keyId, rateLimit) => Promise.resolve(access(userId, workspaceId) ?? keyFound(keyId) ?? { data: rateLimit, ok: true }),
 		setWorkspaceRateLimit: (userId, workspaceId) => Promise.resolve(access(userId, workspaceId) ?? { error: new AuthError('database_error', 'insert failed: connection refused'), ok: false }),
@@ -80,6 +85,22 @@ describe('api key operations', () => {
 
 		expect(listed).toEqual({ data: [summary], ok: true });
 		expect(JSON.stringify(listed)).not.toContain('tpl_full_secret');
+	});
+
+	test('list keys one page at a time with the parsed cursor and limit', async () => {
+		const queries: PageQuery[] = [];
+		const operations = apiKeyOperations({ apiKeys: fakeApiKeys([], queries), currentUser: () => Promise.resolve({ data: USER_ID, ok: true }), refresh: () => undefined });
+		const cursor = { at: '2026-12-03 10:00:00.123456+00', id: KEY_ID };
+
+		expect(await operations.listPage(WORKSPACE_ID)).toEqual({ data: { items: [summary], nextCursor: null, total: 1 }, ok: true });
+		expect(await operations.listPage(WORKSPACE_ID, { cursor: encodeCursor(cursor), limit: 5 })).toMatchObject({ ok: true });
+		expect(queries).toEqual([
+			{ cursor: undefined, limit: 20 },
+			{ cursor, limit: 5 },
+		]);
+		expect(await operations.listPage(WORKSPACE_ID, { cursor: 'not-a-cursor' })).toMatchObject({ error: { code: 'invalid_input' }, ok: false });
+		expect(await operations.listPage(EDITOR_WORKSPACE_ID)).toMatchObject({ error: { code: 'forbidden' }, ok: false });
+		expect(await operations.listPage(UNKNOWN_WORKSPACE_ID)).toMatchObject({ error: { code: 'not_found' }, ok: false });
 	});
 
 	test('revoke a key and refresh the page', async () => {

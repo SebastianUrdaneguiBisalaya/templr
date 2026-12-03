@@ -25,7 +25,7 @@
 
 export { type ActionError, type ActionErrorCode, type ActionResult, invalidInput, SERVER_ERROR_MESSAGE, toActionError, toActionResult } from './actions/result';
 export { type PackageResult, type Runner, type SessionDeps, sessionRunners } from './actions/run';
-export { type ApiKeyOperations, type ApiKeyOperationsDeps, type ApiKeysApi, apiKeyOperations } from './api-keys/operations';
+export { type ApiKeyListQueryInput, type ApiKeyOperations, type ApiKeyOperationsDeps, type ApiKeysApi, apiKeyOperations } from './api-keys/operations';
 export { type AssetListQueryInput, type AssetOperations, type AssetOperationsDeps, type AssetsApi, assetOperations } from './assets/operations';
 export { type AuditApi, type AuditListQueryInput, type AuditOperationsDeps, auditOperations } from './audit/operations';
 export { type ComponentListQueryInput, type ComponentOperations, type ComponentOperationsDeps, type ComponentsApi, componentOperations } from './components/operations';

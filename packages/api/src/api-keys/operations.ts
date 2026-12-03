@@ -11,13 +11,14 @@
 
 import type * as authPackage from '@templr/auth';
 import type { CreateApiKeyInput, RateLimit } from '@templr/auth';
+import { pageQuerySchema } from '@templr/database/pagination';
 import { z } from 'zod';
 import { type SessionDeps, sessionRunners } from '../actions/run';
 
 /** The `@templr/auth` functions the operations use. */
 export type ApiKeysApi = Pick<
 	typeof authPackage,
-	'createWorkspaceApiKey' | 'getWorkspaceRateLimit' | 'listWorkspaceApiKeys' | 'revokeWorkspaceApiKey' | 'setApiKeyRateLimit' | 'setWorkspaceRateLimit'
+	'createWorkspaceApiKey' | 'getWorkspaceRateLimit' | 'listWorkspaceApiKeys' | 'listWorkspaceApiKeysPage' | 'revokeWorkspaceApiKey' | 'setApiKeyRateLimit' | 'setWorkspaceRateLimit'
 >;
 
 /** What the operations depend on. */
@@ -33,6 +34,10 @@ export interface ApiKeyOperationsDeps extends SessionDeps {
  */
 const workspaceArgs = z.object({ workspaceId: z.string() });
 const keyArgs = workspaceArgs.extend({ keyId: z.string() });
+const pageArgs = workspaceArgs.extend({ query: pageQuerySchema.prefault({}) });
+
+/** `cursor` and `limit` of the API keys page, both optional. */
+export type ApiKeyListQueryInput = z.input<typeof pageQuerySchema>;
 
 /**
  * Creates the API key operations.
@@ -50,8 +55,12 @@ export function apiKeyOperations(deps: ApiKeyOperationsDeps) {
 		/** The workspace's default rate limit for new keys. Requires `apiKey:read`. */
 		getWorkspaceRateLimit: (workspaceId: string) => read(workspaceArgs, { workspaceId }, (userId, args) => apiKeys.getWorkspaceRateLimit(userId, args.workspaceId)),
 
-		/** Lists the workspace's keys, newest first, without the keys themselves. Requires `apiKey:read`. */
+		/** Lists every key of the workspace, newest first, without the keys themselves, e.g. to name the keys of the audit log. Requires `apiKey:read`. */
 		list: (workspaceId: string) => read(workspaceArgs, { workspaceId }, (userId, args) => apiKeys.listWorkspaceApiKeys(userId, args.workspaceId)),
+
+		/** Lists the workspace's keys one page at a time, newest first, without the keys themselves. Requires `apiKey:read`. */
+		listPage: (workspaceId: string, query?: ApiKeyListQueryInput) =>
+			read(pageArgs, { query, workspaceId }, (userId, args) => apiKeys.listWorkspaceApiKeysPage(userId, args.workspaceId, args.query)),
 
 		/** Revokes a key; requests made with it are rejected from then on. Requires `apiKey:delete`. */
 		revoke: (workspaceId: string, keyId: string) => write(keyArgs, { keyId, workspaceId }, (userId, args) => apiKeys.revokeWorkspaceApiKey(userId, args.workspaceId, args.keyId)),
