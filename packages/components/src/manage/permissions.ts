@@ -42,6 +42,7 @@ export function fromAuthError(error: AuthError): ComponentsError {
 		case 'not_found':
 		case 'unauthorized':
 		case 'validation_error':
+		case 'conflict':
 		case 'rate_limited':
 			return new ComponentsError('not_found', 'Workspace not found.', { cause: error });
 	}

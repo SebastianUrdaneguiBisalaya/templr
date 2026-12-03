@@ -163,7 +163,8 @@ export interface RevokedApiKey {
 }
 
 /**
- * Revokes (deletes) an API key of a workspace. Requires `apiKey:delete`
+ * Revokes an API key of a workspace (a soft delete: the row is kept, and the
+ * key never verifies again). Requires `apiKey:delete`
  * (owners and admins). Keys of other workspaces and malformed ids return `not_found`.
  *
  * @param userId - The session user's id; never from the client.

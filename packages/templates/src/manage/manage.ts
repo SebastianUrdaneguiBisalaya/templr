@@ -9,7 +9,7 @@
 import { recordAuditEvent, userActor } from '@templr/audit';
 import { db } from '@templr/database';
 import { afterCursor, countOf, cursorOrder, cursorTimestamp, type Page, type SortablePageQuery, toPage } from '@templr/database/pagination';
-import { templates } from '@templr/database/schema';
+import { templates, templateVersions } from '@templr/database/schema';
 import { sanitizeHtmlBlocks } from '@templr/render/html';
 import { and, count, desc, eq } from 'drizzle-orm';
 import { attempt, failure, success, TemplatesError } from '../errors';
@@ -190,7 +190,9 @@ export interface DeletedTemplate {
 }
 
 /**
- * Deletes a template. Requires `template:delete` (`viewer` gets `forbidden`).
+ * Deletes a template and its published versions (a soft delete: the rows
+ * are kept, and no query returns them again). Requires `template:delete`
+ * (`viewer` gets `forbidden`).
  *
  * @param userId - The session user's id; never from the client.
  * @param workspaceId - The workspace from the request.
@@ -205,10 +207,16 @@ export async function deleteTemplate(userId: string, workspaceId: string, templa
 	if (!id.ok) return id;
 
 	const rows = await attempt('Could not delete the template.', () =>
-		db
-			.delete(templates)
-			.where(and(eq(templates.workspaceId, access.data.workspaceId), eq(templates.id, id.data)))
-			.returning({ id: templates.id })
+		db.transaction(async tx => {
+			const deleted = await tx
+				.delete(templates)
+				.where(and(eq(templates.workspaceId, access.data.workspaceId), eq(templates.id, id.data)))
+				.returning({ id: templates.id });
+			if (deleted.length > 0) {
+				await tx.delete(templateVersions).where(and(eq(templateVersions.workspaceId, access.data.workspaceId), eq(templateVersions.templateId, id.data)));
+			}
+			return deleted;
+		})
 	);
 	if (!rows.ok) return rows;
 	const row = rows.data[0];
