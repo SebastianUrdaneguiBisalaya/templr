@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 import { APIPage } from '@/lib/docs/api-page';
 import { ApiVersionSelect } from '@/lib/docs/api-version-select';
 import { getMDXComponents } from '@/lib/docs/mdx';
+import { operationToc } from '@/lib/docs/openapi';
 import { apiVersionLinks, sectionHome, source } from '@/lib/docs/source';
 import { getLocale } from '@/lib/i18n';
 
@@ -24,7 +25,7 @@ export default async function DocsSlugPage({ params }: PageProps<'/[lang]/docs/[
 
 	if (page.type === 'openapi') {
 		return (
-			<DocsPage toc={page.data.toc}>
+			<DocsPage toc={operationToc(page.data, locale)}>
 				<DocsTitle>{page.data.title}</DocsTitle>
 				<DocsDescription className='mb-0'>{page.data.description}</DocsDescription>
 				{/* The version of the API, with the same line as the actions of the MDX pages. */}

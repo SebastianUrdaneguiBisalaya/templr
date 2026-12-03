@@ -6,7 +6,8 @@
  * @module
  */
 
-import { createOpenAPI } from 'fumadocs-openapi/server';
+import type { TOCItemType } from 'fumadocs-core/toc';
+import { createOpenAPI, type OpenAPIPageData } from 'fumadocs-openapi/server';
 import { docsI18n } from './i18n';
 
 /** The REST API versions the docs document, oldest first. */
@@ -65,4 +66,62 @@ export async function apiReferenceSource(sdks: readonly string[]) {
 			return docsI18n.languages.map(locale => ({ ...file, data: { ...file.data, title: TAG_TITLES[locale]?.[title] ?? title }, locale }));
 		}),
 	};
+}
+
+/** A section of an operation page, with the anchor Fumadocs OpenAPI gives its heading. */
+type OperationSection = 'authorization' | 'parameters-cookie' | 'parameters-header' | 'parameters-path' | 'parameters-query' | 'request-body' | 'response-body';
+
+/** The headings of the operation page sections, as Fumadocs OpenAPI renders them in each locale. */
+const SECTION_TITLES: Readonly<Record<string, Readonly<Record<OperationSection, string>>>> = {
+	en: {
+		authorization: 'Authorization',
+		'parameters-cookie': 'Cookie Parameters',
+		'parameters-header': 'Header Parameters',
+		'parameters-path': 'Path Parameters',
+		'parameters-query': 'Query Parameters',
+		'request-body': 'Request Body',
+		'response-body': 'Response Body',
+	},
+	es: {
+		authorization: 'Autorización',
+		'parameters-cookie': 'Parámetros de cookie',
+		'parameters-header': 'Parámetros de cabecera',
+		'parameters-path': 'Parámetros de ruta',
+		'parameters-query': 'Parámetros de consulta',
+		'request-body': 'Cuerpo de la petición',
+		'response-body': 'Cuerpo de la respuesta',
+	},
+};
+
+/** The parameter locations, in the order Fumadocs OpenAPI renders them. */
+const PARAMETER_LOCATIONS = ['path', 'query', 'header', 'cookie'] as const;
+
+/**
+ * The table of contents of an API reference page: the sections Fumadocs
+ * OpenAPI renders for its operation (authorization, parameters, request and
+ * response bodies), in render order. Fumadocs OpenAPI gives one-operation
+ * pages an empty one, so "On this page" would be empty.
+ *
+ * @param data - The data of the API reference page.
+ * @param locale - The locale of the docs.
+ */
+export function operationToc(data: OpenAPIPageData, locale: string): TOCItemType[] {
+	const { bundled } = data.getSchema();
+	const titles = SECTION_TITLES[locale] ?? SECTION_TITLES.en;
+	if (!titles) return [];
+
+	return (data.getOpenAPIPageProps().operations ?? []).flatMap(({ method, path }) => {
+		const pathItem = bundled.paths?.[path];
+		const operation = pathItem?.[method];
+		if (!operation) return [];
+
+		const parameters = [...(operation.parameters ?? []), ...(pathItem.parameters ?? [])];
+		const sections: OperationSection[] = [
+			...((operation.security ?? bundled.security ?? []).some(requirement => Object.keys(requirement).length > 0) ? (['authorization'] as const) : []),
+			...PARAMETER_LOCATIONS.filter(location => parameters.some(parameter => 'in' in parameter && parameter.in === location)).map(location => `parameters-${location}` as const),
+			...(operation.requestBody ? (['request-body'] as const) : []),
+			...(operation.responses && Object.keys(operation.responses).length > 0 ? (['response-body'] as const) : []),
+		];
+		return sections.map(section => ({ depth: 2, title: titles[section], url: `#${section}` }));
+	});
 }
