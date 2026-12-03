@@ -6,7 +6,7 @@ description: Set the timeout and the HTTP client.
 ## Client options
 
 ```go
-client, err := templr.NewClient(apiKey, "https://templr.example.com",
+client, err := templr.NewClient(apiKey, "https://app-templr.sebastianurdanegui.com",
 	templr.WithTimeout(10*time.Second),                            // Per request (default: 30s); 0 disables it
 	templr.WithHTTPClient(&http.Client{Transport: myTransport}),   // Optional: proxies, custom TLS, retries...
 )

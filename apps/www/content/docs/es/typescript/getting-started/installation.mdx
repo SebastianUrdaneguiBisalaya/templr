@@ -22,7 +22,7 @@ import { Templr } from '@templr/sdk';
 
 const templr = new Templr({
 	apiKey: process.env.TEMPLR_API_KEY ?? '',
-	baseUrl: 'https://templr.example.com',
+	baseUrl: 'https://app-templr.sebastianurdanegui.com',
 });
 
 const email = await templr.templates.render('2b0f3a0e-6a1c-4d43-9a57-1f1f6b7d5e01', {
@@ -43,5 +43,5 @@ Cada petición se autentica con una API key del workspace y solo accede a ese wo
 Las keys tienen una expiración fija y nunca se renuevan solas. Mantenlas en secreto: úsalas solo en tu
 servidor y léelas del entorno en lugar de escribirlas en el código.
 
-`baseUrl` es la URL de tu instancia de Templr, porque Templr es self-hosted. Si se sirve bajo una ruta,
-inclúyela: `https://example.com/templr`.
+`baseUrl` es la URL de Templr: `https://app-templr.sebastianurdanegui.com` en Templr Cloud, o la URL de tu instancia si lo alojas tú.
+Consulta [Cloud y self-hosted](./cloud-and-self-hosted.mdx).

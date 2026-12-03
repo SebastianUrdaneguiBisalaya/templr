@@ -14,7 +14,7 @@ from templr import AsyncTemplr
 
 
 async def main() -> None:
-    async with AsyncTemplr(api_key="tmpl_...", base_url="https://templr.example.com") as client:
+    async with AsyncTemplr(api_key="tmpl_...", base_url="https://app-templr.sebastianurdanegui.com") as client:
         email = await client.templates.render(template_id, values={"name": "Ada"})
         print(email.html)
 

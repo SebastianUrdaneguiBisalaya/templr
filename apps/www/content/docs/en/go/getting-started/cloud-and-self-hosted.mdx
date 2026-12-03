@@ -1,0 +1,24 @@
+---
+title: Cloud and self-hosted
+description: Point the SDK at Templr Cloud or at your own Templr instance.
+---
+
+The SDK works the same with both; only the base URL changes (the second argument of `NewClient`).
+
+## Templr Cloud
+
+Templr Cloud is the hosted version of Templr, with the paid plans. Its API is at:
+
+```txt
+https://app-templr.sebastianurdanegui.com
+```
+
+Create your API keys in the app, in **API keys**.
+
+## Self-hosted
+
+Templr can run on your own server with Docker Compose. Use the URL of your instance as the base URL; if it
+is served under a path, include it: `https://example.com/templr`.
+
+The self-hosted version is source-available under the PolyForm Noncommercial License 1.0.0: it can be used
+for personal, non-commercial purposes only. Commercial use goes through the Templr Cloud plans.

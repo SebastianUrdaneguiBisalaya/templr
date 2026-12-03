@@ -30,7 +30,7 @@ import (
 )
 
 func main() {
-	client, err := templr.NewClient(os.Getenv("TEMPLR_API_KEY"), "https://templr.example.com")
+	client, err := templr.NewClient(os.Getenv("TEMPLR_API_KEY"), "https://app-templr.sebastianurdanegui.com")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -57,5 +57,5 @@ Cada petición se autentica con una API key del workspace y solo accede a ese wo
 Las keys tienen una expiración fija y nunca se renuevan solas. Mantenlas en secreto: úsalas solo en tu
 servidor y léelas del entorno en lugar de escribirlas en el código.
 
-El segundo argumento de `NewClient` es la URL de tu instancia de Templr, porque Templr es self-hosted. Si se sirve bajo una ruta,
-inclúyela: `https://example.com/templr`.
+El segundo argumento de `NewClient` es la URL de Templr: `https://app-templr.sebastianurdanegui.com` en Templr Cloud, o la URL de tu instancia si lo alojas tú.
+Consulta [Cloud y self-hosted](./cloud-and-self-hosted.mdx).
