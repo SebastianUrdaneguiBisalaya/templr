@@ -7,6 +7,7 @@ import { getActiveWorkspace } from '@/lib/workspaces/active';
 import { loadSettingsSearchParams } from '../search-params';
 import { AuditLog } from './audit-log';
 import { AvatarField } from './avatar-field';
+import { DeleteAccountButton } from './delete-account-button';
 import { GeneralSettingsForm } from './general-settings-form';
 import { ProfileForm } from './profile-form';
 import { RateLimitSettingsForm } from './rate-limit-settings-form';
@@ -19,7 +20,7 @@ interface SettingsContentProps {
 /**
  * The settings page body: the user's profile (every member), then the
  * workspace's name and slug, the default API rate limit and the audit log,
- * each only for the roles that may use it. It reads the request, so the page
+ * each only for the roles that may use it, and deleting the account. It reads the request, so the page
  * renders it inside `<Suspense>`.
  */
 export async function SettingsContent({ searchParams }: SettingsContentProps) {
@@ -90,6 +91,15 @@ export async function SettingsContent({ searchParams }: SettingsContentProps) {
 					</CardContent>
 				</Card>
 			)}
+			<Card>
+				<CardHeader>
+					<CardTitle>{t('settings.deleteAccount.title')}</CardTitle>
+					<CardDescription>{t('settings.deleteAccount.description')}</CardDescription>
+				</CardHeader>
+				<CardContent>
+					<DeleteAccountButton />
+				</CardContent>
+			</Card>
 		</div>
 	);
 }

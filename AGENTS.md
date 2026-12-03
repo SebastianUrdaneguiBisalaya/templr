@@ -77,6 +77,7 @@ packages/<name>/
 - Check workspace access first, then filter every query by `workspaceId`.
 - Resources the caller cannot access return 404.
 - Store only hashes of API keys.
+- Deletes are soft deletes: users, members, API keys, templates (with their versions), components and assets are read and written through `live_*` views that hide deleted rows (`packages/database/src/schema/soft-delete.ts`). A migration that changes a column of one of those tables must re-create its view.
 
 ## Tests
 

@@ -23,7 +23,7 @@ export default defineConfig({
 	dbCredentials: { url },
 	dialect: 'postgresql',
 	out: './migrations',
-	schema: './src/schema/index.ts',
+	schema: './src/schema/tables.ts',
 	strict: true,
 	verbose: true,
 });

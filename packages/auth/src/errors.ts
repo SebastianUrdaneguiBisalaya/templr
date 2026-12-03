@@ -11,10 +11,11 @@
  * - `not_found`: the resource does not exist or the user is not a member (404).
  * - `forbidden`: the user is a member but their role lacks the permission (403).
  * - `validation_error`: the input is invalid (400).
+ * - `conflict`: the action is not possible in the current state (409).
  * - `rate_limited`: the API key exceeded its rate limit (429).
  * - `database_error`: the database query failed.
  */
-export type AuthErrorCode = 'unauthorized' | 'not_found' | 'forbidden' | 'validation_error' | 'rate_limited' | 'database_error';
+export type AuthErrorCode = 'unauthorized' | 'not_found' | 'forbidden' | 'validation_error' | 'conflict' | 'rate_limited' | 'database_error';
 
 /** The single error type returned by the auth package. */
 export class AuthError extends Error {

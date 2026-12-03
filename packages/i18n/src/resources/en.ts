@@ -782,6 +782,17 @@ export const en = {
 			saved: 'Profile saved.',
 			failed: 'We could not save your profile. Please try again.',
 		},
+		deleteAccount: {
+			title: 'Delete account',
+			description: 'Your account is deleted and you are signed out. Your subscription, if you have one, is cancelled.',
+			action: 'Delete account',
+			confirmTitle: 'Delete your account?',
+			confirmDescription: 'You will lose access to every workspace and your subscription will be cancelled. You can sign up again later with the same email, as a new account.',
+			keep: 'Keep my account',
+			confirm: 'Delete account',
+			onlyOwner: 'You are the only owner of a workspace with other members. Make someone else an owner first.',
+			failed: 'We could not delete your account. Please try again.',
+		},
 		general: {
 			title: 'General',
 			description: 'The name and slug of the workspace.',

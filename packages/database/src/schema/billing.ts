@@ -5,15 +5,15 @@
  * stay empty.
  *
  * A subscription belongs to a user, not to a workspace. Subscriptions and
- * payments are an accounting record: when a user is deleted their rows are
- * kept with `user_id` set to null. No card number or card token is stored.
+ * payments are an accounting record: users are soft-deleted, so their rows
+ * are kept and still point to them. No card number or card token is stored.
  *
  * @module
  */
 
 import { sql } from 'drizzle-orm';
 import { boolean, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { user } from './auth';
+import { userRecords } from './auth';
 
 /** The unit of a billing frequency. */
 export const BILLING_FREQUENCY_TYPES = ['days', 'months'] as const;
@@ -65,8 +65,8 @@ export const billingSubscriptions = pgTable(
 	'billing_subscriptions',
 	{
 		id: uuid('id').defaultRandom().primaryKey(),
-		/** Null once the user is deleted; the row is kept as a record. */
-		userId: uuid('user_id').references(() => user.id, { onDelete: 'set null' }),
+		/** Null only for rows whose user was removed from the database by hand. */
+		userId: uuid('user_id').references(() => userRecords.id, { onDelete: 'set null' }),
 		planId: uuid('plan_id').references(() => billingPlans.id, { onDelete: 'set null' }),
 		/** The id of the subscription in Mercado Pago (`preapproval` id). */
 		mercadopagoSubscriptionId: text('mercadopago_subscription_id').notNull().unique(),
@@ -97,8 +97,8 @@ export const billingPayments = pgTable(
 	'billing_payments',
 	{
 		id: uuid('id').defaultRandom().primaryKey(),
-		/** Null once the user is deleted; the row is kept as a record. */
-		userId: uuid('user_id').references(() => user.id, { onDelete: 'set null' }),
+		/** Null only for rows whose user was removed from the database by hand. */
+		userId: uuid('user_id').references(() => userRecords.id, { onDelete: 'set null' }),
 		subscriptionId: uuid('subscription_id').references(() => billingSubscriptions.id, { onDelete: 'set null' }),
 		/** The id of the payment in Mercado Pago. Unique, so webhook updates are upserts. */
 		mercadopagoPaymentId: text('mercadopago_payment_id').notNull().unique(),

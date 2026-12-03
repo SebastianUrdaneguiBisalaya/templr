@@ -167,8 +167,9 @@ export function assetService(deps: AssetServiceDeps) {
 		},
 
 		/**
-		 * Deletes an image from the bucket and its record. Templates that use
-		 * it will show a broken image.
+		 * Deletes an image from the bucket and soft-deletes its record (the row
+		 * is kept, and no query returns it again). Templates that use it will
+		 * show a broken image.
 		 *
 		 * @param workspaceId - An authorized workspace.
 		 * @param assetId - The asset.
