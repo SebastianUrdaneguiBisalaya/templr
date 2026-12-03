@@ -6,7 +6,7 @@
  */
 
 import { db } from '@templr/database';
-import { billingPayments, billingPlans, billingSubscriptions, billingWebhookEvents, member } from '@templr/database/schema';
+import { billingPayments, billingPlans, billingReceipts, billingSubscriptions, billingWebhookEvents, member } from '@templr/database/schema';
 import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
 import type { BillingRepository } from './service';
 
@@ -30,14 +30,29 @@ export const databaseBillingRepository: BillingRepository = {
 		return row;
 	},
 
+	async findPlan(id) {
+		const [row] = await db.select().from(billingPlans).where(eq(billingPlans.id, id)).limit(1);
+		return row;
+	},
+
 	async findPlanByMercadoPagoId(mercadopagoPlanId) {
 		const [row] = await db.select().from(billingPlans).where(eq(billingPlans.mercadopagoPlanId, mercadopagoPlanId)).limit(1);
+		return row;
+	},
+
+	async findSubscription(id) {
+		const [row] = await db.select().from(billingSubscriptions).where(eq(billingSubscriptions.id, id)).limit(1);
 		return row;
 	},
 
 	async findSubscriptionByMercadoPagoId(mercadopagoSubscriptionId) {
 		const [row] = await db.select().from(billingSubscriptions).where(eq(billingSubscriptions.mercadopagoSubscriptionId, mercadopagoSubscriptionId)).limit(1);
 		return row;
+	},
+
+	async insertReceipt(receipt) {
+		const rows = await db.insert(billingReceipts).values(receipt).onConflictDoNothing({ target: billingReceipts.mercadopagoPaymentId }).returning({ id: billingReceipts.id });
+		return rows.length > 0;
 	},
 
 	async insertPlan(values) {
@@ -74,8 +89,8 @@ export const databaseBillingRepository: BillingRepository = {
 	},
 
 	async updatePaymentByMercadoPagoId(mercadopagoPaymentId, changes) {
-		const rows = await db.update(billingPayments).set(changes).where(eq(billingPayments.mercadopagoPaymentId, mercadopagoPaymentId)).returning({ id: billingPayments.id });
-		return rows.length > 0;
+		const [row] = await db.update(billingPayments).set(changes).where(eq(billingPayments.mercadopagoPaymentId, mercadopagoPaymentId)).returning();
+		return row;
 	},
 
 	async updatePlanByMercadoPagoId(mercadopagoPlanId, changes) {

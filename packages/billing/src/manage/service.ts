@@ -8,12 +8,15 @@
  *   proration: changing plans is cancelling and subscribing again.
  * - Webhook events are confirmed by `@templr/mercadopago` before they get here,
  *   and each one is applied once.
+ * - An approved payment queues its receipt email, once per payment; the
+ *   receipt outbox (`receipts/outbox.ts`) sends it later.
  *
  * @module
  */
 
 import type { Invoice, MercadoPago, MercadoPagoError, Payment, Subscription, WebhookEvent } from '@templr/mercadopago';
 import { attempt, BillingError, type BillingResult, failure, fromZodError, success } from '../errors';
+import { type NewReceipt, receiptFor } from '../receipts/variables';
 import {
 	type BillingOverview,
 	type BillingPaymentRow,
@@ -48,12 +51,18 @@ export interface BillingRepository {
 	readonly findActivePlan: (id: string) => Promise<BillingPlanRow | undefined>;
 	/** The user's subscription that is not cancelled, or `undefined`. */
 	readonly findCurrentSubscription: (userId: string) => Promise<BillingSubscriptionRow | undefined>;
+	/** The plan with this id, active or not, or `undefined`. */
+	readonly findPlan: (id: string) => Promise<BillingPlanRow | undefined>;
 	/** The plan mirroring this Mercado Pago plan, or `undefined`. */
 	readonly findPlanByMercadoPagoId: (mercadopagoPlanId: string) => Promise<BillingPlanRow | undefined>;
+	/** The subscription with this id, or `undefined`. */
+	readonly findSubscription: (id: string) => Promise<BillingSubscriptionRow | undefined>;
 	/** The subscription with this Mercado Pago id, or `undefined`. */
 	readonly findSubscriptionByMercadoPagoId: (mercadopagoSubscriptionId: string) => Promise<BillingSubscriptionRow | undefined>;
 	/** Inserts a plan and returns its row. */
 	readonly insertPlan: (values: Omit<BillingPlanRow, 'active' | 'createdAt' | 'id' | 'updatedAt'>) => Promise<BillingPlanRow>;
+	/** Queues a receipt unless its payment already has one, and returns whether it was queued. */
+	readonly insertReceipt: (receipt: NewReceipt) => Promise<boolean>;
 	/** Whether this event was already applied. */
 	readonly isEventProcessed: (eventId: string) => Promise<boolean>;
 	/** Whether the user owns at least one workspace. */
@@ -64,8 +73,11 @@ export interface BillingRepository {
 	readonly listPayments: (userId: string, limit: number) => Promise<readonly BillingPaymentRow[]>;
 	/** Records that this event was applied. */
 	readonly markEventProcessed: (eventId: string, type: string) => Promise<void>;
-	/** Updates the payment with the same Mercado Pago id, if stored, and returns whether it was. */
-	readonly updatePaymentByMercadoPagoId: (mercadopagoPaymentId: string, changes: Pick<PaymentValues, 'amountRefunded' | 'paidAt' | 'status' | 'statusDetail'>) => Promise<boolean>;
+	/** Updates the payment with the same Mercado Pago id, if stored, and returns its row. */
+	readonly updatePaymentByMercadoPagoId: (
+		mercadopagoPaymentId: string,
+		changes: Pick<PaymentValues, 'amountRefunded' | 'paidAt' | 'status' | 'statusDetail'>
+	) => Promise<BillingPaymentRow | undefined>;
 	/** Changes the plan mirroring this Mercado Pago plan. */
 	readonly updatePlanByMercadoPagoId: (mercadopagoPlanId: string, changes: Pick<BillingPlanRow, 'amount' | 'currency' | 'frequency' | 'frequencyType'>) => Promise<void>;
 	/** Inserts the payment, or updates the one with the same Mercado Pago id. */
@@ -140,6 +152,24 @@ export function billingService(deps: BillingServiceDeps): BillingService {
 		});
 	}
 
+	/**
+	 * Queues the receipt of a stored payment once it is approved. Queued before
+	 * the event is marked processed, so a failure is retried with the event.
+	 */
+	async function queueReceipt(payment: BillingPaymentRow, payerEmail: string | null): Promise<BillingResult<null>> {
+		if (payment.status !== 'approved') return success(null);
+		const source = await attempt('Could not read the receipt data.', async () => {
+			const subscription = payment.subscriptionId ? await repository.findSubscription(payment.subscriptionId) : undefined;
+			const plan = subscription?.planId ? await repository.findPlan(subscription.planId) : undefined;
+			return { plan: plan ?? null, subscription: subscription ?? null };
+		});
+		if (!source.ok) return source;
+		const receipt = receiptFor({ ...source.data, now: now(), payerEmail, payment });
+		if (!receipt) return success(null);
+		const queued = await attempt('Could not queue the receipt.', () => repository.insertReceipt(receipt));
+		return queued.ok ? success(null) : queued;
+	}
+
 	/** Stores the payment of an invoice for a stored subscription. */
 	async function storeInvoicePayment(invoice: Invoice): Promise<BillingResult<AppliedEvent>> {
 		const paymentId = invoice.payment?.id;
@@ -152,7 +182,9 @@ export function billingService(deps: BillingServiceDeps): BillingService {
 		const payment = await mercadoPago.payments.getPayment(paymentId);
 		if (!payment.ok) return failure(fromProvider(payment.error));
 		const stored = await attempt('Could not store the payment.', () => repository.upsertPayment(paymentValues(payment.data, { invoiceId: invoice.id, subscription: linked })));
-		return stored.ok ? success({ applied: true }) : stored;
+		if (!stored.ok) return stored;
+		const queued = await queueReceipt(stored.data, payment.data.payerEmail);
+		return queued.ok ? success({ applied: true }) : queued;
 	}
 
 	async function apply(event: WebhookEvent): Promise<BillingResult<AppliedEvent>> {
@@ -199,7 +231,10 @@ export function billingService(deps: BillingServiceDeps): BillingService {
 						statusDetail: payment.statusDetail,
 					})
 				);
-				return updated.ok ? success({ applied: updated.data }) : updated;
+				if (!updated.ok) return updated;
+				if (!updated.data) return success({ applied: false });
+				const queued = await queueReceipt(updated.data, payment.payerEmail);
+				return queued.ok ? success({ applied: true }) : queued;
 			}
 		}
 	}

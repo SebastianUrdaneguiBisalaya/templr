@@ -5,16 +5,22 @@
  * @module
  */
 
+import { Mailer, type MailingResult } from '@templr/mailing';
 import { createMercadoPago, type MercadoPago } from '@templr/mercadopago';
+import { platformTemplates } from '@templr/platform-templates';
 import { type BillingConfig, type BillingEnvironment, billingConfigFromEnv } from '../config/env';
 import { BillingError, type BillingResult, failure, success } from '../errors';
+import { type ReceiptOutbox, receiptOutbox } from '../receipts/outbox';
+import { databaseReceiptRepository } from '../receipts/repository';
+import { mailReceipts } from '../receipts/sender';
 import { databaseBillingRepository } from './repository';
 import { type BillingService, billingService } from './service';
 
-/** Billing of the instance: the operations, the Mercado Pago client (for webhooks) and the public key (for the browser). */
+/** Billing of the instance: the operations, the Mercado Pago client (for webhooks), the public key (for the browser) and the receipt outbox. */
 export interface Billing {
 	readonly config: BillingConfig;
 	readonly mercadoPago: MercadoPago;
+	readonly receipts: ReceiptOutbox;
 	readonly service: BillingService;
 }
 
@@ -32,9 +38,14 @@ export function createBilling(source: BillingEnvironment = process.env): Billing
 	const mercadoPago = createMercadoPago({ accessToken: config.data.accessToken, webhookSecret: config.data.webhookSecret });
 	if (!mercadoPago.ok) return failure(new BillingError('invalid_configuration', mercadoPago.error.message, { cause: mercadoPago.error, issues: mercadoPago.error.issues }));
 
+	let mailer: MailingResult<Mailer> | undefined;
+	// Created on the first receipt, so billing works without mailing until one is sent.
+	const send = mailReceipts({ mailer: () => (mailer ??= Mailer.fromEnv(source)), templates: platformTemplates });
+
 	return success({
 		config: config.data,
 		mercadoPago: mercadoPago.data,
+		receipts: receiptOutbox({ now: () => new Date(), repository: databaseReceiptRepository, send }),
 		service: billingService({ mercadoPago: mercadoPago.data, now: () => new Date(), repository: databaseBillingRepository }),
 	});
 }

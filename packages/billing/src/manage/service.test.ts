@@ -13,6 +13,7 @@ import {
 	type WebhookEvent,
 	type WriteOptions,
 } from '@templr/mercadopago';
+import type { NewReceipt } from '../receipts/variables';
 import type { BillingPaymentRow, BillingPlanRow, BillingSubscriptionRow } from './schemas';
 import { type BillingRepository, type BillingService, billingService } from './service';
 
@@ -27,14 +28,23 @@ function memoryRepository() {
 	const subscriptions = new Map<string, BillingSubscriptionRow>();
 	const payments = new Map<string, BillingPaymentRow>();
 	const events = new Set<string>();
+	const receipts = new Map<string, NewReceipt>();
 	const owners = new Set<string>([OWNER]);
 	const stamp = () => ({ createdAt: new Date(), updatedAt: new Date() });
 
 	const repository: BillingRepository = {
 		findActivePlan: id => Promise.resolve([...plans.values()].find(row => row.id === id && row.active)),
 		findCurrentSubscription: userId => Promise.resolve([...subscriptions.values()].find(row => row.userId === userId && row.status !== 'cancelled')),
+		findPlan: id => Promise.resolve(plans.get(id)),
 		findPlanByMercadoPagoId: id => Promise.resolve([...plans.values()].find(row => row.mercadopagoPlanId === id)),
+		findSubscription: id => Promise.resolve([...subscriptions.values()].find(row => row.id === id)),
 		findSubscriptionByMercadoPagoId: id => Promise.resolve(subscriptions.get(id)),
+		insertReceipt: receipt => {
+			// Unique by Mercado Pago payment id, like the PostgreSQL table.
+			if (receipts.has(receipt.mercadopagoPaymentId)) return Promise.resolve(false);
+			receipts.set(receipt.mercadopagoPaymentId, receipt);
+			return Promise.resolve(true);
+		},
 		insertPlan: values => {
 			const row: BillingPlanRow = { ...values, ...stamp(), active: true, id: crypto.randomUUID() };
 			plans.set(row.id, row);
@@ -50,8 +60,10 @@ function memoryRepository() {
 		},
 		updatePaymentByMercadoPagoId: (id, changes) => {
 			const row = payments.get(id);
-			if (row) payments.set(id, { ...row, ...changes });
-			return Promise.resolve(row !== undefined);
+			if (!row) return Promise.resolve(undefined);
+			const updated = { ...row, ...changes };
+			payments.set(id, updated);
+			return Promise.resolve(updated);
 		},
 		updatePlanByMercadoPagoId: (id, changes) => {
 			for (const row of plans.values()) if (row.mercadopagoPlanId === id) plans.set(row.id, { ...row, ...changes });
@@ -73,7 +85,7 @@ function memoryRepository() {
 			return Promise.resolve(row);
 		},
 	};
-	return { events, owners, payments, plans, repository, subscriptions };
+	return { events, owners, payments, plans, receipts, repository, subscriptions };
 }
 
 const ok = <T>(data: T): Promise<MercadoPagoResult<T>> => Promise.resolve({ data, ok: true });
@@ -398,6 +410,63 @@ describe('applyEvent', () => {
 
 		mp.replies.getPayment = () => ok(payment());
 		expect((await service.applyEvent({ id: 'evt-inv', invoice: invoice(), liveMode: false, type: 'invoice.paid' })).data).toEqual({ applied: true });
+	});
+
+	test('an approved payment queues one receipt to the payer with the payment data', async () => {
+		await subscribeOwner();
+		await service.applyEvent({ id: 'evt-inv', invoice: invoice(), liveMode: false, type: 'invoice.paid' });
+
+		const stored = store.payments.get('mp-pay-1');
+		expect(store.receipts.get('mp-pay-1')).toEqual({
+			mercadopagoPaymentId: 'mp-pay-1',
+			paymentId: stored?.id ?? null,
+			recipient: 'owner@example.com',
+			variables: {
+				amount: '10.00',
+				billing_period: 'Monthly',
+				card_brand: 'visa',
+				card_last_four: '4242',
+				currency: 'USD',
+				date: new Date('2026-12-03T12:05:00.000Z').toUTCString(),
+				payer_email: 'owner@example.com',
+				payment_id: 'mp-pay-1',
+				plan: 'Pro',
+			},
+		});
+	});
+
+	test('a payment notified more than once queues a single receipt', async () => {
+		await subscribeOwner();
+		await service.applyEvent({ id: 'evt-inv-1', invoice: invoice(), liveMode: false, type: 'invoice.paid' });
+		await service.applyEvent({ id: 'evt-inv-2', invoice: invoice({ status: 'processed' }), liveMode: false, type: 'invoice.paid' });
+		await service.applyEvent({ id: 'evt-pay', liveMode: false, payment: payment(), type: 'payment.approved' });
+
+		expect(store.receipts.size).toBe(1);
+	});
+
+	test('a payment that is not approved queues no receipt until it is', async () => {
+		await subscribeOwner();
+		mp.replies.getPayment = () => ok(payment({ approvedAt: null, status: 'in_process' }));
+		await service.applyEvent({ id: 'evt-inv', invoice: invoice(), liveMode: false, type: 'invoice.paid' });
+		expect(store.receipts.size).toBe(0);
+
+		await service.applyEvent({ id: 'evt-pay', liveMode: false, payment: payment(), type: 'payment.approved' });
+		expect(store.receipts.get('mp-pay-1')?.recipient).toBe('owner@example.com');
+	});
+
+	test('a receipt that cannot be queued fails the event, so the retry queues it', async () => {
+		await subscribeOwner();
+		const insertReceipt = store.repository.insertReceipt;
+		const failing = { ...store.repository, insertReceipt: () => Promise.reject(new Error('Connection lost.')) };
+		const failingService = billingService({ mercadoPago: mp.client, now: () => NOW, repository: failing });
+
+		const failed = await failingService.applyEvent({ id: 'evt-inv', invoice: invoice(), liveMode: false, type: 'invoice.paid' });
+		expect(failed.error?.code).toBe('database_error');
+		expect(store.events.has('evt-inv')).toBe(false);
+
+		const retried = billingService({ mercadoPago: mp.client, now: () => NOW, repository: { ...store.repository, insertReceipt } });
+		expect((await retried.applyEvent({ id: 'evt-inv', invoice: invoice(), liveMode: false, type: 'invoice.paid' })).data).toEqual({ applied: true });
+		expect(store.receipts.size).toBe(1);
 	});
 
 	test('ignored events change nothing', async () => {

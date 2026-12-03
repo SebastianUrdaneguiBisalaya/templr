@@ -17,8 +17,18 @@ import type { z } from 'zod';
  * - `payment_rejected`: Mercado Pago rejected the card or the subscription (402).
  * - `provider_error`: Mercado Pago failed or could not be reached; retry later (502).
  * - `database_error`: the database query failed (500).
+ * - `mailing_error`: an email could not be sent (500).
  */
-export type BillingErrorCode = 'not_configured' | 'invalid_configuration' | 'invalid_input' | 'not_found' | 'already_subscribed' | 'payment_rejected' | 'provider_error' | 'database_error';
+export type BillingErrorCode =
+	| 'not_configured'
+	| 'invalid_configuration'
+	| 'invalid_input'
+	| 'not_found'
+	| 'already_subscribed'
+	| 'payment_rejected'
+	| 'provider_error'
+	| 'database_error'
+	| 'mailing_error';
 
 /** The single error type produced by the billing package. */
 export class BillingError extends Error {
