@@ -12,6 +12,7 @@
 
 import type * as authPackage from '@templr/auth';
 import type { CreateWorkspaceInput, InviteMemberInput, UpdateWorkspaceInput, WorkspaceCaller, WorkspaceRole } from '@templr/auth';
+import { pageQuerySchema } from '@templr/database/pagination';
 import { z } from 'zod';
 import { type SessionDeps, sessionRunners } from '../actions/run';
 
@@ -26,6 +27,7 @@ export type WorkspacesApi = Pick<
 	| 'listWorkspaceInvitations'
 	| 'listUserWorkspaces'
 	| 'listWorkspaceMembers'
+	| 'listWorkspaceMembersPage'
 	| 'removeWorkspaceMember'
 	| 'setActiveWorkspace'
 	| 'updateMemberRole'
@@ -48,6 +50,10 @@ const workspaceArgs = z.object({ workspaceId: z.string() });
 const memberArgs = workspaceArgs.extend({ memberId: z.string() });
 const invitationArgs = workspaceArgs.extend({ invitationId: z.string() });
 const acceptArgs = z.object({ invitationId: z.string() });
+const memberPageArgs = workspaceArgs.extend({ query: pageQuerySchema.prefault({}) });
+
+/** `cursor` and `limit` of the members page, both optional. */
+export type MemberListQueryInput = z.input<typeof pageQuerySchema>;
 
 /**
  * Creates the workspace operations.
@@ -81,8 +87,12 @@ export function workspaceOperations(deps: WorkspaceOperationsDeps) {
 		/** Lists every workspace the caller belongs to, by name, with their roles. For the workspace switcher. */
 		listMine: () => read(noArgs, {}, caller => workspaces.listUserWorkspaces(caller)),
 
-		/** Lists the workspace's members with their profiles. Any member. */
+		/** Lists every member of the workspace with their profiles, e.g. to name the actors of the audit log. Any member. */
 		listMembers: (workspaceId: string) => read(workspaceArgs, { workspaceId }, (caller, args) => workspaces.listWorkspaceMembers(caller, args.workspaceId)),
+
+		/** Lists the workspace's members with their profiles one page at a time, newest first by join date. Any member. */
+		listMembersPage: (workspaceId: string, query?: MemberListQueryInput) =>
+			read(memberPageArgs, { query, workspaceId }, (caller, args) => workspaces.listWorkspaceMembersPage(caller, args.workspaceId, args.query)),
 
 		/** Removes a member; the last owner cannot be removed. Owners and admins. */
 		removeMember: (workspaceId: string, memberId: string) =>

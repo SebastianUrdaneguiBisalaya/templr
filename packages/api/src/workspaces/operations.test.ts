@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { WorkspaceCaller, WorkspaceMember } from '@templr/auth';
 import { AuthError } from '@templr/auth/errors';
+import { encodeCursor, type PageQuery } from '@templr/database/pagination';
 import { type WorkspacesApi, workspaceOperations } from './operations';
 
 const caller: WorkspaceCaller = { headers: new Headers({ cookie: 'session=abc' }), userId: 'user-from-session' };
@@ -32,7 +33,7 @@ const fail = (code: 'forbidden' | 'not_found' | 'validation_error', message: str
  * viewers cannot manage, nobody changes their own role, the last owner stays.
  * Records every caller it gets.
  */
-function fakeWorkspaces(calls: WorkspaceCaller[]): WorkspacesApi {
+function fakeWorkspaces(calls: WorkspaceCaller[], queries: PageQuery[] = []): WorkspacesApi {
 	const access = (who: WorkspaceCaller, workspaceId: string, manage: boolean) => {
 		calls.push(who);
 		const role = ROLES[workspaceId];
@@ -83,6 +84,10 @@ function fakeWorkspaces(calls: WorkspaceCaller[]): WorkspacesApi {
 			});
 		},
 		listWorkspaceMembers: (who, workspaceId) => Promise.resolve(access(who, workspaceId, false) ?? { data: [member], ok: true }),
+		listWorkspaceMembersPage: (who, workspaceId, query) => {
+			queries.push(query);
+			return Promise.resolve(access(who, workspaceId, false) ?? { data: { items: [member], nextCursor: null, total: 1 }, ok: true });
+		},
 		removeWorkspaceMember: (who, workspaceId, memberId) =>
 			Promise.resolve(
 				access(who, workspaceId, true) ?? (memberId === LAST_OWNER_ID ? fail('validation_error', 'You cannot leave the organization as the only owner') : { data: { id: memberId }, ok: true })
@@ -158,6 +163,21 @@ describe('workspace operations', () => {
 		expect(await operations.listInvitations(WORKSPACE_ID)).toMatchObject({ data: [{ id: 'inv' }], ok: true });
 		expect(await operations.cancelInvitation(WORKSPACE_ID, 'inv')).toMatchObject({ data: { status: 'canceled' }, ok: true });
 		expect(await operations.acceptInvitation('inv')).toMatchObject({ data: { workspaceId: WORKSPACE_ID }, ok: true });
+	});
+
+	test('list members one page at a time with the parsed cursor and limit', async () => {
+		const queries: PageQuery[] = [];
+		const operations = workspaceOperations({ currentUser: () => Promise.resolve({ data: caller, ok: true }), refresh: () => undefined, workspaces: fakeWorkspaces([], queries) });
+		const cursor = { at: '2026-12-03 10:00:00.123456+00', id: EDITOR_MEMBER_ID };
+
+		expect(await operations.listMembersPage(VIEWER_WORKSPACE_ID)).toEqual({ data: { items: [member], nextCursor: null, total: 1 }, ok: true });
+		expect(await operations.listMembersPage(WORKSPACE_ID, { cursor: encodeCursor(cursor), limit: 5 })).toMatchObject({ ok: true });
+		expect(queries).toEqual([
+			{ cursor: undefined, limit: 20 },
+			{ cursor, limit: 5 },
+		]);
+		expect(await operations.listMembersPage(WORKSPACE_ID, { cursor: 'not-a-cursor' })).toMatchObject({ error: { code: 'invalid_input' }, ok: false });
+		expect(await operations.listMembersPage(UNKNOWN_WORKSPACE_ID)).toMatchObject({ error: { code: 'not_found' }, ok: false });
 	});
 
 	test('return not_found for workspaces the caller does not belong to', async () => {
