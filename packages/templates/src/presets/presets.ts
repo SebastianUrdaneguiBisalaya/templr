@@ -14,7 +14,30 @@ import type { TemplateNode } from '../render/document';
 import { SOCIAL_NODE_TYPE } from '../render/social';
 
 /** The placeholder texts the presets use, by key. */
-export const SECTION_PRESET_TEXT_KEYS = ['companyName', 'tagline', 'home', 'blog', 'contact', 'address', 'rights', 'reason', 'unsubscribe', 'preferences', 'name', 'role'] as const;
+export const SECTION_PRESET_TEXT_KEYS = [
+	'companyName',
+	'tagline',
+	'home',
+	'blog',
+	'contact',
+	'address',
+	'rights',
+	'reason',
+	'unsubscribe',
+	'preferences',
+	'name',
+	'role',
+	'stepsTitle',
+	'step1',
+	'step2',
+	'step3',
+	'feature1',
+	'feature2',
+	'feature3',
+	'linksTitle',
+	'help',
+	'photo',
+] as const;
 
 /** A key of {@link SECTION_PRESET_TEXT_KEYS}. */
 export type SectionPresetTextKey = (typeof SECTION_PRESET_TEXT_KEYS)[number];
@@ -27,13 +50,13 @@ export type SectionPresetTexts = Readonly<Record<SectionPresetTextKey, string>>;
  * clients do not show SVG). They are placeholders: the user deletes them and
  * inserts their own image.
  */
-export const SECTION_PRESET_IMAGE_PATHS = { avatar: '/placeholders/avatar.png', logo: '/placeholders/logo.png' } as const;
+export const SECTION_PRESET_IMAGE_PATHS = { avatar: '/placeholders/avatar.png', logo: '/placeholders/logo.png', photo: '/placeholders/photo.png' } as const;
 
 /** The absolute URLs of the placeholder images, by name of {@link SECTION_PRESET_IMAGE_PATHS}. */
 export type SectionPresetImages = Readonly<Record<keyof typeof SECTION_PRESET_IMAGE_PATHS, string>>;
 
 /** The categories presets are grouped in. */
-export const SECTION_PRESET_CATEGORIES = ['header', 'footer', 'avatar'] as const;
+export const SECTION_PRESET_CATEGORIES = ['header', 'footer', 'avatar', 'list', 'links', 'gallery'] as const;
 
 /** A category of {@link SECTION_PRESET_CATEGORIES}. */
 export type SectionPresetCategory = (typeof SECTION_PRESET_CATEGORIES)[number];
@@ -50,6 +73,13 @@ export const SECTION_PRESET_IDS = [
 	'footerColumns',
 	'avatarSingle',
 	'avatarGroup',
+	'listSteps',
+	'listChecks',
+	'linksRow',
+	'linksList',
+	'galleryTwo',
+	'galleryThree',
+	'galleryGrid',
 ] as const;
 
 /** An id of {@link SECTION_PRESET_IDS}. */
@@ -102,6 +132,15 @@ const person = (texts: SectionPresetTexts, images: SectionPresetImages): Templat
 	paragraph([text(texts.name, [{ type: 'bold' }])], { alignment: 'center' }),
 	paragraph([text(texts.role)], { alignment: 'center', style: SMALL }),
 ];
+
+/** A photo of the given width, in pixels, at the 3:2 ratio of the placeholder. */
+const photo = (src: string, alt: string, width: number): TemplateNode => image(src, { alignment: 'center', alt, height: Math.round((width * 2) / 3), width });
+
+/** A bullet or numbered list with one paragraph per item. */
+const list = (type: 'bulletList' | 'orderedList', items: readonly (readonly TemplateNode[])[]): TemplateNode => ({
+	content: items.map(item => ({ content: [paragraph(item)], type: 'listItem' })),
+	type,
+});
 
 const section = (content: readonly TemplateNode[], style: string): TemplateNode => ({ attrs: { style }, content: [...content], type: 'section' });
 
@@ -213,5 +252,77 @@ export const SECTION_PRESETS: readonly SectionPreset[] = [
 		build: (texts, images) => [section([threeColumns([person(texts, images), person(texts, images), person(texts, images)])], 'padding:24px 0')],
 		category: 'avatar',
 		id: 'avatarGroup',
+	},
+	{
+		build: texts => [
+			section(
+				[
+					heading(3, texts.stepsTitle),
+					list(
+						'orderedList',
+						[texts.step1, texts.step2, texts.step3].map(step => [text(step)])
+					),
+				],
+				'padding:16px 0'
+			),
+		],
+		category: 'list',
+		id: 'listSteps',
+	},
+	{
+		build: texts => [
+			section(
+				[texts.feature1, texts.feature2, texts.feature3].map(feature => paragraph([text('✓', [{ type: 'bold' }]), text(`  ${feature}`)])),
+				'padding:16px 0'
+			),
+		],
+		category: 'list',
+		id: 'listChecks',
+	},
+	{
+		build: texts => [section([paragraph(links([texts.home, texts.blog, texts.help, texts.contact], NAV_LINK), { alignment: 'center' })], 'padding:16px 0')],
+		category: 'links',
+		id: 'linksRow',
+	},
+	{
+		build: texts => [
+			section(
+				[
+					heading(3, texts.linksTitle),
+					list(
+						'bulletList',
+						[texts.home, texts.blog, texts.help].map(value => [link(value)])
+					),
+				],
+				'padding:16px 0'
+			),
+		],
+		category: 'links',
+		id: 'linksList',
+	},
+	{
+		build: (texts, images) => [section([twoColumns([photo(images.photo, texts.photo, 270)], [photo(images.photo, texts.photo, 270)])], 'padding:16px 0')],
+		category: 'gallery',
+		id: 'galleryTwo',
+	},
+	{
+		build: (texts, images) => [
+			section([threeColumns([[photo(images.photo, texts.photo, 180)], [photo(images.photo, texts.photo, 180)], [photo(images.photo, texts.photo, 180)]])], 'padding:16px 0'),
+		],
+		category: 'gallery',
+		id: 'galleryThree',
+	},
+	{
+		build: (texts, images) => [
+			section(
+				[
+					twoColumns([photo(images.photo, texts.photo, 270)], [photo(images.photo, texts.photo, 270)]),
+					twoColumns([photo(images.photo, texts.photo, 270)], [photo(images.photo, texts.photo, 270)]),
+				],
+				'padding:16px 0'
+			),
+		],
+		category: 'gallery',
+		id: 'galleryGrid',
 	},
 ];
