@@ -54,6 +54,26 @@ OPERATIONS = [
         lambda c: c.templates.render(payloads.TEMPLATE_ID, draft=True),
         payloads.RENDERED_TEMPLATE,
     ),
+    Operation(
+        "listTemplateVariables",
+        lambda c: c.templates.list_variables(payloads.TEMPLATE_ID),
+        payloads.TEMPLATE_VARIABLE_LIST,
+    ),
+    Operation(
+        "listTemplateVariables",
+        lambda c: c.templates.list_variables(payloads.TEMPLATE_ID, draft=True),
+        payloads.TEMPLATE_VARIABLE_LIST,
+    ),
+    Operation(
+        "updateTemplateVariable",
+        lambda c: c.templates.update_variable(payloads.TEMPLATE_ID, "name", new_key="first_name", fallback=None),
+        payloads.TEMPLATE_VARIABLE,
+    ),
+    Operation(
+        "updateTemplateVariable",
+        lambda c: c.templates.update_variable(payloads.TEMPLATE_ID, "name", fallback="friend"),
+        payloads.TEMPLATE_VARIABLE,
+    ),
     Operation("listAssets", lambda c: c.assets.list(cursor="abc", limit=10), payloads.ASSET_PAGE),
     Operation(
         "createAssetUpload",

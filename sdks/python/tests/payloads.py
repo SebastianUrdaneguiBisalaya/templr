@@ -49,6 +49,10 @@ TEMPLATE_SUMMARY_PAGE: JsonValue = {"items": [TEMPLATE_SUMMARY], "nextCursor": N
 
 RENDERED_TEMPLATE: JsonValue = {"html": "<!DOCTYPE html><html><body>Hello Ada!</body></html>", "text": "Hello Ada!"}
 
+TEMPLATE_VARIABLE: JsonValue = {"key": "name", "fallback": "there"}
+
+TEMPLATE_VARIABLE_LIST: JsonValue = {"items": [TEMPLATE_VARIABLE, {"key": "plan", "fallback": None}]}
+
 ASSET: JsonValue = {
     "id": ASSET_ID,
     "workspaceId": WORKSPACE_ID,
@@ -86,6 +90,8 @@ SAMPLES: dict[str, JsonValue] = {
     "TemplateDocument": DOCUMENT,
     "TemplateSummary": TEMPLATE_SUMMARY,
     "TemplateSummaryPage": TEMPLATE_SUMMARY_PAGE,
+    "TemplateVariable": TEMPLATE_VARIABLE,
+    "TemplateVariableList": TEMPLATE_VARIABLE_LIST,
     "TemplateVersion": TEMPLATE_VERSION,
     "TemplateVersionSummary": TEMPLATE_VERSION_SUMMARY,
     "TemplateVersionSummaryPage": TEMPLATE_VERSION_SUMMARY_PAGE,

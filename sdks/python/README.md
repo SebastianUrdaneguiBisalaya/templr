@@ -83,6 +83,19 @@ email = client.templates.render(template_id, values={"name": "Ada", "plan": "Pro
 preview = client.templates.render(template_id, values={"name": "Ada"}, draft=True)
 ```
 
+### Variables
+
+The variables of a template are the values `render` takes. Each key appears once, in document order.
+
+```python
+for variable in client.templates.list_variables(template_id):  # draft=True for the draft
+    print(variable.key, variable.fallback)  # fallback is None when nothing renders without a value
+
+# Rename a variable of the draft, change its fallback (None for nothing) or both, at every occurrence.
+# Requires a `write` key; published versions are not changed.
+variable = client.templates.update_variable(template_id, "name", new_key="first_name", fallback="there")
+```
+
 ### Pagination
 
 Lists return a `Page` with `items`, `total` (the size of the whole list) and `next_cursor`, which is
@@ -101,31 +114,36 @@ while True:
 
 ### Images
 
-Uploading an image takes three steps: start the upload, send the file straight to the storage bucket
-with the presigned form, then confirm it.
+`upload` starts the upload, sends the file straight to the storage bucket and confirms it. It requires a
+`write` key; accepted types are gif, jpeg, png and webp, up to 5 MiB.
 
 ```python
 from pathlib import Path
 
+asset = client.assets.upload(Path("logo.png").read_bytes(), content_type="image/png")
+print(asset.url)
+```
+
+The same three steps can also be run one by one:
+
+```python
 import httpx
 
-path = Path("logo.png")
-content = path.read_bytes()
+content = Path("logo.png").read_bytes()
 
-# 1. Start the upload (requires a `write` key). Accepted types: gif, jpeg, png and webp, up to 5 MiB.
+# 1. Start the upload
 upload = client.assets.create_upload(content_type="image/png", size_bytes=len(content))
 
 # 2. Send the fields, then the file as the last field, to the bucket before `upload.expires_at`
 response = httpx.post(
     upload.upload.url,
     data=upload.upload.fields,
-    files={"file": (path.name, content, "image/png")},
+    files={"file": ("logo.png", content, "image/png")},
 )
 response.raise_for_status()
 
 # 3. Confirm it; the image is now listed, with its public URL
 asset = client.assets.confirm(upload.asset_id)
-print(asset.url)
 ```
 
 ```python
@@ -179,10 +197,11 @@ except APIConnectionError:
 | `AuthenticationError`     | 401    | `unauthorized`                                                                                 |
 | `PermissionDeniedError`   | 403    | `forbidden`                                                                                    |
 | `NotFoundError`           | 404    | `not_found`                                                                                    |
-| `ConflictError`           | 409    | `upload_missing`                                                                               |
+| `ConflictError`           | 409    | `upload_missing`, `conflict`                                                                   |
 | `PayloadTooLargeError`    | 413    | `payload_too_large`                                                                            |
 | `RateLimitError`          | 429    | `rate_limited`                                                                                 |
 | `InternalServerError`     | 5xx    | `internal_error`, `database_error`, `render_failed`, `storage_error`, `storage_not_configured` |
+| `UploadError`             | bucket | `upload_failed`: the storage bucket rejected the file sent by `assets.upload`                  |
 | `APIConnectionError`      | none   | `connection_error`                                                                             |
 | `APITimeoutError`         | none   | `timeout`                                                                                      |
 | `UnexpectedResponseError` | 2xx    | `unexpected_response`: the server answered with a body this SDK does not understand            |

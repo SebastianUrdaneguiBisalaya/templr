@@ -42,6 +42,32 @@ async def test_drafts(respx_mock: respx.MockRouter, async_client: AsyncTemplr) -
 
 
 @respx.mock(base_url=BASE_URL)
+async def test_template_variables(respx_mock: respx.MockRouter, async_client: AsyncTemplr) -> None:
+    listing = respx_mock.get(f"{TEMPLATE_PATH}/variables").respond(200, json=payloads.TEMPLATE_VARIABLE_LIST)
+    update = respx_mock.patch(f"{TEMPLATE_PATH}/variables/name").respond(200, json=payloads.TEMPLATE_VARIABLE)
+
+    variables = await async_client.templates.list_variables(payloads.TEMPLATE_ID, draft=True)
+    variable = await async_client.templates.update_variable(payloads.TEMPLATE_ID, "name", fallback=None)
+
+    assert dict(listing.calls.last.request.url.params) == {"draft": "true"}
+    assert [item.key for item in variables] == ["name", "plan"]
+    assert update.calls.last.request.content == b'{"fallback":null}'
+    assert variable.key == "name"
+
+
+@respx.mock
+async def test_upload(async_client: AsyncTemplr) -> None:
+    respx.post(f"{BASE_URL}/api/v1/assets").respond(201, json=payloads.ASSET_UPLOAD)
+    bucket = respx.post("https://bucket.example.com/").respond(204)
+    respx.post(f"{BASE_URL}/api/v1/assets/{payloads.ASSET_ID}/confirm").respond(200, json=payloads.ASSET)
+
+    asset = await async_client.assets.upload(b"GIF89a", content_type="image/gif")
+
+    assert "x-api-key" not in bucket.calls.last.request.headers
+    assert asset.id == payloads.ASSET_ID
+
+
+@respx.mock(base_url=BASE_URL)
 async def test_assets(respx_mock: respx.MockRouter, async_client: AsyncTemplr) -> None:
     respx_mock.get("/api/v1/assets").respond(200, json=payloads.ASSET_PAGE)
     respx_mock.post("/api/v1/assets").respond(201, json=payloads.ASSET_UPLOAD)

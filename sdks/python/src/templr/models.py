@@ -114,6 +114,18 @@ class RenderedTemplate(TemplrModel):
     text: str
 
 
+class TemplateVariable(TemplrModel):
+    """A variable of a template.
+
+    Attributes:
+        key: The key its value is sent with when rendering.
+        fallback: What renders without a value; ``None`` for nothing.
+    """
+
+    key: str
+    fallback: str | None
+
+
 class Asset(TemplrModel):
     """An uploaded image with its public URL."""
 
@@ -171,6 +183,7 @@ __all__ = [
     "TemplateMark",
     "TemplateNode",
     "TemplateSummary",
+    "TemplateVariable",
     "TemplateVersion",
     "TemplateVersionSummary",
     "TemplrModel",
