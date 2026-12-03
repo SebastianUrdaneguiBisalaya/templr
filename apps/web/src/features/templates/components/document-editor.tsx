@@ -27,7 +27,24 @@ import { Button } from '@templr/ui/components/button';
 import { toast } from '@templr/ui/components/toast';
 import type { Editor } from '@tiptap/core';
 import { useHotkeys } from '@usehotkeys/react';
-import { BlocksIcon, CircleUserRoundIcon, CodeIcon, ImagesIcon, LayoutGridIcon, LinkIcon, ListIcon, type LucideIcon, MoveVerticalIcon, PanelBottomIcon, PanelTopIcon, Share2Icon } from 'lucide-react';
+import {
+	BarChart3Icon,
+	BlocksIcon,
+	CircleUserRoundIcon,
+	CodeIcon,
+	ImagesIcon,
+	LayoutGridIcon,
+	LinkIcon,
+	ListIcon,
+	type LucideIcon,
+	MegaphoneIcon,
+	MessageSquareQuoteIcon,
+	MoveVerticalIcon,
+	PanelBottomIcon,
+	PanelTopIcon,
+	Share2Icon,
+	TagIcon,
+} from 'lucide-react';
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import { uploadAssetImage } from '@/features/assets/uploads';
 import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
@@ -76,6 +93,10 @@ const PRESET_ICONS: Readonly<Record<SectionPresetCategory, LucideIcon>> = {
 	header: PanelTopIcon,
 	links: LinkIcon,
 	list: ListIcon,
+	marketing: MegaphoneIcon,
+	pricing: TagIcon,
+	stats: BarChart3Icon,
+	testimonial: MessageSquareQuoteIcon,
 };
 
 /** The absolute URLs of the placeholder images of the presets, served by this instance; emails need absolute URLs. */

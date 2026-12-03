@@ -40,6 +40,21 @@ describe('SECTION_PRESETS', () => {
 		expect(await html('avatarSingle')).toContain('border-radius:32px');
 	});
 
+	test('pricing and marketing presets render their buttons', async () => {
+		// A button renders its text in a padded inline-block span, unlike a paragraph.
+		const buttons = async (id: string, key: string) => {
+			const preset = SECTION_PRESETS.find(candidate => candidate.id === id);
+			const rendered = preset ? await renderTemplate({ document: { content: [...preset.build(TEXTS, IMAGES)], type: 'doc' } }) : null;
+			return rendered?.ok ? rendered.data.html.split(`mso-text-raise:5.25px">[${key}]</span>`).length - 1 : 0;
+		};
+
+		expect(await buttons('pricingSingle', 'choosePlan')).toBe(1);
+		expect(await buttons('pricingTwo', 'choosePlan')).toBe(2);
+		expect(await buttons('marketingHero', 'getStarted')).toBe(1);
+		expect(await buttons('marketingCta', 'getStarted')).toBe(1);
+		expect(await buttons('marketingFeature', 'learnMore')).toBe(1);
+	});
+
 	test('galleries render their placeholder photos', async () => {
 		const count = async (id: string) => {
 			const preset = SECTION_PRESETS.find(candidate => candidate.id === id);
