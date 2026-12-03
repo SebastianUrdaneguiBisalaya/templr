@@ -31,7 +31,7 @@
       "!apps/web/ui.json",
       "!sdks/python/tests/openapi.json",
       "!sdks/go/testdata/openapi.json",
-      "!apps/www/content/openapi.json"
+      "!apps/www/content/openapi/v1.json"
     ]
   },
   "formatter": {

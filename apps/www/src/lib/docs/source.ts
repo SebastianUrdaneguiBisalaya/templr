@@ -10,7 +10,7 @@ import { loader } from 'fumadocs-core/source';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { docsI18n } from './i18n';
 import { docsIcon } from './icons';
-import { apiReferenceSource, openapi } from './openapi';
+import { apiReferenceSource, openapiLoaderPlugin } from './openapi';
 
 const docs = defineDocs({
 	dir: 'content/docs',
@@ -25,7 +25,7 @@ export const source = loader({
 	i18n: docsI18n,
 	icon: docsIcon,
 	// Shows the HTTP method of each API reference page in the sidebar.
-	plugins: [openapi.loaderPlugin()],
+	plugins: [openapiLoaderPlugin()],
 	source: {
 		docs: docs.toFumadocsSource(),
 		openapi: await apiReferenceSource(SDKS),
