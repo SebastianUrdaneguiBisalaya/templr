@@ -1,9 +1,10 @@
 import { isLocale, LOCALE_COOKIE, resolveLocale } from '@templr/i18n';
 import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
+import { AFTER_SIGN_IN_PATH, AUTH_PATHS } from '@/features/auth/paths';
 
 /** Pages anyone can open; every other page needs a session. */
-const PUBLIC_PATHS = ['/', '/auth', '/privacy-policy', '/terms-and-conditions'];
+const PUBLIC_PATHS = ['/auth', '/privacy-policy', '/terms-and-conditions'];
 
 function isPublic(path: string): boolean {
 	return PUBLIC_PATHS.some(prefix => path === prefix || path.startsWith(`${prefix}/`));
@@ -15,8 +16,9 @@ function isPublic(path: string): boolean {
  * cookie wins over the browser's `Accept-Language`.
  *
  * Without a session cookie, protected pages redirect to sign-in before
- * rendering. This only checks that the cookie exists: protected layouts
- * validate the session.
+ * rendering. The root has no page: it redirects to the templates with a
+ * session cookie and to sign-in without one. This only checks that the
+ * cookie exists: protected layouts validate the session.
  */
 export function proxy(request: NextRequest) {
 	const { pathname } = request.nextUrl;
@@ -24,9 +26,10 @@ export function proxy(request: NextRequest) {
 	const prefixed = isLocale(first);
 	const path = prefixed ? pathname.slice(first.length + 1) || '/' : pathname;
 
-	if (!isPublic(path) && !getSessionCookie(request)) {
+	const hasSession = Boolean(getSessionCookie(request));
+	if (path === '/' || (!isPublic(path) && !hasSession)) {
 		const url = request.nextUrl.clone();
-		url.pathname = '/auth/sign-in';
+		url.pathname = path === '/' && hasSession ? AFTER_SIGN_IN_PATH : AUTH_PATHS.signIn;
 		url.search = '';
 		return NextResponse.redirect(url);
 	}
@@ -35,7 +38,7 @@ export function proxy(request: NextRequest) {
 
 	const locale = resolveLocale({ acceptLanguage: request.headers.get('accept-language'), cookie: request.cookies.get(LOCALE_COOKIE)?.value });
 	const url = request.nextUrl.clone();
-	url.pathname = pathname === '/' ? `/${locale}` : `/${locale}${pathname}`;
+	url.pathname = `/${locale}${pathname}`;
 	return NextResponse.rewrite(url);
 }
 
