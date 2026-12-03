@@ -14,7 +14,8 @@ Rules for any agent working in this repository.
 
 ## Architecture
 
-- Next.js app in `apps/web`: frontend and backend (API route handlers).
+- Next.js app in `apps/web`: frontend and backend (API route handlers). It has no landing page: `/` redirects to the templates or to sign-in.
+- Public landing page: its own Next.js app in `apps/www`.
 - Logic lives in `packages/*`, one package per domain, one folder per feature inside a package.
 - `apps/*` only wires packages together; no business logic there.
 - Auth: Better Auth (`packages/auth`), sign-in with an email OTP code or Google, no passwords; an account keeps the method that created it (no account linking); workspaces use its organization plugin.
@@ -36,6 +37,8 @@ apps/web/src/
   features/<name>/  UI of one feature: components, form schemas, paths
   lib/            Next.js wiring only (server actions, cache, auth client, session, i18n, theme)
   proxy.ts        locale rewrite and session redirect
+apps/www/src/
+  app/            the public landing page
 packages/<name>/
   src/index.ts    public API of the package
   src/<feature>/  one folder per feature
