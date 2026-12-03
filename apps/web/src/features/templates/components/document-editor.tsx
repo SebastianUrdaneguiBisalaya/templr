@@ -27,7 +27,7 @@ import { Button } from '@templr/ui/components/button';
 import { toast } from '@templr/ui/components/toast';
 import type { Editor } from '@tiptap/core';
 import { useHotkeys } from '@usehotkeys/react';
-import { BlocksIcon, CircleUserRoundIcon, CodeIcon, ImagesIcon, type LucideIcon, MoveVerticalIcon, PanelBottomIcon, PanelTopIcon, Share2Icon } from 'lucide-react';
+import { BlocksIcon, CircleUserRoundIcon, CodeIcon, ImagesIcon, LayoutGridIcon, LinkIcon, ListIcon, type LucideIcon, MoveVerticalIcon, PanelBottomIcon, PanelTopIcon, Share2Icon } from 'lucide-react';
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import { uploadAssetImage } from '@/features/assets/uploads';
 import { HotkeyHint } from '@/features/dashboard/components/hotkey-hint';
@@ -69,12 +69,19 @@ const BLOCKS = [
 ] as const;
 
 /** The icon of each section preset category. */
-const PRESET_ICONS: Readonly<Record<SectionPresetCategory, LucideIcon>> = { avatar: CircleUserRoundIcon, footer: PanelBottomIcon, header: PanelTopIcon };
+const PRESET_ICONS: Readonly<Record<SectionPresetCategory, LucideIcon>> = {
+	avatar: CircleUserRoundIcon,
+	footer: PanelBottomIcon,
+	gallery: LayoutGridIcon,
+	header: PanelTopIcon,
+	links: LinkIcon,
+	list: ListIcon,
+};
 
 /** The absolute URLs of the placeholder images of the presets, served by this instance; emails need absolute URLs. */
 function presetImages(): SectionPresetImages {
 	const { origin } = window.location;
-	return { avatar: `${origin}${SECTION_PRESET_IMAGE_PATHS.avatar}`, logo: `${origin}${SECTION_PRESET_IMAGE_PATHS.logo}` };
+	return { avatar: `${origin}${SECTION_PRESET_IMAGE_PATHS.avatar}`, logo: `${origin}${SECTION_PRESET_IMAGE_PATHS.logo}`, photo: `${origin}${SECTION_PRESET_IMAGE_PATHS.photo}` };
 }
 
 /** The key of the translated name of each `@react-email/editor` block category. */
