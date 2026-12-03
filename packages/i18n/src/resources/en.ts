@@ -136,11 +136,7 @@ export const en = {
 		pagination: 'Template pages',
 		firstPage: 'First page',
 		nextPage: 'Next page',
-		columns: {
-			name: 'Name',
-			status: 'Status',
-			updated: 'Last updated',
-		},
+		updated: 'Updated {{date}}',
 		status: {
 			draft: 'Draft',
 			published: 'Published · v{{version}}',

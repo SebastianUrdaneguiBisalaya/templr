@@ -1,14 +1,13 @@
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@templr/ui/components/empty';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@templr/ui/components/pagination';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@templr/ui/components/table';
 import { FileTextIcon, SearchXIcon } from 'lucide-react';
-import Link from 'next/link';
+import { THUMBNAIL_GRID_CLASS, ThumbnailCard } from '@/features/dashboard/components/thumbnail-card';
 import { ToneBadge } from '@/features/dashboard/components/tone-badge';
 import { PermissionGate } from '@/features/permissions/permission-gate';
 import { getLocale, getT } from '@/lib/i18n';
 import { templatesForRequest } from '@/lib/templates/server';
 import { getActiveWorkspace } from '@/lib/workspaces/active';
-import { templatePath, templatesListPath } from '../paths';
+import { templatePath, templatesListPath, templateThumbnailPath } from '../paths';
 import { readTextParam } from '../schemas';
 import { CreateTemplateDialog } from './create-template-dialog';
 import { ImportTemplateDialog } from './import-template-dialog';
@@ -21,8 +20,8 @@ interface TemplatesContentProps {
 }
 
 /**
- * The templates page body: search, "New template" and the table of the active
- * workspace's templates with their status. It reads the request, so the page
+ * The templates page body: search, "New template" and the grid of the active
+ * workspace's templates, with a preview and their status. It reads the request, so the page
  * renders it inside `<Suspense>`.
  */
 export async function TemplatesContent({ searchParams }: TemplatesContentProps) {
@@ -62,40 +61,25 @@ export async function TemplatesContent({ searchParams }: TemplatesContentProps) 
 				</Empty>
 			) : (
 				<>
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t('templates.columns.name')}</TableHead>
-								<TableHead>{t('templates.columns.status')}</TableHead>
-								<TableHead>{t('templates.columns.updated')}</TableHead>
-								<TableHead className='w-12'>
-									<span className='sr-only'>{t('templates.actions')}</span>
-								</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{page.data.items.map(template => (
-								<TableRow key={template.id}>
-									<TableCell className='font-medium'>
-										<Link className='hover:underline' href={templatePath(template.id)}>
-											{template.name}
-										</Link>
-									</TableCell>
-									<TableCell>
-										{template.latestVersion === null ? (
-											<ToneBadge tone='amber'>{t('templates.status.draft')}</ToneBadge>
-										) : (
-											<ToneBadge tone='green'>{t('templates.status.published', { version: template.latestVersion })}</ToneBadge>
-										)}
-									</TableCell>
-									<TableCell className='text-muted-foreground'>{dates.format(template.updatedAt)}</TableCell>
-									<TableCell>
-										<TemplateRowActions templateId={template.id} templateName={template.name} workspaceId={workspace.id} />
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+					<div className={THUMBNAIL_GRID_CLASS}>
+						{page.data.items.map(template => (
+							<ThumbnailCard
+								actions={<TemplateRowActions templateId={template.id} templateName={template.name} workspaceId={workspace.id} />}
+								badge={
+									template.latestVersion === null ? (
+										<ToneBadge tone='amber'>{t('templates.status.draft')}</ToneBadge>
+									) : (
+										<ToneBadge tone='green'>{t('templates.status.published', { version: template.latestVersion })}</ToneBadge>
+									)
+								}
+								href={templatePath(template.id)}
+								key={template.id}
+								meta={t('templates.updated', { date: dates.format(template.updatedAt) })}
+								name={template.name}
+								thumbnailSrc={templateThumbnailPath(workspace.id, template.id, template.updatedAt)}
+							/>
+						))}
+					</div>
 					<div className='flex items-center justify-between gap-4 text-sm text-muted-foreground'>
 						<span>{t('templates.total', { count: page.data.total })}</span>
 						{(cursor || page.data.nextCursor) && (
