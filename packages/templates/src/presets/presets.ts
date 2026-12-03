@@ -59,6 +59,25 @@ export const SECTION_PRESET_TEXT_KEYS = [
 	'featureTitle',
 	'featureText',
 	'learnMore',
+	'feedbackTitle',
+	'feedbackHint',
+	'npsTitle',
+	'notLikely',
+	'veryLikely',
+	'productName',
+	'productPrice',
+	'productDescription',
+	'productName2',
+	'productPrice2',
+	'buyNow',
+	'viewProduct',
+	'orderTitle',
+	'subtotal',
+	'subtotalPrice',
+	'shipping',
+	'shippingPrice',
+	'total',
+	'totalPrice',
 ] as const;
 
 /** A key of {@link SECTION_PRESET_TEXT_KEYS}. */
@@ -78,7 +97,7 @@ export const SECTION_PRESET_IMAGE_PATHS = { avatar: '/placeholders/avatar.png', 
 export type SectionPresetImages = Readonly<Record<keyof typeof SECTION_PRESET_IMAGE_PATHS, string>>;
 
 /** The categories presets are grouped in. */
-export const SECTION_PRESET_CATEGORIES = ['header', 'footer', 'avatar', 'list', 'links', 'gallery', 'pricing', 'testimonial', 'stats', 'marketing'] as const;
+export const SECTION_PRESET_CATEGORIES = ['header', 'footer', 'avatar', 'list', 'links', 'gallery', 'pricing', 'testimonial', 'stats', 'marketing', 'feedback', 'ecommerce'] as const;
 
 /** A category of {@link SECTION_PRESET_CATEGORIES}. */
 export type SectionPresetCategory = (typeof SECTION_PRESET_CATEGORIES)[number];
@@ -111,6 +130,11 @@ export const SECTION_PRESET_IDS = [
 	'marketingHero',
 	'marketingCta',
 	'marketingFeature',
+	'feedbackStars',
+	'feedbackNumbers',
+	'productSingle',
+	'productTwo',
+	'orderSummary',
 ] as const;
 
 /** An id of {@link SECTION_PRESET_IDS}. */
@@ -204,6 +228,18 @@ const plan = (texts: SectionPresetTexts, name: string, price: string): TemplateN
 const CARD = 'border:1px solid #e5e7eb;border-radius:8px;padding:24px';
 
 /** A stat: a large value with a small label below, centered. */
+/** A star of a rating: a link, large and amber, without underline. */
+const STAR_LINK = 'color:#f59e0b;font-size:28px;text-decoration:none';
+
+/** A number of a rating: a link in a small bordered box. */
+const NUMBER_LINK = 'display:inline-block;padding:4px 9px;border:1px solid #e5e7eb;border-radius:4px;color:#111827;text-decoration:none';
+
+/** Rating links (each links to `#`, for the user to set), separated by spaces. */
+const ratings = (values: readonly string[], style: string): TemplateNode[] => values.flatMap((value, index) => (index === 0 ? [link(value, style)] : [text(' '), link(value, style)]));
+
+/** A row of an order summary: a label on the left and an amount on the right. */
+const orderRow = (label: readonly TemplateNode[], amount: readonly TemplateNode[]): TemplateNode => twoColumns([paragraph(label)], [paragraph(amount, { alignment: 'right' })]);
+
 const stat = (value: string, label: string): TemplateNode[] => [heading(2, value, 'center'), paragraph([text(label)], { alignment: 'center', style: SMALL })];
 
 /**
@@ -458,5 +494,86 @@ export const SECTION_PRESETS: readonly SectionPreset[] = [
 		],
 		category: 'marketing',
 		id: 'marketingFeature',
+	},
+	{
+		build: texts => [
+			section(
+				[
+					heading(3, texts.feedbackTitle, 'center'),
+					paragraph(ratings(['★', '★', '★', '★', '★'], STAR_LINK), { alignment: 'center' }),
+					paragraph([text(texts.feedbackHint)], { alignment: 'center', style: SMALL }),
+				],
+				'padding:24px 0'
+			),
+		],
+		category: 'feedback',
+		id: 'feedbackStars',
+	},
+	{
+		build: texts => [
+			section(
+				[
+					heading(3, texts.npsTitle, 'center'),
+					paragraph(
+						ratings(
+							Array.from({ length: 11 }, (_, score) => String(score)),
+							NUMBER_LINK
+						),
+						{ alignment: 'center' }
+					),
+					twoColumns([paragraph([text(texts.notLikely)], { style: SMALL })], [paragraph([text(texts.veryLikely)], { alignment: 'right', style: SMALL })]),
+				],
+				'padding:24px 0'
+			),
+		],
+		category: 'feedback',
+		id: 'feedbackNumbers',
+	},
+	{
+		build: (texts, images) => [
+			section(
+				[
+					photo(images.photo, texts.productName, 360),
+					heading(3, texts.productName, 'center'),
+					paragraph([text(texts.productPrice, [{ type: 'bold' }])], { alignment: 'center', style: 'font-size:20px' }),
+					paragraph([text(texts.productDescription)], { alignment: 'center', style: 'color:#6b7280' }),
+					button(texts.buyNow, 'center'),
+				],
+				'padding:24px 0'
+			),
+		],
+		category: 'ecommerce',
+		id: 'productSingle',
+	},
+	{
+		build: (texts, images) => {
+			const product = (name: string, price: string): TemplateNode[] => [
+				photo(images.photo, name, 270),
+				paragraph([text(name, [{ type: 'bold' }])], { alignment: 'center' }),
+				paragraph([text(price)], { alignment: 'center', style: 'color:#6b7280' }),
+				paragraph([link(texts.viewProduct)], { alignment: 'center' }),
+			];
+			return [section([twoColumns(product(texts.productName, texts.productPrice), product(texts.productName2, texts.productPrice2))], 'padding:16px 0')];
+		},
+		category: 'ecommerce',
+		id: 'productTwo',
+	},
+	{
+		build: texts => [
+			section(
+				[
+					heading(3, texts.orderTitle),
+					orderRow([text(`${texts.productName} × 1`)], [text(texts.productPrice)]),
+					orderRow([text(`${texts.productName2} × 1`)], [text(texts.productPrice2)]),
+					{ type: 'horizontalRule' },
+					orderRow([text(texts.subtotal)], [text(texts.subtotalPrice)]),
+					orderRow([text(texts.shipping)], [text(texts.shippingPrice)]),
+					orderRow([text(texts.total, [{ type: 'bold' }])], [text(texts.totalPrice, [{ type: 'bold' }])]),
+				],
+				'padding:16px 0'
+			),
+		],
+		category: 'ecommerce',
+		id: 'orderSummary',
 	},
 ];

@@ -55,6 +55,17 @@ describe('SECTION_PRESETS', () => {
 		expect(await buttons('marketingFeature', 'learnMore')).toBe(1);
 	});
 
+	test('feedback ratings are links', async () => {
+		const ratingLinks = async (id: string, style: string) => {
+			const preset = SECTION_PRESETS.find(candidate => candidate.id === id);
+			const rendered = preset ? await renderTemplate({ document: { content: [...preset.build(TEXTS, IMAGES)], type: 'doc' } }) : null;
+			return rendered?.ok ? (rendered.data.html.match(new RegExp(`<a href="#"[^>]*${style}`, 'g'))?.length ?? 0) : 0;
+		};
+
+		expect(await ratingLinks('feedbackStars', 'color:#f59e0b')).toBe(5);
+		expect(await ratingLinks('feedbackNumbers', 'border:1px solid #e5e7eb')).toBe(11);
+	});
+
 	test('galleries render their placeholder photos', async () => {
 		const count = async (id: string) => {
 			const preset = SECTION_PRESETS.find(candidate => candidate.id === id);
