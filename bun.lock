@@ -30,6 +30,7 @@
         "@templr/database": "workspace:*",
         "@templr/i18n": "workspace:*",
         "@templr/logging": "workspace:*",
+        "@templr/render": "workspace:*",
         "@templr/templates": "workspace:*",
         "@templr/ui": "workspace:*",
         "@tiptap/core": "catalog:",
@@ -149,6 +150,7 @@
         "@templr/database": "workspace:*",
         "@templr/logging": "workspace:*",
         "@templr/mailing": "workspace:*",
+        "@templr/platform-templates": "workspace:*",
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
         "zod": "catalog:",
@@ -176,6 +178,7 @@
         "@templr/audit": "workspace:*",
         "@templr/auth": "workspace:*",
         "@templr/database": "workspace:*",
+        "@templr/render": "workspace:*",
         "@templr/templates": "workspace:*",
         "drizzle-orm": "catalog:",
         "zod": "catalog:",
@@ -243,20 +246,22 @@
         "typescript": "catalog:",
       },
     },
-    "packages/templates": {
-      "name": "@templr/templates",
+    "packages/platform-templates": {
+      "name": "@templr/platform-templates",
+      "dependencies": {
+        "@templr/database": "workspace:*",
+        "@templr/render": "workspace:*",
+        "drizzle-orm": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "packages/render": {
+      "name": "@templr/render",
       "dependencies": {
         "@react-email/editor": "catalog:",
-        "@templr/assets": "workspace:*",
-        "@templr/audit": "workspace:*",
-        "@templr/auth": "workspace:*",
-        "@templr/database": "workspace:*",
         "@tiptap/core": "catalog:",
-        "domhandler": "catalog:",
-        "domutils": "catalog:",
-        "drizzle-orm": "catalog:",
-        "htmlparser2": "catalog:",
-        "juice": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
         "react-email": "catalog:",
@@ -266,6 +271,28 @@
       "devDependencies": {
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
+        "@types/sanitize-html": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/templates": {
+      "name": "@templr/templates",
+      "dependencies": {
+        "@templr/assets": "workspace:*",
+        "@templr/audit": "workspace:*",
+        "@templr/auth": "workspace:*",
+        "@templr/database": "workspace:*",
+        "@templr/render": "workspace:*",
+        "@tiptap/core": "catalog:",
+        "domhandler": "catalog:",
+        "domutils": "catalog:",
+        "drizzle-orm": "catalog:",
+        "htmlparser2": "catalog:",
+        "juice": "catalog:",
+        "sanitize-html": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
         "@types/sanitize-html": "catalog:",
         "typescript": "catalog:",
       },
@@ -966,6 +993,10 @@
     "@templr/mailing": ["@templr/mailing@workspace:packages/mailing"],
 
     "@templr/mercadopago": ["@templr/mercadopago@workspace:packages/mercadopago"],
+
+    "@templr/platform-templates": ["@templr/platform-templates@workspace:packages/platform-templates"],
+
+    "@templr/render": ["@templr/render@workspace:packages/render"],
 
     "@templr/templates": ["@templr/templates@workspace:packages/templates"],
 

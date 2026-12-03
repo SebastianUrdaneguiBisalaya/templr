@@ -6,7 +6,7 @@ import '@react-email/editor/styles/slash-command.css';
 import { imageSlashCommand, useEditorImage } from '@react-email/editor/plugins';
 import { BULLET_LIST, BUTTON, CODE, DIVIDER, FOUR_COLUMNS, H1, H2, H3, NUMBERED_LIST, QUOTE, SECTION, type SlashCommandItem, TEXT, THREE_COLUMNS, TWO_COLUMNS } from '@react-email/editor/ui';
 import { useTranslation } from '@templr/i18n/react';
-import { createTemplateExtensions } from '@templr/templates/extensions';
+import { createTemplateExtensions } from '@templr/render/extensions';
 import {
 	COMPONENT_NODE_TYPE,
 	DEFAULT_SPACER_HEIGHT,

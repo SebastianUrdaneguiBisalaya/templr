@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { savedTemplateDocumentSchema } from '../manage/schemas';
 import { DEFAULT_SPACER_HEIGHT, MAX_SPACER_HEIGHT, MIN_SPACER_HEIGHT, SPACER_NODE_TYPE, type TemplateDocument, type TemplateNode } from './document';
 import { renderTemplate } from './render';
+import { savedTemplateDocumentSchema } from './saved';
 
 const spacer = (height?: number | string): TemplateNode => (height === undefined ? { type: SPACER_NODE_TYPE } : { attrs: { height }, type: SPACER_NODE_TYPE });
 const doc = (...content: TemplateNode[]): TemplateDocument => ({ content, type: 'doc' });

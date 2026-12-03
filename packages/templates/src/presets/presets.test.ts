@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { createTemplateExtensions } from '@templr/render/extensions';
+import { savedTemplateDocumentSchema } from '@templr/render/saved';
 import { getSchema } from '@tiptap/core';
-import { savedTemplateDocumentSchema } from '../manage/schemas';
-import { createTemplateExtensions } from '../render/extensions';
 import { renderTemplate } from '../render/render';
 import { SECTION_PRESET_CATEGORIES, SECTION_PRESET_IDS, SECTION_PRESET_IMAGE_PATHS, SECTION_PRESET_TEXT_KEYS, SECTION_PRESETS, type SectionPresetImages, type SectionPresetTexts } from './presets';
 

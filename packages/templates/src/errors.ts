@@ -4,6 +4,7 @@
  * @module
  */
 
+import type { RenderError } from '@templr/render';
 import type { z } from 'zod';
 import type { TemplatesFailure, TemplatesResult, TemplatesSuccess } from './types';
 
@@ -115,4 +116,14 @@ function describeIssues(issues: readonly ZodIssue[], parentPath: readonly Proper
 		}
 		return [path.length > 0 ? `${path.map(String).join('.')}: ${issue.message}` : issue.message];
 	});
+}
+
+/**
+ * Converts an error of `@templr/render` into a {@link TemplatesError} with the
+ * same code, message and issues.
+ *
+ * @param error - The render error.
+ */
+export function fromRenderError(error: RenderError): TemplatesError {
+	return new TemplatesError(error.code, error.message, { cause: error, issues: error.issues });
 }

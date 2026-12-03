@@ -5,9 +5,9 @@
  * @module
  */
 
+import { HTML_NODE_TYPE, htmlOf, type TemplateDocument, type TemplateNode } from '@templr/render/document';
+import { listTemplateVariableUsages, TEMPLATE_VARIABLE_TEXT_PATTERN, type TemplateVariable } from '@templr/render/variables';
 import { failure, fromZodError, success, TemplatesError } from '../errors';
-import { HTML_NODE_TYPE, htmlOf, type TemplateDocument, type TemplateNode } from '../render/document';
-import { listTemplateVariableUsages, TEMPLATE_VARIABLE_TEXT_PATTERN, type TemplateVariable } from '../render/variables';
 import type { TemplatesResult } from '../types';
 import { type TemplateVariableChange, templateVariableChangeSchema } from './schemas';
 

@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 import { failure, fromZodError, success } from '../errors';
-import type { TemplatesResult } from '../types';
+import type { RenderResult } from '../types';
 
 /** Placeholder values by key: non-empty keys, text values. Missing keys use the placeholder's fallback. */
 export const templateValuesSchema = z.record(z.string().min(1), z.string()).readonly();
@@ -20,7 +20,7 @@ export type TemplateValues = z.output<typeof templateValuesSchema>;
  * @param values - The raw values; `undefined` means none.
  * @returns The values, or `invalid_input` listing every invalid entry.
  */
-export function parseTemplateValues(values: z.input<typeof templateValuesSchema> | undefined): TemplatesResult<TemplateValues> {
+export function parseTemplateValues(values: z.input<typeof templateValuesSchema> | undefined): RenderResult<TemplateValues> {
 	const parsed = templateValuesSchema.safeParse(values ?? {});
 	return parsed.success ? success(parsed.data) : failure(fromZodError('invalid_input', 'The placeholder values are invalid.', parsed.error));
 }

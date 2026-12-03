@@ -10,8 +10,8 @@
  * @module
  */
 
-import type { TemplateNode } from '../render/document';
-import { SOCIAL_NODE_TYPE } from '../render/social';
+import type { TemplateNode } from '@templr/render/document';
+import { SOCIAL_NODE_TYPE } from '@templr/render/social';
 
 /** The placeholder texts the presets use, by key. */
 export const SECTION_PRESET_TEXT_KEYS = [

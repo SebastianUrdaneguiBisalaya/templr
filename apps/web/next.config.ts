@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
 		'@templr/i18n',
 		'@templr/logging',
 		'@templr/mailing',
+		'@templr/platform-templates',
+		'@templr/render',
 		'@templr/templates',
 		'@templr/ui',
 	],

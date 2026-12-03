@@ -2,7 +2,7 @@
 
 import './component-block.css';
 import { useTranslation } from '@templr/i18n/react';
-import { SocialNode } from '@templr/templates/extensions';
+import { SocialNode } from '@templr/render/extensions';
 import { SOCIAL_NETWORKS, type SocialAttributes, socialAttributesSchema, socialIconPath } from '@templr/templates/schemas';
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { Share2Icon } from 'lucide-react';

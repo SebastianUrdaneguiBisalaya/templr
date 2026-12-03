@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { savedTemplateDocumentSchema } from '../manage/schemas';
 import { HTML_NODE_TYPE, MAX_HTML_BLOCK_BYTES, type TemplateDocument, type TemplateNode } from './document';
 import { fillHtmlBlocks, sanitizeHtmlBlock, sanitizeHtmlBlocks } from './html';
 import { renderTemplate } from './render';
+import { savedTemplateDocumentSchema } from './saved';
 
 const htmlBlock = (html: string): TemplateNode => ({ attrs: { html }, type: HTML_NODE_TYPE });
 const doc = (...content: TemplateNode[]): TemplateDocument => ({ content, type: 'doc' });

@@ -7,12 +7,12 @@
 
 import { db } from '@templr/database';
 import { components } from '@templr/database/schema';
+import { inlineComponents, listComponentIds } from '@templr/render/components';
+import { type TemplateDocument, templateDocumentSchema } from '@templr/render/document';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { attempt, success } from '../errors';
 import type { TemplatesResult } from '../types';
-import { inlineComponents, listComponentIds } from './components';
-import { type TemplateDocument, templateDocumentSchema } from './document';
 
 const componentIdSchema = z.uuid();
 

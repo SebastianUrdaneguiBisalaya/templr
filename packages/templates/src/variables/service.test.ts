@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { AuditEventInput } from '@templr/audit/events';
+import type { TemplateDocument } from '@templr/render/document';
 import { failure, TemplatesError } from '../errors';
-import type { TemplateDocument } from '../render/document';
 import type { TemplatesResult } from '../types';
 import { type DraftChange, type StoredDraft, templateVariableService } from './service';
 
