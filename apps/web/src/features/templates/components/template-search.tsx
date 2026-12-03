@@ -4,33 +4,20 @@ import { useTranslation } from '@templr/i18n/react';
 import { MAX_TEMPLATE_SEARCH_LENGTH } from '@templr/templates/schemas';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@templr/ui/components/input-group';
 import { SearchIcon } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
-import { templatesListPath } from '../paths';
+import { debounce, useQueryStates } from 'nuqs';
+import { templatesSearchParams } from '../search-params';
 
 /** How long to wait after typing before searching. */
 const SEARCH_DELAY_MS = 300;
 
-interface TemplateSearchProps {
-	/** The current search text, from the URL. */
-	readonly initialQuery: string;
-}
-
-/** Searches the templates by name: updates the `q` search param while typing, back to the first page. */
-export function TemplateSearch({ initialQuery }: TemplateSearchProps) {
+/**
+ * Searches the templates by name. The text lives in the URL (`q`, through
+ * `nuqs`), updated shortly after typing; a new search goes back to the first
+ * page and renders the list again on the server.
+ */
+export function TemplateSearch() {
 	const { t } = useTranslation();
-	const router = useRouter();
-	const [query, setQuery] = useState(initialQuery);
-	const first = useRef(true);
-
-	useEffect(() => {
-		if (first.current) {
-			first.current = false;
-			return;
-		}
-		const timer = setTimeout(() => router.replace(templatesListPath({ q: query.trim() })), SEARCH_DELAY_MS);
-		return () => clearTimeout(timer);
-	}, [query, router]);
+	const [{ q }, setParams] = useQueryStates({ cursor: templatesSearchParams.cursor, q: templatesSearchParams.q }, { shallow: false });
 
 	return (
 		<InputGroup className='max-w-xs'>
@@ -40,10 +27,10 @@ export function TemplateSearch({ initialQuery }: TemplateSearchProps) {
 			<InputGroupInput
 				aria-label={t('templates.search')}
 				maxLength={MAX_TEMPLATE_SEARCH_LENGTH}
-				onChange={event => setQuery(event.target.value)}
+				onChange={event => void setParams({ cursor: null, q: event.target.value }, { limitUrlUpdates: debounce(SEARCH_DELAY_MS) })}
 				placeholder={t('templates.search')}
 				type='search'
-				value={query}
+				value={q}
 			/>
 		</InputGroup>
 	);

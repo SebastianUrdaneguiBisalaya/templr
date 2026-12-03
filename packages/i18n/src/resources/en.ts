@@ -125,6 +125,13 @@ export const en = {
 			signOutFailed: 'We could not sign you out. Please try again.',
 		},
 	},
+	lists: {
+		order: {
+			label: 'Sort by',
+			desc: 'Last updated: newest first',
+			asc: 'Last updated: oldest first',
+		},
+	},
 	templates: {
 		title: 'Templates',
 		create: 'New template',
