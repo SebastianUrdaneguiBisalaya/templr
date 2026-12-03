@@ -34,7 +34,7 @@ export async function CheckoutContent() {
 				<p className='text-sm text-muted-foreground'>{t('billing.checkout.description')}</p>
 			</div>
 			{subscription ? (
-				<Empty className='rounded-xl border border-dashed'>
+				<Empty className='rounded-xl'>
 					<EmptyHeader>
 						<EmptyMedia variant='icon'>
 							<CircleCheckIcon />
@@ -49,7 +49,7 @@ export async function CheckoutContent() {
 					</EmptyContent>
 				</Empty>
 			) : plans.length === 0 ? (
-				<Empty className='rounded-xl border border-dashed'>
+				<Empty className='rounded-xl'>
 					<EmptyHeader>
 						<EmptyMedia variant='icon'>
 							<CreditCardIcon />
