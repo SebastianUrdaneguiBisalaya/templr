@@ -14,6 +14,8 @@ export const TOGGLE_SIDEBAR_HOTKEY = 'mod+b';
 
 interface AppSidebarProps {
 	readonly activeWorkspaceId: string | null;
+	/** Whether billing is enabled on the instance. */
+	readonly billingEnabled: boolean;
 	readonly workspaces: readonly WorkspaceOption[];
 }
 
@@ -22,7 +24,7 @@ interface AppSidebarProps {
  * command palette, main navigation and the signed-in user. Collapses to icons
  * with the toggle or with `⌘B` / `Ctrl+B`.
  */
-export function AppSidebar({ activeWorkspaceId, workspaces }: AppSidebarProps) {
+export function AppSidebar({ activeWorkspaceId, billingEnabled, workspaces }: AppSidebarProps) {
 	const { toggleSidebar } = useSidebar();
 
 	useHotkeys(TOGGLE_SIDEBAR_HOTKEY, event => {
@@ -45,13 +47,13 @@ export function AppSidebar({ activeWorkspaceId, workspaces }: AppSidebarProps) {
 				<SidebarGroup className='p-0'>
 					<SidebarGroupContent>
 						<SidebarMenu>
-							<CommandPalette hasWorkspace={activeWorkspaceId !== null} />
+							<CommandPalette billingEnabled={billingEnabled} hasWorkspace={activeWorkspaceId !== null} />
 						</SidebarMenu>
 					</SidebarGroupContent>
 				</SidebarGroup>
 			</SidebarHeader>
 			<SidebarContent>
-				<NavMain hasWorkspace={activeWorkspaceId !== null} />
+				<NavMain billingEnabled={billingEnabled} hasWorkspace={activeWorkspaceId !== null} />
 			</SidebarContent>
 			<SidebarFooter>
 				<NavUser />

@@ -1,0 +1,131 @@
+/**
+ * Billing: the plans offered, the subscriptions of each user and their
+ * payments, charged through Mercado Pago. The tables exist on every instance;
+ * without Mercado Pago configured (self-hosted) they stay empty.
+ *
+ * A subscription belongs to a user, not to a workspace. Subscriptions and
+ * payments are an accounting record: when a user is deleted their rows are
+ * kept with `user_id` set to null. No card number or card token is stored.
+ *
+ * @module
+ */
+
+import { sql } from 'drizzle-orm';
+import { boolean, index, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { user } from './auth';
+
+/** The unit of a billing frequency. */
+export const BILLING_FREQUENCY_TYPES = ['days', 'months'] as const;
+
+/**
+ * The status of a subscription, as Mercado Pago reports it:
+ *
+ * - `pending`: created but not yet authorized.
+ * - `authorized`: active; charged on every period.
+ * - `paused`: no charges until it is resumed.
+ * - `cancelled`: final; never charged again.
+ */
+export const BILLING_SUBSCRIPTION_STATUSES = ['pending', 'authorized', 'paused', 'cancelled'] as const;
+
+/** The status of a payment, as Mercado Pago reports it. */
+export const BILLING_PAYMENT_STATUSES = ['pending', 'approved', 'authorized', 'in_process', 'in_mediation', 'rejected', 'cancelled', 'refunded', 'charged_back'] as const;
+
+const money = (name: string) => numeric(name, { mode: 'number', precision: 12, scale: 2 });
+
+/** The plans offered on the billing page. Each one mirrors a Mercado Pago plan. */
+export const billingPlans = pgTable(
+	'billing_plans',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		name: text('name').notNull(),
+		description: text('description').notNull().default(''),
+		amount: money('amount').notNull(),
+		/** ISO 4217 code, e.g. `USD` or `PEN`. */
+		currency: text('currency').notNull(),
+		frequency: integer('frequency').notNull(),
+		frequencyType: text('frequency_type', { enum: BILLING_FREQUENCY_TYPES }).notNull(),
+		/** The id of the plan in Mercado Pago (`preapproval_plan_id`). */
+		mercadopagoPlanId: text('mercadopago_plan_id').notNull().unique(),
+		/** Inactive plans are no longer offered; existing subscriptions keep them. */
+		active: boolean('active').notNull().default(true),
+		/** The order on the billing page, lowest first. */
+		position: integer('position').notNull().default(0),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+		updatedAt: timestamp('updated_at', { withTimezone: true })
+			.defaultNow()
+			.notNull()
+			.$onUpdate(() => new Date()),
+	},
+	table => [index('billing_plans_active_position_idx').on(table.active, table.position)]
+);
+
+/** The subscriptions of the users, one row per Mercado Pago subscription. */
+export const billingSubscriptions = pgTable(
+	'billing_subscriptions',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		/** Null once the user is deleted; the row is kept as a record. */
+		userId: uuid('user_id').references(() => user.id, { onDelete: 'set null' }),
+		planId: uuid('plan_id').references(() => billingPlans.id, { onDelete: 'set null' }),
+		/** The id of the subscription in Mercado Pago (`preapproval` id). */
+		mercadopagoSubscriptionId: text('mercadopago_subscription_id').notNull().unique(),
+		mercadopagoPlanId: text('mercadopago_plan_id'),
+		status: text('status', { enum: BILLING_SUBSCRIPTION_STATUSES }).notNull(),
+		amount: money('amount'),
+		currency: text('currency'),
+		frequency: integer('frequency'),
+		frequencyType: text('frequency_type', { enum: BILLING_FREQUENCY_TYPES }),
+		payerEmail: text('payer_email'),
+		nextPaymentAt: timestamp('next_payment_at', { withTimezone: true }),
+		cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+		updatedAt: timestamp('updated_at', { withTimezone: true })
+			.defaultNow()
+			.notNull()
+			.$onUpdate(() => new Date()),
+	},
+	table => [
+		index('billing_subscriptions_user_id_created_at_idx').on(table.userId, table.createdAt.desc()),
+		/** A user has at most one subscription that is not cancelled. */
+		uniqueIndex('billing_subscriptions_one_active_per_user_idx').on(table.userId).where(sql`${table.status} <> 'cancelled'`),
+	]
+);
+
+/** The payments (transactions) of the subscriptions, one row per Mercado Pago payment. */
+export const billingPayments = pgTable(
+	'billing_payments',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		/** Null once the user is deleted; the row is kept as a record. */
+		userId: uuid('user_id').references(() => user.id, { onDelete: 'set null' }),
+		subscriptionId: uuid('subscription_id').references(() => billingSubscriptions.id, { onDelete: 'set null' }),
+		/** The id of the payment in Mercado Pago. Unique, so webhook updates are upserts. */
+		mercadopagoPaymentId: text('mercadopago_payment_id').notNull().unique(),
+		/** The id of the invoice (scheduled charge) that produced the payment. */
+		mercadopagoInvoiceId: text('mercadopago_invoice_id'),
+		status: text('status', { enum: BILLING_PAYMENT_STATUSES }).notNull(),
+		/** Why the payment has its status, e.g. `cc_rejected_insufficient_amount`. */
+		statusDetail: text('status_detail'),
+		amount: money('amount').notNull(),
+		amountRefunded: money('amount_refunded').notNull().default(0),
+		currency: text('currency').notNull(),
+		/** The card brand, e.g. `visa`. */
+		paymentMethodId: text('payment_method_id'),
+		cardLastFourDigits: text('card_last_four_digits'),
+		paidAt: timestamp('paid_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+		updatedAt: timestamp('updated_at', { withTimezone: true })
+			.defaultNow()
+			.notNull()
+			.$onUpdate(() => new Date()),
+	},
+	table => [index('billing_payments_user_id_created_at_idx').on(table.userId, table.createdAt.desc())]
+);
+
+/** The Mercado Pago webhook events already processed, so a duplicated notification is skipped. */
+export const billingWebhookEvents = pgTable('billing_webhook_events', {
+	/** The stable event id given by `@templr/mercadopago`. */
+	id: text('id').primaryKey(),
+	type: text('type').notNull(),
+	processedAt: timestamp('processed_at', { withTimezone: true }).defaultNow().notNull(),
+});

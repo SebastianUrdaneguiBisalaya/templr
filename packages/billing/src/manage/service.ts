@@ -1,0 +1,322 @@
+/**
+ * The billing rules over their dependencies (the stored rows and the Mercado
+ * Pago client), so they run without a database or network in tests.
+ *
+ * - Only users who own at least one workspace can use billing; anyone else gets `not_found`.
+ * - A subscription belongs to a user; every query is filtered by the session user id.
+ * - A user has at most one subscription that is not cancelled. There is no
+ *   proration: changing plans is cancelling and subscribing again.
+ * - Webhook events are confirmed by `@templr/mercadopago` before they get here,
+ *   and each one is applied once.
+ *
+ * @module
+ */
+
+import type { Invoice, MercadoPago, MercadoPagoError, Payment, Subscription, WebhookEvent } from '@templr/mercadopago';
+import { attempt, BillingError, type BillingResult, failure, fromZodError, success } from '../errors';
+import {
+	type BillingOverview,
+	type BillingPaymentRow,
+	type BillingPlan,
+	type BillingPlanRow,
+	type BillingSubscription,
+	type BillingSubscriptionRow,
+	type CreateBillingPlanInput,
+	createBillingPlanInputSchema,
+	type SubscribeInput,
+	subscribeInputSchema,
+	toBillingPayment,
+	toBillingPlan,
+	toBillingSubscription,
+} from './schemas';
+
+/** How many payments the overview shows. */
+export const OVERVIEW_PAYMENT_LIMIT = 50;
+
+/** The prefix of the `external_reference` sent to Mercado Pago, followed by the user id. */
+const USER_REFERENCE_PREFIX = 'user:';
+
+/** The values of a subscription row that come from Mercado Pago. */
+export type SubscriptionValues = Omit<BillingSubscriptionRow, 'createdAt' | 'id' | 'updatedAt'>;
+
+/** The values of a payment row that come from Mercado Pago. */
+export type PaymentValues = Omit<BillingPaymentRow, 'createdAt' | 'id' | 'updatedAt'>;
+
+/** The stored plans, subscriptions, payments and processed events. */
+export interface BillingRepository {
+	/** The active plan with this id, or `undefined`. */
+	readonly findActivePlan: (id: string) => Promise<BillingPlanRow | undefined>;
+	/** The user's subscription that is not cancelled, or `undefined`. */
+	readonly findCurrentSubscription: (userId: string) => Promise<BillingSubscriptionRow | undefined>;
+	/** The plan mirroring this Mercado Pago plan, or `undefined`. */
+	readonly findPlanByMercadoPagoId: (mercadopagoPlanId: string) => Promise<BillingPlanRow | undefined>;
+	/** The subscription with this Mercado Pago id, or `undefined`. */
+	readonly findSubscriptionByMercadoPagoId: (mercadopagoSubscriptionId: string) => Promise<BillingSubscriptionRow | undefined>;
+	/** Inserts a plan and returns its row. */
+	readonly insertPlan: (values: Omit<BillingPlanRow, 'active' | 'createdAt' | 'id' | 'updatedAt'>) => Promise<BillingPlanRow>;
+	/** Whether this event was already applied. */
+	readonly isEventProcessed: (eventId: string) => Promise<boolean>;
+	/** Whether the user owns at least one workspace. */
+	readonly isWorkspaceOwner: (userId: string) => Promise<boolean>;
+	/** The active plans, in page order. */
+	readonly listActivePlans: () => Promise<readonly BillingPlanRow[]>;
+	/** The user's latest payments, newest first. */
+	readonly listPayments: (userId: string, limit: number) => Promise<readonly BillingPaymentRow[]>;
+	/** Records that this event was applied. */
+	readonly markEventProcessed: (eventId: string, type: string) => Promise<void>;
+	/** Updates the payment with the same Mercado Pago id, if stored, and returns whether it was. */
+	readonly updatePaymentByMercadoPagoId: (mercadopagoPaymentId: string, changes: Pick<PaymentValues, 'amountRefunded' | 'paidAt' | 'status' | 'statusDetail'>) => Promise<boolean>;
+	/** Changes the plan mirroring this Mercado Pago plan. */
+	readonly updatePlanByMercadoPagoId: (mercadopagoPlanId: string, changes: Pick<BillingPlanRow, 'amount' | 'currency' | 'frequency' | 'frequencyType'>) => Promise<void>;
+	/** Inserts the payment, or updates the one with the same Mercado Pago id. */
+	readonly upsertPayment: (values: PaymentValues) => Promise<BillingPaymentRow>;
+	/** Inserts the subscription, or updates the one with the same Mercado Pago id. */
+	readonly upsertSubscription: (values: SubscriptionValues) => Promise<BillingSubscriptionRow>;
+}
+
+/** The Mercado Pago operations billing uses. */
+export type BillingMercadoPago = Pick<MercadoPago, 'payments' | 'plans' | 'subscriptions'>;
+
+/** What the service depends on. */
+export interface BillingServiceDeps {
+	/** The Mercado Pago client. */
+	readonly mercadoPago: BillingMercadoPago;
+	/** Returns the current time. */
+	readonly now: () => Date;
+	/** The stored rows. */
+	readonly repository: BillingRepository;
+}
+
+/** Whether a webhook event changed the stored data. */
+export interface AppliedEvent {
+	readonly applied: boolean;
+}
+
+/** The billing operations. */
+export interface BillingService {
+	/** Applies a confirmed webhook event of `@templr/mercadopago`, once. */
+	readonly applyEvent: (event: WebhookEvent) => Promise<BillingResult<AppliedEvent>>;
+	/** Cancels the user's subscription. It is final: it is never charged again. */
+	readonly cancel: (userId: string) => Promise<BillingResult<BillingSubscription>>;
+	/** Creates a plan in Mercado Pago and stores it. For operators; no user is involved. */
+	readonly createPlan: (input: CreateBillingPlanInput) => Promise<BillingResult<BillingPlan>>;
+	/** The plans, the current subscription and the latest payments of the user. */
+	readonly overview: (userId: string) => Promise<BillingResult<BillingOverview>>;
+	/** Subscribes the user to a plan with a card token. */
+	readonly subscribe: (userId: string, input: SubscribeInput) => Promise<BillingResult<BillingSubscription>>;
+}
+
+/**
+ * Creates the billing operations.
+ *
+ * @param deps - The repository, the Mercado Pago client and the clock.
+ */
+export function billingService(deps: BillingServiceDeps): BillingService {
+	const { mercadoPago, now, repository } = deps;
+
+	/** `not_found` unless the user owns a workspace. */
+	async function authorize(userId: string): Promise<BillingResult<string>> {
+		const owner = await attempt('Could not check the billing access.', () => repository.isWorkspaceOwner(userId));
+		if (!owner.ok) return owner;
+		return owner.data ? success(userId) : failure(new BillingError('not_found', 'Billing is not available for this user.'));
+	}
+
+	/** Stores a subscription confirmed by Mercado Pago, keeping the stored user and plan when the subscription has none. */
+	async function storeSubscription(subscription: Subscription, known: { readonly payerEmail?: string | null; readonly planId?: string | null; readonly userId: string | null }) {
+		const plan = subscription.planId ? await repository.findPlanByMercadoPagoId(subscription.planId) : undefined;
+		return await repository.upsertSubscription({
+			amount: subscription.amount,
+			cancelledAt: subscription.status === 'cancelled' ? (subscription.updatedAt ? new Date(subscription.updatedAt) : now()) : null,
+			currency: subscription.currency,
+			frequency: subscription.frequency,
+			frequencyType: subscription.frequencyType,
+			mercadopagoPlanId: subscription.planId,
+			mercadopagoSubscriptionId: subscription.id,
+			nextPaymentAt: subscription.status === 'cancelled' || !subscription.nextPaymentDate ? null : new Date(subscription.nextPaymentDate),
+			payerEmail: known.payerEmail ?? null,
+			planId: plan?.id ?? known.planId ?? null,
+			status: subscription.status,
+			userId: known.userId,
+		});
+	}
+
+	/** Stores the payment of an invoice for a stored subscription. */
+	async function storeInvoicePayment(invoice: Invoice): Promise<BillingResult<AppliedEvent>> {
+		const paymentId = invoice.payment?.id;
+		if (!paymentId) return success({ applied: false });
+		const subscription = await attempt('Could not read the subscription.', () => repository.findSubscriptionByMercadoPagoId(invoice.subscriptionId));
+		if (!subscription.ok) return subscription;
+		const linked = subscription.data;
+		if (!linked) return success({ applied: false });
+
+		const payment = await mercadoPago.payments.getPayment(paymentId);
+		if (!payment.ok) return failure(fromProvider(payment.error));
+		const stored = await attempt('Could not store the payment.', () => repository.upsertPayment(paymentValues(payment.data, { invoiceId: invoice.id, subscription: linked })));
+		return stored.ok ? success({ applied: true }) : stored;
+	}
+
+	async function apply(event: WebhookEvent): Promise<BillingResult<AppliedEvent>> {
+		switch (event.type) {
+			case 'ignored':
+				return success({ applied: false });
+			case 'plan.updated': {
+				const { plan } = event;
+				const updated = await attempt('Could not update the plan.', () =>
+					repository.updatePlanByMercadoPagoId(plan.id, { amount: plan.amount, currency: plan.currency, frequency: plan.frequency, frequencyType: plan.frequencyType })
+				);
+				return updated.ok ? success({ applied: true }) : updated;
+			}
+			case 'subscription.authorized':
+			case 'subscription.cancelled':
+			case 'subscription.paused':
+			case 'subscription.pending': {
+				const { subscription } = event;
+				const stored = await attempt('Could not read the subscription.', () => repository.findSubscriptionByMercadoPagoId(subscription.id));
+				if (!stored.ok) return stored;
+				const userId = stored.data?.userId ?? userIdOf(subscription.externalReference);
+				// A subscription created outside Templr (no stored row, no user reference) is not ours.
+				if (!stored.data && !userId) return success({ applied: false });
+				const saved = await attempt('Could not store the subscription.', () =>
+					storeSubscription(subscription, { payerEmail: stored.data?.payerEmail, planId: stored.data?.planId, userId: userId ?? null })
+				);
+				return saved.ok ? success({ applied: true }) : saved;
+			}
+			case 'invoice.cancelled':
+			case 'invoice.failed':
+			case 'invoice.paid':
+			case 'invoice.pending':
+			case 'invoice.retrying':
+			case 'invoice.scheduled':
+				return await storeInvoicePayment(event.invoice);
+			default: {
+				// Every `payment.*` event: only payments already linked to a subscription (through their invoice) are tracked.
+				const { payment } = event;
+				const updated = await attempt('Could not update the payment.', () =>
+					repository.updatePaymentByMercadoPagoId(payment.id, {
+						amountRefunded: payment.amountRefunded,
+						paidAt: payment.approvedAt ? new Date(payment.approvedAt) : null,
+						status: payment.status,
+						statusDetail: payment.statusDetail,
+					})
+				);
+				return updated.ok ? success({ applied: updated.data }) : updated;
+			}
+		}
+	}
+
+	return {
+		async applyEvent(event) {
+			if (event.type === 'ignored') return success({ applied: false });
+			const processed = await attempt('Could not read the processed events.', () => repository.isEventProcessed(event.id));
+			if (!processed.ok) return processed;
+			if (processed.data) return success({ applied: false });
+
+			const applied = await apply(event);
+			// Not marked when it fails, so Mercado Pago's retry applies it again.
+			if (!applied.ok) return applied;
+			const marked = await attempt('Could not record the processed event.', () => repository.markEventProcessed(event.id, event.type));
+			return marked.ok ? applied : marked;
+		},
+
+		async cancel(userId) {
+			const access = await authorize(userId);
+			if (!access.ok) return access;
+			const current = await attempt('Could not read the subscription.', () => repository.findCurrentSubscription(userId));
+			if (!current.ok) return current;
+			if (!current.data) return failure(new BillingError('not_found', 'There is no subscription to cancel.'));
+			const row = current.data;
+
+			const cancelled = await mercadoPago.subscriptions.cancel(row.mercadopagoSubscriptionId, { idempotencyKey: `cancel:${row.mercadopagoSubscriptionId}` });
+			if (!cancelled.ok) return failure(fromProvider(cancelled.error));
+			const saved = await attempt('Could not store the subscription.', () => storeSubscription(cancelled.data, row));
+			return saved.ok ? success(toBillingSubscription(saved.data)) : saved;
+		},
+
+		async createPlan(input) {
+			const parsed = createBillingPlanInputSchema.safeParse(input);
+			if (!parsed.success) return failure(fromZodError('invalid_input', 'Invalid plan.', parsed.error));
+			const { backUrl, description, name, position, ...recurrence } = parsed.data;
+
+			const created = await mercadoPago.plans.create({ ...recurrence, backUrl, title: name });
+			if (!created.ok) return failure(fromProvider(created.error));
+			const plan = created.data;
+			const stored = await attempt('Could not store the plan.', () =>
+				repository.insertPlan({
+					amount: plan.amount,
+					currency: plan.currency,
+					description,
+					frequency: plan.frequency,
+					frequencyType: plan.frequencyType,
+					mercadopagoPlanId: plan.id,
+					name,
+					position,
+				})
+			);
+			return stored.ok ? success(toBillingPlan(stored.data)) : stored;
+		},
+
+		async overview(userId) {
+			const access = await authorize(userId);
+			if (!access.ok) return access;
+			const read = await attempt('Could not read the billing data.', () =>
+				Promise.all([repository.listActivePlans(), repository.findCurrentSubscription(userId), repository.listPayments(userId, OVERVIEW_PAYMENT_LIMIT)])
+			);
+			if (!read.ok) return read;
+			const [plans, subscription, payments] = read.data;
+			return success({ payments: payments.map(toBillingPayment), plans: plans.map(toBillingPlan), subscription: subscription ? toBillingSubscription(subscription) : null });
+		},
+
+		async subscribe(userId, input) {
+			const parsed = subscribeInputSchema.safeParse(input);
+			if (!parsed.success) return failure(fromZodError('invalid_input', 'Invalid subscription.', parsed.error));
+			const access = await authorize(userId);
+			if (!access.ok) return access;
+
+			const read = await attempt('Could not read the billing data.', () => Promise.all([repository.findActivePlan(parsed.data.planId), repository.findCurrentSubscription(userId)]));
+			if (!read.ok) return read;
+			const [plan, current] = read.data;
+			if (!plan) return failure(new BillingError('not_found', 'The plan does not exist.'));
+			if (current) return failure(new BillingError('already_subscribed', 'Cancel the current subscription before subscribing to another plan.'));
+
+			const created = await mercadoPago.subscriptions.create(
+				{ cardTokenId: parsed.data.cardTokenId, externalReference: `${USER_REFERENCE_PREFIX}${userId}`, payerEmail: parsed.data.payerEmail, planId: plan.mercadopagoPlanId },
+				// A card token is single-use, so it identifies this attempt: a retry of the same request is applied once.
+				{ idempotencyKey: `subscribe:${parsed.data.cardTokenId}` }
+			);
+			if (!created.ok) return failure(fromProvider(created.error));
+			const saved = await attempt('Could not store the subscription.', () => storeSubscription(created.data, { payerEmail: parsed.data.payerEmail, planId: plan.id, userId }));
+			return saved.ok ? success(toBillingSubscription(saved.data)) : saved;
+		},
+	};
+}
+
+/** The user id of an `external_reference` sent by {@link BillingService.subscribe}, or `null`. */
+function userIdOf(externalReference: string | null): string | null {
+	if (!externalReference?.startsWith(USER_REFERENCE_PREFIX)) return null;
+	const id = externalReference.slice(USER_REFERENCE_PREFIX.length);
+	return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : null;
+}
+
+/** Maps a payment of Mercado Pago to the values of its row. */
+function paymentValues(payment: Payment, link: { readonly invoiceId: string; readonly subscription: BillingSubscriptionRow }): PaymentValues {
+	return {
+		amount: payment.amount,
+		amountRefunded: payment.amountRefunded,
+		cardLastFourDigits: payment.cardLastFourDigits,
+		currency: payment.currency,
+		mercadopagoInvoiceId: link.invoiceId,
+		mercadopagoPaymentId: payment.id,
+		paidAt: payment.approvedAt ? new Date(payment.approvedAt) : null,
+		paymentMethodId: payment.paymentMethodId,
+		status: payment.status,
+		statusDetail: payment.statusDetail,
+		subscriptionId: link.subscription.id,
+		userId: link.subscription.userId,
+	};
+}
+
+/** Maps a Mercado Pago error: rejections the payer can fix become `payment_rejected`, the rest `provider_error`. */
+function fromProvider(error: MercadoPagoError): BillingError {
+	if (error.code === 'bad_request') return new BillingError('payment_rejected', error.message, { cause: error, issues: error.issues });
+	return new BillingError('provider_error', 'Mercado Pago could not complete the request. Try again later.', { cause: error });
+}

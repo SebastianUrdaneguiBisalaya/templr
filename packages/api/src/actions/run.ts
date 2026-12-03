@@ -8,13 +8,14 @@
 
 import type { AssetsError } from '@templr/assets';
 import type { AuthError } from '@templr/auth';
+import type { BillingError } from '@templr/billing';
 import type { ComponentsError } from '@templr/components';
 import type { TemplatesError } from '@templr/templates';
 import type { z } from 'zod';
 import { type ActionResult, invalidInput, toActionError, toActionResult } from './result';
 
 /** A result returned by a package. */
-export type PackageResult<T> = { readonly data: T; readonly ok: true } | { readonly error: AuthError | TemplatesError | AssetsError | ComponentsError; readonly ok: false };
+export type PackageResult<T> = { readonly data: T; readonly ok: true } | { readonly error: AuthError | TemplatesError | AssetsError | ComponentsError | BillingError; readonly ok: false };
 
 /**
  * What session-based operations depend on; injected so tests run without

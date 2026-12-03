@@ -1,4 +1,5 @@
 import { toPublicUser } from '@templr/auth';
+import { billingEnabled } from '@/lib/billing/server';
 import { getSession } from '@/lib/session';
 import { getActiveWorkspace } from '@/lib/workspaces/active';
 import type { WorkspaceOption } from '../workspaces';
@@ -22,7 +23,7 @@ export async function SessionSidebar() {
 
 	return (
 		<WorkspaceProviders roles={active?.roles ?? []} user={toPublicUser(session.data.user)} workspaceId={active?.id ?? null}>
-			<AppSidebar activeWorkspaceId={active?.id ?? null} workspaces={workspaces} />
+			<AppSidebar activeWorkspaceId={active?.id ?? null} billingEnabled={billingEnabled} workspaces={workspaces} />
 			{state?.persist && active && <EnsureActiveWorkspace workspaceId={active.id} />}
 		</WorkspaceProviders>
 	);

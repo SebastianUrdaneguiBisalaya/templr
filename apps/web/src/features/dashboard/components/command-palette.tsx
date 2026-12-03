@@ -7,7 +7,7 @@ import { useHotkeys } from '@usehotkeys/react';
 import { SearchIcon } from 'lucide-react';
 import { useState } from 'react';
 import { PermissionGate } from '@/features/permissions/permission-gate';
-import { NAV_ITEMS, navPermission } from '../navigation';
+import { navItems, navPermission } from '../navigation';
 import { HotkeyHint } from './hotkey-hint';
 import { useGuardedNavigate } from './unsaved-changes';
 
@@ -15,6 +15,8 @@ import { useGuardedNavigate } from './unsaved-changes';
 export const COMMAND_PALETTE_HOTKEY = 'mod+k';
 
 interface CommandPaletteProps {
+	/** Whether billing is enabled on the instance. */
+	readonly billingEnabled: boolean;
 	/** Whether the user has an active workspace. */
 	readonly hasWorkspace: boolean;
 }
@@ -23,7 +25,7 @@ interface CommandPaletteProps {
  * The sidebar entry that opens the command palette, and the palette itself:
  * quick navigation to the platform pages. Opens on click or with `⌘K` / `Ctrl+K`.
  */
-export function CommandPalette({ hasWorkspace }: CommandPaletteProps) {
+export function CommandPalette({ billingEnabled, hasWorkspace }: CommandPaletteProps) {
 	const { t } = useTranslation();
 	const navigate = useGuardedNavigate();
 	const [open, setOpen] = useState(false);
@@ -55,7 +57,7 @@ export function CommandPalette({ hasWorkspace }: CommandPaletteProps) {
 					<CommandList>
 						<CommandEmpty>{t('dashboard.commandPalette.empty')}</CommandEmpty>
 						<CommandGroup heading={t('dashboard.commandPalette.navigation')}>
-							{NAV_ITEMS.map(item => (
+							{navItems(billingEnabled).map(item => (
 								<PermissionGate key={item.href} permission={navPermission(item, hasWorkspace)}>
 									<CommandItem onSelect={() => go(item.href)} value={t(`dashboard.nav.${item.label}`)}>
 										<item.icon />
