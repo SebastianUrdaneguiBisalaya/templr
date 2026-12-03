@@ -61,12 +61,10 @@ export const en = {
 		},
 	},
 	dashboard: {
-		title: 'Dashboard',
 		nav: {
 			apiKeys: 'API keys',
 			assets: 'Assets',
 			components: 'Components',
-			dashboard: 'Dashboard',
 			members: 'Members',
 			settings: 'Settings',
 			templates: 'Templates',
