@@ -57,7 +57,7 @@ export function componentOperations(deps: ComponentOperationsDeps) {
 		/** Reads a component with its document. Requires `template:read`. */
 		get: (workspaceId: string, componentId: string) => run(componentArgs, { componentId, workspaceId }, (userId, args) => components.getComponent(userId, args.workspaceId, args.componentId)),
 
-		/** Lists the workspace's components, most recently updated first. Requires `template:read`. */
+		/** Lists the workspace's components by last update, newest first unless `order` is `asc`. Requires `template:read`. */
 		list: (workspaceId: string, query?: ComponentListQueryInput) => run(listArgs, { query, workspaceId }, (userId, args) => components.listComponents(userId, args.workspaceId, args.query)),
 
 		/** Renders a component to email HTML with its current content, e.g. to show it inside a template. Requires `template:read`. */

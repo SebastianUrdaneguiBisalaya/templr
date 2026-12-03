@@ -11,7 +11,7 @@
 
 import { type AuditEventInput, userActor } from '@templr/audit/events';
 import type { WorkspacePermission } from '@templr/auth/permissions';
-import type { Page, PageQuery } from '@templr/database/pagination';
+import type { Page, SortablePageQuery } from '@templr/database/pagination';
 import { sanitizeHtmlBlocks } from '@templr/templates/sanitize';
 import type { TemplateDocument } from '@templr/templates/schemas';
 import { attempt, ComponentsError, type ComponentsResult, failure, success } from '../errors';
@@ -34,8 +34,8 @@ export interface ComponentRepository {
 	readonly find: (workspaceId: string, id: string) => Promise<ComponentRow | undefined>;
 	/** Inserts a component and returns its row. */
 	readonly insert: (values: { readonly document: TemplateDocument; readonly name: string; readonly workspaceId: string }) => Promise<ComponentRow>;
-	/** A page of the workspace's components without documents, most recently updated first. */
-	readonly list: (workspaceId: string, query: PageQuery) => Promise<Page<ComponentSummary>>;
+	/** A page of the workspace's components without documents, by last update in `query.order`. */
+	readonly list: (workspaceId: string, query: SortablePageQuery) => Promise<Page<ComponentSummary>>;
 	/** Deletes the component with this id in the workspace and returns its id and name, or `undefined`. */
 	readonly remove: (workspaceId: string, id: string) => Promise<{ readonly id: string; readonly name: string } | undefined>;
 	/** Changes the component with this id in the workspace and returns its row, or `undefined`. */
@@ -145,14 +145,14 @@ export function componentService(deps: ComponentServiceDeps) {
 		},
 
 		/**
-		 * Lists the components of a workspace without their documents, most
-		 * recently updated first. Requires `template:read`.
+		 * Lists the components of a workspace without their documents, by last
+		 * update in `query.order`. Requires `template:read`.
 		 *
 		 * @param userId - The session user's id; never from the client.
 		 * @param workspaceId - The workspace from the request.
-		 * @param query - The parsed `cursor` and `limit` (`componentListQuerySchema`).
+		 * @param query - The parsed `cursor`, `limit` and `order` (`componentListQuerySchema`).
 		 */
-		async list(userId: string, workspaceId: string, query: PageQuery): Promise<ComponentsResult<Page<ComponentSummary>>> {
+		async list(userId: string, workspaceId: string, query: SortablePageQuery): Promise<ComponentsResult<Page<ComponentSummary>>> {
 			const workspace = await authorize(userId, workspaceId, 'list');
 			if (!workspace.ok) return workspace;
 			return await attempt('Could not list the components.', () => repository.list(workspace.data, query));

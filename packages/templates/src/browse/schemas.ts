@@ -5,15 +5,19 @@
  * @module
  */
 
-import { escapeLike, pageQuerySchema } from '@templr/database/pagination';
+import { escapeLike, sortablePageQuerySchema } from '@templr/database/pagination';
 import { z } from 'zod';
 import type { TemplateSummary } from '../manage/schemas';
 
 /** The longest search text. */
 export const MAX_TEMPLATE_SEARCH_LENGTH = 100;
 
-/** `cursor`, `limit` and the optional search text `q` (matched against the name, case-insensitive). An empty `q` means no search. */
-export const templateBrowseQuerySchema = pageQuerySchema.extend({
+/**
+ * `cursor`, `limit`, `order` by last update (`desc` by default, or `asc`) and
+ * the optional search text `q` (matched against the name, case-insensitive).
+ * An empty `q` means no search.
+ */
+export const templateBrowseQuerySchema = sortablePageQuerySchema.extend({
 	q: z
 		.string()
 		.trim()
