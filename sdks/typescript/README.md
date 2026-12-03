@@ -209,4 +209,4 @@ SDK against. See [RELEASING.md](RELEASING.md) to publish a new version.
 
 ## License
 
-[MIT](LICENSE). The Templr app itself is licensed under AGPL-3.0.
+[MIT](LICENSE). The Templr app itself is licensed under the PolyForm Noncommercial License 1.0.0 (see the root LICENSE).

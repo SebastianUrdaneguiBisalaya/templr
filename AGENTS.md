@@ -4,7 +4,7 @@ Rules for any agent working in this repository.
 
 ## Project context
 
-- Templr is an open source (AGPL-3.0), fully self-hosted email template editor built on React Email.
+- Templr is a source-available email template editor built on React Email, under the PolyForm Noncommercial License 1.0.0 (root `LICENSE`): it can be self-hosted for personal, non-commercial use only; commercial use is offered through the paid cloud plans. The SDKs (`sdks/*`) are MIT.
 - Non-developers design emails in a minimalist, Scandinavian-style UI built with shadcn components; no code needed.
 - Multi-workspace: one instance serves many workspaces (e.g. an agency with several clients). Each workspace has members with roles `owner`, `admin`, `editor` (read and write, including updates and deletes) and `viewer` (read only).
 - Templates can be downloaded as HTML or rendered through a REST API authenticated with API keys. Keys are scoped per workspace (`read` / `write`) and have a fixed expiration (preset days, custom date or never); they are never renewed automatically.

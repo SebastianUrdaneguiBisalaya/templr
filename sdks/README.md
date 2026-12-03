@@ -23,7 +23,7 @@ Every SDK follows the same rules, so they behave alike and can be maintained tog
 - **Written by hand**, idiomatic for each language, with typed results and typed errors that carry the
   machine-readable `code` sent by the API.
 - **Tests are local**: no network and no running Templr instance.
-- **License**: MIT, while the Templr app is AGPL-3.0.
+- **License**: MIT, while the Templr app is under the PolyForm Noncommercial License 1.0.0 (personal, non-commercial use only).
 - **Versioning**: [Semantic Versioning](https://semver.org/), independent of the app and of each other.
   The version lives in each SDK and is checked against the release tag.
 - **Releases**: publishing a GitHub Release with a tag `sdks/<language>/vX.Y.Z` runs the release

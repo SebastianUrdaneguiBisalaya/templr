@@ -278,7 +278,7 @@ export function buildOpenApiDocument(version = '1.0.0') {
 		},
 		info: {
 			description: `The Templr REST API. Every request is scoped to the workspace of its API key. Errors share one shape (\`Error\`); their codes are: ${Object.keys(API_ERROR_STATUS).join(', ')}.`,
-			license: { identifier: 'AGPL-3.0-only', name: 'AGPL-3.0' },
+			license: { identifier: 'PolyForm-Noncommercial-1.0.0', name: 'PolyForm Noncommercial 1.0.0' },
 			title: 'Templr API',
 			version,
 		},
