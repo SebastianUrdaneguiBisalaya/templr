@@ -8,7 +8,11 @@ import { SECTION_PRESET_CATEGORIES, SECTION_PRESET_IDS, SECTION_PRESET_IMAGE_PAT
 /** Each text is its own key, so tests can find where it lands. */
 const TEXTS = Object.fromEntries(SECTION_PRESET_TEXT_KEYS.map(key => [key, `[${key}]`])) as SectionPresetTexts; // Built from the full key list, so every key is present.
 
-const IMAGES: SectionPresetImages = { avatar: `https://templr.test${SECTION_PRESET_IMAGE_PATHS.avatar}`, logo: `https://templr.test${SECTION_PRESET_IMAGE_PATHS.logo}` };
+const IMAGES: SectionPresetImages = {
+	avatar: `https://templr.test${SECTION_PRESET_IMAGE_PATHS.avatar}`,
+	logo: `https://templr.test${SECTION_PRESET_IMAGE_PATHS.logo}`,
+	photo: `https://templr.test${SECTION_PRESET_IMAGE_PATHS.photo}`,
+};
 
 const schema = getSchema(createTemplateExtensions());
 
@@ -34,6 +38,18 @@ describe('SECTION_PRESETS', () => {
 		expect(avatars.split(IMAGES.avatar).length - 1).toBe(3);
 		expect(avatars).toContain('border-radius:32px');
 		expect(await html('avatarSingle')).toContain('border-radius:32px');
+	});
+
+	test('galleries render their placeholder photos', async () => {
+		const count = async (id: string) => {
+			const preset = SECTION_PRESETS.find(candidate => candidate.id === id);
+			const rendered = preset ? await renderTemplate({ document: { content: [...preset.build(TEXTS, IMAGES)], type: 'doc' } }) : null;
+			return rendered?.ok ? rendered.data.html.split(IMAGES.photo).length - 1 : 0;
+		};
+
+		expect(await count('galleryTwo')).toBe(2);
+		expect(await count('galleryThree')).toBe(3);
+		expect(await count('galleryGrid')).toBe(4);
 	});
 
 	for (const preset of SECTION_PRESETS) {
