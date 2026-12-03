@@ -5,12 +5,14 @@ import { useTranslation } from '@templr/i18n/react';
 import type { TemplateDocument, TemplateVariable } from '@templr/templates/schemas';
 import { Badge } from '@templr/ui/components/badge';
 import { toast } from '@templr/ui/components/toast';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
+import { BreadcrumbLabels } from '@/features/dashboard/components/breadcrumb-labels';
 import { PageActions } from '@/features/dashboard/components/page-actions';
 import { useCan } from '@/features/permissions/schema';
 import { listTemplateVariablesAction, previewTemplateAction, updateTemplateAction } from '@/lib/templates/actions';
 import { DocumentCanvas, SaveControls, useDocumentEditor } from './document-editor';
 import { PublishButton } from './publish-button';
+import { TemplateName } from './template-name';
 import { TemplatePreview } from './template-preview';
 import { VersionHistory, type VersionItem } from './version-history';
 
@@ -56,6 +58,12 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 		return null;
 	}, [canEdit, save, status, t, templateId, workspaceId]);
 
+	// Set here, inside the authorization provider: the breadcrumbs are outside it.
+	const breadcrumbLabels = useMemo(
+		() => ({ [templateId]: <TemplateName editable={canEdit} name={name} templateId={templateId} workspaceId={workspaceId} /> }),
+		[canEdit, name, templateId, workspaceId]
+	);
+
 	const renderPreview = useCallback((values: PreviewValues) => previewTemplateAction(workspaceId, templateId, values), [templateId, workspaceId]);
 
 	return (
@@ -63,6 +71,7 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 		<div className='flex h-[calc(100svh-3rem)] flex-col'>
 			{/* The breadcrumbs show the name; the heading stays for screen readers. */}
 			<h1 className='sr-only'>{name}</h1>
+			<BreadcrumbLabels labels={breadcrumbLabels} />
 			<PageActions>
 				<div className='flex items-center gap-3'>
 					<TemplatePreview fileName={name} loadVariables={loadPreviewVariables} render={renderPreview} />

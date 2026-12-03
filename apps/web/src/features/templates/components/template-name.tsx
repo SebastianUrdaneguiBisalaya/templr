@@ -4,11 +4,12 @@ import { useTranslation } from '@templr/i18n/react';
 import { Input } from '@templr/ui/components/input';
 import { toast } from '@templr/ui/components/toast';
 import { useMemo, useState, useTransition } from 'react';
-import { useCan } from '@/features/permissions/schema';
 import { updateTemplateAction } from '@/lib/templates/actions';
 import { createTemplateSchema } from '../schemas';
 
 interface TemplateNameProps {
+	/** Whether the user can rename the template; otherwise the name is plain text. */
+	readonly editable: boolean;
 	/** The template's current name. */
 	readonly name: string;
 	/** The template to rename. */
@@ -18,19 +19,19 @@ interface TemplateNameProps {
 }
 
 /**
- * The template's name in the editor breadcrumbs. Users who can update the
- * template click it to rename it in place: Enter or leaving the input saves,
- * Escape cancels. An invalid name is not saved and shows an error. The page
+ * The template's name in the editor breadcrumbs. The breadcrumbs sit outside
+ * the authorization provider, so the editor passes `editable`. When editable,
+ * a click turns it into an input to rename the template in place: Enter or
+ * leaving the input saves, Escape cancels. An invalid name is not saved and shows an error. The page
  * refreshes on success, so every place shows the new name.
  */
-export function TemplateName({ name, templateId, workspaceId }: TemplateNameProps) {
+export function TemplateName({ editable, name, templateId, workspaceId }: TemplateNameProps) {
 	const { t } = useTranslation();
-	const canEdit = useCan('update', { id: templateId, type: 'template' });
 	const [editing, setEditing] = useState(false);
 	const [pending, startTransition] = useTransition();
 	const schema = useMemo(() => createTemplateSchema(t), [t]);
 
-	if (!canEdit) return name;
+	if (!editable) return name;
 
 	if (!editing) {
 		return (
