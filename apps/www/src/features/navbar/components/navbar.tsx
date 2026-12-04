@@ -4,6 +4,7 @@ import { Container } from '@/components/container';
 import { Logo } from '@/components/logo';
 import { getLocale, getT } from '@/lib/i18n';
 import { navbarLinks, SIGN_IN_URL, SIGN_UP_URL } from '../links';
+import { NavbarItem } from './navbar-item';
 import { StickyHeader } from './sticky-header';
 
 /**
@@ -21,20 +22,16 @@ export async function Navbar() {
 					<Logo />
 				</Link>
 				<nav aria-label={t('landing.navbar.label')} className='hidden min-[961px]:block'>
-					<ul className='flex gap-6 text-sm text-ink-soft'>
+					<ul className='flex gap-1'>
 						{navbarLinks(locale).map(link => (
 							<li key={link.label}>
-								<Link href={link.href} className='transition-colors hover:text-ink'>
-									{t(`landing.navbar.${link.label}`)}
-								</Link>
+								<NavbarItem href={link.href} label={t(`landing.navbar.${link.label}`)} />
 							</li>
 						))}
 					</ul>
 				</nav>
-				<div className='col-start-3 flex items-center gap-3 justify-self-end'>
-					<Link href={SIGN_IN_URL} className='text-sm text-ink-soft transition-colors hover:text-ink'>
-						{t('landing.navbar.signIn')}
-					</Link>
+				<div className='col-start-3 flex items-center gap-2 justify-self-end'>
+					<NavbarItem href={SIGN_IN_URL} label={t('landing.navbar.signIn')} />
 					<ButtonLink href={SIGN_UP_URL} size='sm'>
 						{t('landing.navbar.startFree')}
 					</ButtonLink>
