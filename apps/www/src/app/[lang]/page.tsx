@@ -1,10 +1,12 @@
+import { CtaSection } from '@/features/cta/components/cta-section';
+import { FaqSection } from '@/features/faq/components/faq-section';
 import { Footer } from '@/features/footer/components/footer';
 import { Navbar } from '@/features/navbar/components/navbar';
 import { PricingSection } from '@/features/pricing/components/pricing-section';
 import { SecuritySection } from '@/features/security/components/security-section';
 
 /**
- * The landing page of Templr. Only the navbar, the pricing and the footer for now: the sections will be added later.
+ * The landing page of Templr. The remaining sections of the design will be added later.
  *
  * The landing page is always light, whatever the user's color scheme: it
  * paints its own paper background and uses only the light landing colors, so
@@ -18,6 +20,8 @@ export default function LandingPage() {
 			<main className='flex-1'>
 				<SecuritySection />
 				<PricingSection />
+				<FaqSection />
+				<CtaSection />
 			</main>
 			<Footer />
 		</div>

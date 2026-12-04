@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The open and close animations of the accordion. */
+@import "tw-animate-css";
 /* The Fumadocs UI styles of the docs (`/[lang]/docs`). */
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
@@ -6,6 +8,9 @@
 @import "fumadocs-ui/css/generated/spacious.css";
 /* The API reference pages. */
 @import "fumadocs-openapi/css/preset.css";
+
+/* The components of packages/ui used by the landing page. */
+@source "../../../../packages/ui/src/components/accordion.tsx";
 
 /* The fonts the root layout loads with next/font, the same as apps/web. */
 @theme inline {
@@ -24,5 +29,7 @@
 	--color-wash: #f2f1ec;
 	/* The highlight of the featured plan. */
 	--color-butter: #ffe97a;
+	/* The background of the closing call to action. */
+	--color-mint: #a8f0c8;
 	--color-line-strong: #d6d5cc;
 }
