@@ -69,6 +69,8 @@ export {
 	listWorkspaceMembers,
 	type RemovedMember,
 	removeWorkspaceMember,
+	type TransferredOwnership,
+	transferWorkspaceOwnership,
 	updateMemberRole,
 	updateWorkspace,
 	type Workspace,

@@ -24,6 +24,7 @@ export const AUDIT_ACTIONS = {
 	'template.deleted': 'template',
 	'template.published': 'template',
 	'template.updated': 'template',
+	'workspace.ownership_transferred': 'workspace',
 	'workspace.rate_limit_changed': 'workspace',
 } as const;
 
