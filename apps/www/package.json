@@ -13,6 +13,7 @@
   "dependencies": {
     "@ridemountainpig/svgl-react": "catalog:",
     "@templr/i18n": "workspace:*",
+    "@templr/ui": "workspace:*",
     "fumadocs-core": "catalog:",
     "fumadocs-mdx": "catalog:",
     "fumadocs-openapi": "catalog:",
@@ -20,7 +21,8 @@
     "gsap": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "tw-animate-css": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "catalog:",
