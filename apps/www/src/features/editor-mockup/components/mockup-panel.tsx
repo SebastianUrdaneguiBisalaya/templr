@@ -53,14 +53,15 @@ const LAYOUT_BLOCKS = [
 	['gallery', ImagesIcon],
 ] as const;
 
-type BlockKey = (typeof TEXT_BLOCKS)[number][0] | (typeof LAYOUT_BLOCKS)[number][0];
+export type BlockKey = (typeof TEXT_BLOCKS)[number][0] | (typeof LAYOUT_BLOCKS)[number][0];
 
 interface BlockGroupProps {
 	readonly blocks: readonly (readonly [BlockKey, LucideIcon])[];
 	readonly title: string;
 }
 
-function BlockGroup({ blocks, title }: BlockGroupProps) {
+/** A category of the Blocks tab: its title and a tile per block. */
+export function BlockGroup({ blocks, title }: BlockGroupProps) {
 	const { t } = useTranslation();
 
 	return (

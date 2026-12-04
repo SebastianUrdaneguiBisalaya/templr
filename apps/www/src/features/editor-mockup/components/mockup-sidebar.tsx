@@ -91,7 +91,7 @@ export function MockupSidebar() {
 					<SidebarMenuItem>
 						<SidebarMenuButton size='lg'>
 							<Avatar className='size-8'>
-								<AvatarFallback>CR</AvatarFallback>
+								<AvatarFallback>JD</AvatarFallback>
 							</Avatar>
 							<div className='grid flex-1 text-left text-sm leading-tight'>
 								<span className='truncate font-medium'>{t('landing.hero.mockup.userName')}</span>

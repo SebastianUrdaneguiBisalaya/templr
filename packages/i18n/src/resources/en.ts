@@ -1057,8 +1057,8 @@ export const en = {
 			mockup: {
 				label: 'Preview of the Templr editor',
 				workspace: 'Lumora Marketing',
-				userName: 'Camila Rojas',
-				userEmail: 'camila@lumora.example',
+				userName: 'John Doe',
+				userEmail: 'john.doe@lumora.example',
 				templateName: 'Spring campaign',
 				brand: 'lumora',
 				heading: 'Your spring campaign starts here,',
@@ -1079,6 +1079,13 @@ export const en = {
 				unsubscribe: 'Unsubscribe',
 			},
 		},
+		howItWorks: {
+			title: 'Design. Publish.',
+			titleMuted: 'Render.',
+			description: 'The people who write the email and the people who ship the product finally work on the same thing, without stepping on each other.',
+			design: { title: 'Design it visually', text: 'Blocks, ready-made sections and your workspace components. No HTML, no tables.' },
+			publish: { title: 'Publish a version', text: 'Freeze what you ship. Keep editing the draft without touching production.' },
+			render: { title: 'Render from your code', text: 'Send the values, get HTML and plain text back, hand both to your provider.' },
 		providers: {
 			title: 'Render here, send anywhere',
 			anySmtp: 'Any SMTP',
