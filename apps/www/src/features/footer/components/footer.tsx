@@ -17,7 +17,7 @@ export async function Footer() {
 	const [locale, t] = await Promise.all([getLocale(), getT()]);
 
 	return (
-		<footer className='mt-24 border-t border-line'>
+		<footer className='border-t border-line'>
 			<Container>
 				<div className='grid gap-8 py-14 md:grid-cols-[1.6fr_repeat(3,1fr)]'>
 					<div>
