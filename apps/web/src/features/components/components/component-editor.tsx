@@ -34,8 +34,8 @@ export function ComponentEditor({ componentId, document, name, workspaceId }: Co
 	});
 
 	return (
-		// As tall as the screen below the breadcrumb row (`h-12`), so the canvas and the side panel scroll on their own.
-		<div className='flex h-[calc(100svh-3rem)] flex-col'>
+		// As tall as the screen below the breadcrumb row (`h-12`) and, from `md`, inside the inset panel's margins (`m-2`), so the canvas and the side panel scroll on their own.
+		<div className='flex h-[calc(100svh-3rem)] md:h-[calc(100svh-4rem)] flex-col'>
 			{/* The breadcrumbs show the name; the heading stays for screen readers. */}
 			<h1 className='sr-only'>{name}</h1>
 			<PageActions>
