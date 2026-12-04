@@ -9,11 +9,12 @@ import { BillingForbidden } from './billing-forbidden';
 import { Checkout } from './checkout';
 
 /**
- * The checkout page body: the plans and the payment form. A user who already
- * has a subscription is sent to Billing, where plan changes start (no
- * proration: cancel, then subscribe). Only workspace owners use billing; the
- * backend answers `not_found` to anyone else. It reads the request, so the
- * page renders it inside `<Suspense>`.
+ * The checkout page body: the plans and the payment form. A user whose
+ * subscription has not ended (active, or cancelled until its paid period
+ * ends) is sent to Billing, where plan changes start (no proration: cancel,
+ * then subscribe once the paid period ends). Every signed-in user can use it,
+ * even without a workspace. It reads the request, so the page renders it
+ * inside `<Suspense>`.
  */
 export async function CheckoutContent() {
 	const t = await getT();

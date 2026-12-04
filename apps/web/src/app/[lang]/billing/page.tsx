@@ -12,12 +12,16 @@ export async function generateMetadata(): Promise<Metadata> {
 	return { title: t('billing.checkout.title') };
 }
 
-/** `/billing`: the checkout, a full page outside the dashboard. 404 when billing is not configured. */
+/**
+ * `/billing`: the checkout, a full page outside the dashboard. 404 when
+ * billing is not configured. Reachable without access and without a
+ * workspace: it is where the dashboard sends a user who has not paid.
+ */
 export default function BillingPage() {
 	if (!billingEnabled) notFound();
 	return (
 		<Suspense fallback={<BillingSkeleton />}>
-			<WorkspaceGate>
+			<WorkspaceGate checkout>
 				<CheckoutContent />
 			</WorkspaceGate>
 		</Suspense>

@@ -15,11 +15,11 @@
 import { apiKeyOperations } from '@templr/api';
 import { createWorkspaceApiKey, getWorkspaceRateLimit, listWorkspaceApiKeys, listWorkspaceApiKeysPage, revokeWorkspaceApiKey, setApiKeyRateLimit, setWorkspaceRateLimit } from '@templr/auth';
 import { refresh } from 'next/cache';
-import { currentUserId } from '../session';
+import { currentEntitledUserId } from '../billing/server';
 
 /** The API key operations for the current request. */
 export const apiKeysForRequest = apiKeyOperations({
 	apiKeys: { createWorkspaceApiKey, getWorkspaceRateLimit, listWorkspaceApiKeys, listWorkspaceApiKeysPage, revokeWorkspaceApiKey, setApiKeyRateLimit, setWorkspaceRateLimit },
-	currentUser: currentUserId,
+	currentUser: currentEntitledUserId,
 	refresh,
 });
