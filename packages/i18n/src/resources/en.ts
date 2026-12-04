@@ -1086,6 +1086,7 @@ export const en = {
 			design: { title: 'Design it visually', text: 'Blocks, ready-made sections and your workspace components. No HTML, no tables.' },
 			publish: { title: 'Publish a version', text: 'Freeze what you ship. Keep editing the draft without touching production.' },
 			render: { title: 'Render from your code', text: 'Send the values, get HTML and plain text back, hand both to your provider.' },
+		},
 		providers: {
 			title: 'Render here, send anywhere',
 			anySmtp: 'Any SMTP',

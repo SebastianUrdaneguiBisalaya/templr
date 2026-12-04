@@ -1090,6 +1090,7 @@ export const es: Translation = {
 			design: { title: 'Diséñalo visualmente', text: 'Bloques, secciones listas y los componentes de tu workspace. Sin HTML ni tablas.' },
 			publish: { title: 'Publica una versión', text: 'Congela lo que envías. Sigue editando el borrador sin tocar producción.' },
 			render: { title: 'Renderiza desde tu código', text: 'Envía los valores, recibe HTML y texto plano, y entrega ambos a tu proveedor.' },
+		},
 		providers: {
 			title: 'Renderiza aquí, envía con quien quieras',
 			anySmtp: 'Cualquier SMTP',

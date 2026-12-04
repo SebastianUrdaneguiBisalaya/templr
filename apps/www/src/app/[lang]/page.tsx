@@ -24,6 +24,7 @@ export default function LandingPage() {
 			<main className='flex-1'>
 				<HeroSection />
 				<MockupStage />
+				<ProvidersSection />
 				<HowItWorksSection />
 				<SecuritySection />
 				<PricingSection />
