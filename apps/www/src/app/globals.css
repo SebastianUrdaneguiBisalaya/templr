@@ -11,6 +11,16 @@
 
 /* The components of packages/ui used by the landing page. */
 @source "../../../../packages/ui/src/components/accordion.tsx";
+@source "../../../../packages/ui/src/components/avatar.tsx";
+@source "../../../../packages/ui/src/components/badge.tsx";
+@source "../../../../packages/ui/src/components/breadcrumb.tsx";
+@source "../../../../packages/ui/src/components/button.tsx";
+@source "../../../../packages/ui/src/components/kbd.tsx";
+@source "../../../../packages/ui/src/components/sidebar.tsx";
+@source "../../../../packages/ui/src/components/tabs.tsx";
+
+/* The light theme of the app, for the editor mockup of the hero. */
+@import "../features/editor-mockup/theme.css";
 
 /* The fonts the root layout loads with next/font, the same as apps/web. */
 @theme inline {

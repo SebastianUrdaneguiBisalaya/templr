@@ -1,4 +1,5 @@
 import { CtaSection } from '@/features/cta/components/cta-section';
+import { MockupStage } from '@/features/editor-mockup/components/mockup-stage';
 import { FaqSection } from '@/features/faq/components/faq-section';
 import { Footer } from '@/features/footer/components/footer';
 import { HeroSection } from '@/features/hero/components/hero-section';
@@ -20,6 +21,7 @@ export default function LandingPage() {
 			<Navbar />
 			<main className='flex-1'>
 				<HeroSection />
+				<MockupStage />
 				<SecuritySection />
 				<PricingSection />
 				<FaqSection />
