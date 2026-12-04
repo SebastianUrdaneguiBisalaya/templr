@@ -1079,6 +1079,10 @@ export const en = {
 				unsubscribe: 'Unsubscribe',
 			},
 		},
+		providers: {
+			title: 'Render here, send anywhere',
+			anySmtp: 'Any SMTP',
+		},
 		security: {
 			title: 'Boring,',
 			titleMuted: 'on purpose.',
