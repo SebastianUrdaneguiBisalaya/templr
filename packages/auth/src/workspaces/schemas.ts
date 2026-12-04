@@ -15,6 +15,17 @@ export const workspaceRoleSchema = z.enum(['owner', 'admin', 'editor', 'viewer']
 	error: 'The role must be owner, admin, editor or viewer.',
 });
 
+/** The roles that can be invited or assigned: every role but `owner`. A workspace has exactly one owner. */
+export const ASSIGNABLE_ROLES = ['admin', 'editor', 'viewer'] as const satisfies readonly WorkspaceRole[];
+
+/** A role that can be invited or assigned. */
+export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
+
+/** The roles that can be invited or assigned, as a Zod enum. */
+export const assignableRoleSchema = z.enum(ASSIGNABLE_ROLES, {
+	error: 'The role must be admin, editor or viewer. A workspace has a single owner.',
+});
+
 const nameSchema = z
 	.string()
 	.trim()
@@ -51,7 +62,7 @@ export type UpdateWorkspaceInput = z.input<typeof updateWorkspaceInputSchema>;
 
 export const inviteMemberInputSchema = z.object({
 	email: z.email({ error: 'Enter a valid email address.' }).transform(email => email.toLowerCase()),
-	role: workspaceRoleSchema,
+	role: assignableRoleSchema,
 });
 
 /** Who to invite and with which role. */
