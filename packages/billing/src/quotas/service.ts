@@ -76,6 +76,14 @@ export interface QuotaCaller {
 	readonly userId?: string;
 }
 
+/** How much of the audit log the plan shows. */
+export interface AuditRetention {
+	/** The retention days of the plan. */
+	readonly days: number;
+	/** The oldest event shown: now minus `days`. */
+	readonly since: Date;
+}
+
 /** A render counted against the monthly quota, given back with `release` when the render fails. */
 export interface RenderReservation {
 	/** Gives the render back to the month's quota. */
@@ -85,11 +93,11 @@ export interface RenderReservation {
 /** The checks run before creating something. Each answers `quota_exceeded` when the plan does not allow it. */
 export interface QuotaService {
 	/**
-	 * The oldest audit event the workspace's log shows: now minus the audit
-	 * retention days of its owner's plan; `null` shows every event (unlimited,
-	 * or not checked, see {@link QuotaCaller}).
+	 * The audit retention of the workspace's log: the days of its owner's plan
+	 * and the oldest event shown (now minus those days); `null` shows every
+	 * event (unlimited, or not checked, see {@link QuotaCaller}).
 	 */
-	readonly auditSince: (workspaceId: string, caller: QuotaCaller) => Promise<BillingResult<Date | null>>;
+	readonly auditRetention: (workspaceId: string, caller: QuotaCaller) => Promise<BillingResult<AuditRetention | null>>;
 	/** Before creating an API key in the workspace. */
 	readonly checkApiKey: (workspaceId: string, caller: QuotaCaller) => Promise<BillingResult<null>>;
 	/** Before adding an editor (inviting one, or giving a member an editing role). A member who is already an editor (`memberId`) is always allowed. */
@@ -211,11 +219,11 @@ export function quotaService(deps: QuotaServiceDeps): QuotaService {
 	}
 
 	return {
-		auditSince: (workspaceId, caller) =>
+		auditRetention: (workspaceId, caller) =>
 			scoped(workspaceId, caller, async () => {
 				const days = await workspaceQuota(workspaceId, 'auditRetentionDays');
 				if (!days.ok) return days;
-				return success(days.data === null ? null : new Date(now().getTime() - days.data * DAY_MS));
+				return success(days.data === null ? null : { days: days.data, since: new Date(now().getTime() - days.data * DAY_MS) });
 			}),
 
 		checkApiKey: (workspaceId, caller) =>
