@@ -1137,11 +1137,15 @@ export const en = {
 				title: 'REST API and SDKs',
 				text: 'Render any template with your data from TypeScript, Python, Go or plain HTTP. Workspace API keys with read or write scope and a fixed expiration.',
 			},
+			sections: {
+				title: 'Ready-made sections',
+				text: 'Headers, pricing, testimonials, e-commerce, footers and more. Drop one in and change the words.',
+			},
+			export: {
+				title: 'Preview and export',
+				text: 'See it on desktop, tablet and mobile with your own values, then download the HTML.',
+			},
 			more: {
-				sections: {
-					title: 'Ready-made sections',
-					text: 'Pricing, stats, testimonials, e-commerce',
-				},
 				import: {
 					title: 'HTML import',
 					text: 'Import an existing email',
@@ -1153,10 +1157,6 @@ export const en = {
 				audit: {
 					title: 'Audit log',
 					text: 'See who changed what',
-				},
-				export: {
-					title: 'Export',
-					text: 'Download HTML, ready to send',
 				},
 				passwords: {
 					title: 'No passwords',

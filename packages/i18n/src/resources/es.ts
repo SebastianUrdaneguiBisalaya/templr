@@ -1141,11 +1141,15 @@ export const es: Translation = {
 				title: 'API REST y SDKs',
 				text: 'Renderiza cualquier plantilla con tus datos desde TypeScript, Python, Go o HTTP. API keys por workspace con permiso de lectura o escritura y expiración fija.',
 			},
+			sections: {
+				title: 'Secciones listas',
+				text: 'Headers, precios, testimonios, e-commerce, footers y más. Añade una y cambia los textos.',
+			},
+			export: {
+				title: 'Vista previa y exportación',
+				text: 'Míralo en escritorio, tablet y móvil con tus propios valores y descarga el HTML.',
+			},
 			more: {
-				sections: {
-					title: 'Secciones listas',
-					text: 'Precios, métricas, testimonios, e-commerce',
-				},
 				import: {
 					title: 'Importa HTML',
 					text: 'Trae un email que ya tienes',
@@ -1157,10 +1161,6 @@ export const es: Translation = {
 				audit: {
 					title: 'Registro de auditoría',
 					text: 'Mira quién cambió qué',
-				},
-				export: {
-					title: 'Exporta',
-					text: 'Descarga el HTML listo para enviar',
 				},
 				passwords: {
 					title: 'Sin contraseñas',

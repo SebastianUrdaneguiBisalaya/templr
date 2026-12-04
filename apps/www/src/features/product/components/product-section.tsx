@@ -4,11 +4,13 @@ import { getT } from '@/lib/i18n';
 import { ApiPreview } from './api-preview';
 import { ColorModePreview } from './color-mode-preview';
 import { ComponentsPreview } from './components-preview';
+import { ExportPreview } from './export-preview';
 import { FeatureTile } from './feature-tile';
+import { SectionsPreview } from './sections-preview';
 import { VariablesPreview } from './variables-preview';
 
 /** The smaller features, listed under the tiles. */
-const MORE = ['sections', 'import', 'bucket', 'audit', 'export', 'passwords', 'languages', 'selfHost'] as const;
+const MORE = ['import', 'bucket', 'audit', 'passwords', 'languages', 'selfHost'] as const;
 
 /** The product section, the `#product` anchor of the navbar: the main features, each with a mockup of the app. */
 export async function ProductSection() {
@@ -38,8 +40,14 @@ export async function ProductSection() {
 					<FeatureTile className='bg-sky lg:col-span-4' number='04' text={t('landing.product.api.text')} title={t('landing.product.api.title')}>
 						<ApiPreview />
 					</FeatureTile>
+					<FeatureTile className='bg-peach lg:col-span-3' number='05' text={t('landing.product.sections.text')} title={t('landing.product.sections.title')}>
+						<SectionsPreview />
+					</FeatureTile>
+					<FeatureTile className='bg-pink lg:col-span-3' number='06' text={t('landing.product.export.text')} title={t('landing.product.export.title')}>
+						<ExportPreview />
+					</FeatureTile>
 				</div>
-				<ul className='mt-3.5 grid gap-px overflow-hidden rounded-[22px] border border-line-strong bg-line-strong sm:grid-cols-2 lg:grid-cols-4'>
+				<ul className='mt-3.5 grid gap-px overflow-hidden rounded-[22px] border border-line-strong bg-line-strong sm:grid-cols-2 lg:grid-cols-3'>
 					{MORE.map(item => (
 						<li className='flex flex-col gap-1 bg-paper px-6 py-5' key={item}>
 							<b className='text-[15px] font-medium'>{t(`landing.product.more.${item}.title`)}</b>
