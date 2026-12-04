@@ -7,9 +7,10 @@
 import { workspaceAssets } from '@templr/assets';
 import { apiKeyActor } from '@templr/audit';
 import { requireApiKey } from '@templr/auth';
+import { configuredQuotas } from '@templr/billing';
 import { readJsonBody } from '../http/body';
 import { searchParamsOf } from '../http/draft';
-import { errorResponse, httpErrorResponse, invalidInputResponse } from '../http/responses';
+import { errorResponse, httpErrorResponse, invalidInputResponse, quotaErrorResponse } from '../http/responses';
 import { apiRoute } from '../http/route';
 import type { IdRouteContext, StaticRouteContext } from './context';
 import { assetListQuery, createUploadBody } from './schemas';
@@ -36,6 +37,8 @@ export const listAssets = apiRoute('/api/v1/assets', async (request: Request, _c
  * upload and returns `{ assetId, upload: { url, fields }, url, expiresAt }`.
  * Send `fields` and the file as `multipart/form-data` to `upload.url`, then
  * confirm with `POST /api/v1/assets/:id/confirm`. Requires a `write` key.
+ * In the cloud, 402 `quota_exceeded` when the image does not fit the storage
+ * of the workspace owner's plan.
  */
 export const createAssetUpload = apiRoute('/api/v1/assets', async (request: Request, _context: StaticRouteContext, log) => {
 	const access = await requireApiKey(request.headers, { template: ['update'] });
@@ -46,6 +49,11 @@ export const createAssetUpload = apiRoute('/api/v1/assets', async (request: Requ
 	if (!json.ok && json.reason === 'too_large') return httpErrorResponse('payload_too_large', 'The request body is too large.');
 	const body = createUploadBody.safeParse(json.ok ? json.data : null);
 	if (!body.success) return invalidInputResponse(body.error);
+
+	if (configuredQuotas) {
+		const quota = await configuredQuotas.checkStorage(access.data.workspaceId, body.data.sizeBytes, {});
+		if (!quota.ok) return quotaErrorResponse(quota.error);
+	}
 
 	const upload = await workspaceAssets.createUpload(access.data.workspaceId, body.data);
 	return upload.ok ? Response.json(upload.data, { status: 201 }) : errorResponse(upload.error);

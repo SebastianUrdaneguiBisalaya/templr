@@ -2,8 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import { AuthError } from '@templr/auth/errors';
 import type { Template } from '@templr/templates';
 import { TemplatesError } from '@templr/templates/errors';
+import { fakeQuotas } from '../actions/fake-quotas';
 import { SERVER_ERROR_MESSAGE } from '../actions/result';
-import { type TemplatesApi, templateOperations } from './operations';
+import { type TemplateOperationsDeps, type TemplatesApi, templateOperations } from './operations';
 
 const USER_ID = 'user-from-session';
 const WORKSPACE_ID = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
@@ -67,10 +68,11 @@ function fakeTemplates(calls: string[]): TemplatesApi {
 	};
 }
 
-function setup(signedIn = true) {
+function setup(signedIn = true, quotas: TemplateOperationsDeps['quotas'] = null) {
 	const calls: string[] = [];
 	let refreshes = 0;
 	const operations = templateOperations({
+		quotas,
 		currentUser: () => Promise.resolve(signedIn ? { data: USER_ID, ok: true } : { error: new AuthError('unauthorized', 'You must be signed in.'), ok: false }),
 		refresh: () => {
 			refreshes += 1;
@@ -177,6 +179,26 @@ describe('template operations', () => {
 		const result = await operations.publish(WORKSPACE_ID, TEMPLATE_ID);
 
 		expect(result).toEqual({ error: { code: 'database_error', issues: [], message: SERVER_ERROR_MESSAGE }, ok: false });
+		expect(refreshes()).toBe(0);
+	});
+});
+
+describe('template quotas', () => {
+	test('create and import check the templates quota of the workspace for the session user', async () => {
+		const { calls, quotas } = fakeQuotas();
+		const { operations } = setup(true, quotas);
+
+		expect(await operations.create(WORKSPACE_ID, { document: template.document, name: 'Welcome' })).toMatchObject({ ok: true });
+		expect(calls).toEqual([{ caller: { userId: USER_ID }, check: 'checkTemplate', subject: WORKSPACE_ID }]);
+	});
+
+	test('over the quota nothing is created and quota_exceeded is returned', async () => {
+		const { quotas } = fakeQuotas({ exceeded: ['checkTemplate'] });
+		const { calls, operations, refreshes } = setup(true, quotas);
+
+		expect(await operations.create(WORKSPACE_ID, { document: template.document, name: 'Welcome' })).toMatchObject({ error: { code: 'quota_exceeded' }, ok: false });
+		expect(await operations.import(WORKSPACE_ID, { html: '<p>Hi</p>', name: 'Imported' })).toMatchObject({ error: { code: 'quota_exceeded' }, ok: false });
+		expect(calls).toEqual([]);
 		expect(refreshes()).toBe(0);
 	});
 });

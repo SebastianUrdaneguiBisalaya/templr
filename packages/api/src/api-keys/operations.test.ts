@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import type { ApiKeySummary, CreateApiKeyInput, CreatedApiKey } from '@templr/auth';
+import type { ApiKeySummary, CreateApiKeyInput, CreatedApiKey, RateLimit } from '@templr/auth';
 import { AuthError } from '@templr/auth/errors';
 import { encodeCursor, type PageQuery } from '@templr/database/pagination';
+import { fakeQuotas } from '../actions/fake-quotas';
 import { SERVER_ERROR_MESSAGE } from '../actions/result';
-import { type ApiKeysApi, apiKeyOperations } from './operations';
+import { type ApiKeyOperationsDeps, type ApiKeysApi, apiKeyOperations, rateLimitWithin, requestsPerMinute } from './operations';
 
 const USER_ID = 'user-from-session';
 const WORKSPACE_ID = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
@@ -54,10 +55,11 @@ function fakeApiKeys(calls: string[], queries: PageQuery[] = []): ApiKeysApi {
 	};
 }
 
-function setup(signedIn = true) {
+function setup(signedIn = true, quotas: ApiKeyOperationsDeps['quotas'] = null) {
 	const calls: string[] = [];
 	let refreshes = 0;
 	const operations = apiKeyOperations({
+		quotas,
 		apiKeys: fakeApiKeys(calls),
 		currentUser: () => Promise.resolve(signedIn ? { data: USER_ID, ok: true } : { error: new AuthError('unauthorized', 'You must be signed in.'), ok: false }),
 		refresh: () => {
@@ -89,7 +91,7 @@ describe('api key operations', () => {
 
 	test('list keys one page at a time with the parsed cursor and limit', async () => {
 		const queries: PageQuery[] = [];
-		const operations = apiKeyOperations({ apiKeys: fakeApiKeys([], queries), currentUser: () => Promise.resolve({ data: USER_ID, ok: true }), refresh: () => undefined });
+		const operations = apiKeyOperations({ quotas: null, apiKeys: fakeApiKeys([], queries), currentUser: () => Promise.resolve({ data: USER_ID, ok: true }), refresh: () => undefined });
 		const cursor = { at: '2026-12-03 10:00:00.123456+00', id: KEY_ID };
 
 		expect(await operations.listPage(WORKSPACE_ID)).toEqual({ data: { items: [summary], nextCursor: null, total: 1 }, ok: true });
@@ -156,5 +158,79 @@ describe('api key operations', () => {
 			ok: false,
 		});
 		expect(refreshes()).toBe(0);
+	});
+});
+
+describe('api key quotas', () => {
+	/** The fake keys, recording the input each key is created with. */
+	function recording(defaultRateLimit: RateLimit) {
+		const inputs: CreateApiKeyInput[] = [];
+		const apiKeys: ApiKeysApi = {
+			...fakeApiKeys([]),
+			createWorkspaceApiKey: (_userId, _workspaceId, given) => {
+				inputs.push(given);
+				return Promise.resolve({ data: created, ok: true });
+			},
+			getWorkspaceRateLimit: () => Promise.resolve({ data: defaultRateLimit, ok: true }),
+		};
+		return { apiKeys, inputs };
+	}
+
+	const withQuotas = (apiKeys: ApiKeysApi, quotas: ReturnType<typeof fakeQuotas>['quotas']) =>
+		apiKeyOperations({ apiKeys, currentUser: () => Promise.resolve({ data: USER_ID, ok: true }), quotas, refresh: () => undefined });
+
+	test('requests per minute of a rate limit, and whether it fits the plan', () => {
+		expect(requestsPerMinute({ enabled: true, maxRequests: 100, windowSeconds: 10 })).toBe(600);
+		expect(requestsPerMinute({ enabled: false })).toBeNull();
+		expect(rateLimitWithin({ enabled: true, maxRequests: 600, windowSeconds: 60 }, 600)).toBe(true);
+		expect(rateLimitWithin({ enabled: true, maxRequests: 601, windowSeconds: 60 }, 600)).toBe(false);
+		expect(rateLimitWithin({ enabled: false }, 600)).toBe(false);
+		expect(rateLimitWithin({ enabled: false }, null)).toBe(true);
+	});
+
+	test('over the keys quota no key is created', async () => {
+		const { apiKeys, inputs } = recording({ enabled: false });
+		const operations = withQuotas(apiKeys, fakeQuotas({ exceeded: ['checkApiKey'] }).quotas);
+
+		expect(await operations.create(WORKSPACE_ID, input)).toMatchObject({ error: { code: 'quota_exceeded' }, ok: false });
+		expect(inputs).toEqual([]);
+	});
+
+	test('without a rate limit, a key gets the plan maximum when the workspace default does not fit', async () => {
+		const { apiKeys, inputs } = recording({ enabled: false });
+		const operations = withQuotas(apiKeys, fakeQuotas({ cap: 600 }).quotas);
+
+		expect(await operations.create(WORKSPACE_ID, input)).toEqual({ data: created, ok: true });
+		expect(inputs).toEqual([{ ...input, rateLimit: { enabled: true, maxRequests: 600, windowSeconds: 60 } }]);
+	});
+
+	test('without a rate limit, a key gets the workspace default when it fits', async () => {
+		const fitting: RateLimit = { enabled: true, maxRequests: 100, windowSeconds: 60 };
+		const { apiKeys, inputs } = recording(fitting);
+		const operations = withQuotas(apiKeys, fakeQuotas({ cap: 600 }).quotas);
+
+		await operations.create(WORKSPACE_ID, input);
+		expect(inputs).toEqual([{ ...input, rateLimit: fitting }]);
+	});
+
+	test('a chosen rate limit over the plan maximum is rejected', async () => {
+		const { apiKeys, inputs } = recording({ enabled: false });
+		const operations = withQuotas(apiKeys, fakeQuotas({ cap: 600 }).quotas);
+
+		const result = await operations.create(WORKSPACE_ID, { ...input, rateLimit: { enabled: true, maxRequests: 1000, windowSeconds: 60 } });
+		expect(result).toMatchObject({ error: { code: 'quota_exceeded', message: 'The plan allows 600 requests per minute per API key.' }, ok: false });
+		expect(inputs).toEqual([]);
+	});
+
+	test('changing a rate limit must fit the plan; an unlimited plan allows any', async () => {
+		const { apiKeys } = recording({ enabled: false });
+		const capped = withQuotas(apiKeys, fakeQuotas({ cap: 600 }).quotas);
+
+		expect(await capped.setKeyRateLimit(WORKSPACE_ID, KEY_ID, { enabled: false })).toMatchObject({ error: { code: 'quota_exceeded' }, ok: false });
+		expect(await capped.setKeyRateLimit(WORKSPACE_ID, KEY_ID, { enabled: true, maxRequests: 10, windowSeconds: 1 })).toMatchObject({ ok: true });
+		expect(await capped.setWorkspaceRateLimit(WORKSPACE_ID, { enabled: true, maxRequests: 11, windowSeconds: 1 })).toMatchObject({ error: { code: 'quota_exceeded' }, ok: false });
+
+		const unlimited = withQuotas(apiKeys, fakeQuotas({ cap: null }).quotas);
+		expect(await unlimited.setKeyRateLimit(WORKSPACE_ID, KEY_ID, { enabled: false })).toMatchObject({ ok: true });
 	});
 });

@@ -124,7 +124,7 @@ export const OPERATIONS: readonly OperationSpec[] = [
 		body: createUploadBody,
 		description:
 			'Starts an image upload. Send `upload.fields`, then the file as the last field, as `multipart/form-data` to `upload.url` before `expiresAt`; the bucket rejects other types and larger files. Then confirm the upload.',
-		errors: [400, 413, 502, 503],
+		errors: [400, 402, 413, 502, 503],
 		method: 'post',
 		operationId: 'createAssetUpload',
 		path: '/api/v1/assets',
@@ -179,6 +179,7 @@ const AUTH_ERRORS = [401, 403, 429, 500] as const;
 const STATUS_DESCRIPTIONS: Readonly<Record<number, string>> = {
 	400: 'Invalid request (`invalid_input`, `validation_error`).',
 	401: 'Missing, unknown or expired API key (`unauthorized`).',
+	402: 'The plan of the workspace owner does not allow more (`quota_exceeded`). Only on Templr Cloud.',
 	403: 'The API key scope does not allow this (`forbidden`).',
 	404: 'Not found, or it belongs to another workspace (`not_found`).',
 	409: 'The file is not in the bucket yet (`upload_missing`), or the change clashes with what exists (`conflict`).',

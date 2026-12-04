@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { WorkspaceCaller, WorkspaceMember } from '@templr/auth';
 import { AuthError } from '@templr/auth/errors';
 import { encodeCursor, type PageQuery } from '@templr/database/pagination';
-import { type WorkspacesApi, workspaceOperations } from './operations';
+import { fakeQuotas } from '../actions/fake-quotas';
+import { type WorkspaceOperationsDeps, type WorkspacesApi, workspaceOperations } from './operations';
 
 const caller: WorkspaceCaller = { headers: new Headers({ cookie: 'session=abc' }), userId: 'user-from-session' };
 const WORKSPACE_ID = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
@@ -100,10 +101,11 @@ function fakeWorkspaces(calls: WorkspaceCaller[], queries: PageQuery[] = []): Wo
 	};
 }
 
-function setup(signedIn = true) {
+function setup(signedIn = true, quotas: WorkspaceOperationsDeps['quotas'] = null) {
 	const calls: WorkspaceCaller[] = [];
 	let refreshes = 0;
 	const operations = workspaceOperations({
+		quotas,
 		currentUser: () => Promise.resolve(signedIn ? { data: caller, ok: true } : { error: new AuthError('unauthorized', 'You must be signed in.'), ok: false }),
 		refresh: () => {
 			refreshes += 1;
@@ -167,7 +169,7 @@ describe('workspace operations', () => {
 
 	test('list members one page at a time with the parsed cursor and limit', async () => {
 		const queries: PageQuery[] = [];
-		const operations = workspaceOperations({ currentUser: () => Promise.resolve({ data: caller, ok: true }), refresh: () => undefined, workspaces: fakeWorkspaces([], queries) });
+		const operations = workspaceOperations({ quotas: null, currentUser: () => Promise.resolve({ data: caller, ok: true }), refresh: () => undefined, workspaces: fakeWorkspaces([], queries) });
 		const cursor = { at: '2026-12-03 10:00:00.123456+00', id: EDITOR_MEMBER_ID };
 
 		expect(await operations.listMembersPage(VIEWER_WORKSPACE_ID)).toEqual({ data: { items: [member], nextCursor: null, total: 1 }, ok: true });
@@ -229,5 +231,33 @@ describe('workspace operations', () => {
 
 		expect(await operations.setActive(UNKNOWN_WORKSPACE_ID)).toMatchObject({ error: { code: 'not_found' }, ok: false });
 		expect(refreshes()).toBe(0);
+	});
+});
+
+describe('workspace quotas', () => {
+	test('creating a workspace checks the workspaces quota of the caller', async () => {
+		const { quotas } = fakeQuotas({ exceeded: ['checkWorkspace'] });
+		const { calls, operations } = setup(true, quotas);
+
+		expect(await operations.create({ name: 'Client' })).toMatchObject({ error: { code: 'quota_exceeded' }, ok: false });
+		expect(calls).toEqual([]);
+	});
+
+	test('inviting a viewer is never limited; inviting an editor checks the editors quota', async () => {
+		const { calls, quotas } = fakeQuotas({ exceeded: ['checkEditor'] });
+		const { operations } = setup(true, quotas);
+
+		expect(await operations.invite(WORKSPACE_ID, { email: 'viewer@example.com', role: 'viewer' })).toMatchObject({ ok: true });
+		expect(await operations.invite(WORKSPACE_ID, { email: 'editor@example.com', role: 'editor' })).toMatchObject({ error: { code: 'quota_exceeded' }, ok: false });
+		expect(calls).toEqual([{ caller: { userId: caller.userId }, check: 'checkEditor', subject: WORKSPACE_ID }]);
+	});
+
+	test('giving a member an editing role checks the quota for that member; making them a viewer does not', async () => {
+		const { calls, quotas } = fakeQuotas();
+		const { operations } = setup(true, quotas);
+
+		expect(await operations.updateMemberRole(WORKSPACE_ID, EDITOR_MEMBER_ID, 'admin')).toMatchObject({ ok: true });
+		expect(await operations.updateMemberRole(WORKSPACE_ID, EDITOR_MEMBER_ID, 'viewer')).toMatchObject({ ok: true });
+		expect(calls).toEqual([{ caller: { memberId: EDITOR_MEMBER_ID, userId: caller.userId }, check: 'checkEditor', subject: WORKSPACE_ID }]);
 	});
 });

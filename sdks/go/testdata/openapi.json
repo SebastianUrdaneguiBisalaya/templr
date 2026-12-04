@@ -151,6 +151,7 @@
                   "invalid_input",
                   "not_found",
                   "payload_too_large",
+                  "quota_exceeded",
                   "rate_limited",
                   "render_failed",
                   "storage_error",
@@ -581,7 +582,7 @@
     }
   },
   "info": {
-    "description": "The Templr REST API. Every request is scoped to the workspace of its API key. Errors share one shape (`Error`); their codes are: conflict, cors_forbidden, database_error, forbidden, internal_error, invalid_document, invalid_input, not_found, payload_too_large, rate_limited, render_failed, storage_error, storage_not_configured, unauthorized, upload_missing, validation_error.",
+    "description": "The Templr REST API. Every request is scoped to the workspace of its API key. Errors share one shape (`Error`); their codes are: conflict, cors_forbidden, database_error, forbidden, internal_error, invalid_document, invalid_input, not_found, payload_too_large, quota_exceeded, rate_limited, render_failed, storage_error, storage_not_configured, unauthorized, upload_missing, validation_error.",
     "license": {
       "identifier": "PolyForm-Noncommercial-1.0.0",
       "name": "PolyForm Noncommercial 1.0.0"
@@ -1366,6 +1367,16 @@
               }
             },
             "description": "Missing, unknown or expired API key (`unauthorized`)."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The plan of the workspace owner does not allow more (`quota_exceeded`). Only on Templr Cloud."
           },
           "403": {
             "content": {
