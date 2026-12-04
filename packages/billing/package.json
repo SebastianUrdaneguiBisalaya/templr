@@ -12,8 +12,8 @@
     "./tiers/schemas": "./src/tiers/schemas.ts"
   },
   "scripts": {
-    "billing:create-plan": "bun src/scripts/create-plan.ts",
-    "billing:upsert-tier": "bun src/scripts/upsert-tier.ts",
+    "billing:create-plan": "bun --env-file=../../.env src/scripts/create-plan.ts",
+    "billing:upsert-tier": "bun --env-file=../../.env src/scripts/upsert-tier.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
