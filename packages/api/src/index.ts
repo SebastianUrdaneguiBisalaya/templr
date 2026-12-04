@@ -28,6 +28,7 @@ export { type PackageResult, type Runner, type SessionDeps, sessionRunners } fro
 export { type ApiKeyListQueryInput, type ApiKeyOperations, type ApiKeyOperationsDeps, type ApiKeysApi, apiKeyOperations } from './api-keys/operations';
 export { type AssetListQueryInput, type AssetOperations, type AssetOperationsDeps, type AssetsApi, assetOperations } from './assets/operations';
 export { type AuditApi, type AuditListQueryInput, type AuditOperationsDeps, auditOperations } from './audit/operations';
+export { type CurrentUserResult, type HasAccess, requireAccess } from './billing/access';
 export { type BillingApi, type BillingOperations, type BillingOperationsDeps, billingOperations } from './billing/operations';
 export { type BillingReceiptsDeps, billingReceiptsResponse } from './billing/receipts';
 export { type BillingTiersDeps, billingTiersResponse } from './billing/tiers';

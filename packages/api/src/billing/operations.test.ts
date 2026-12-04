@@ -16,6 +16,7 @@ const subscription: BillingSubscription = {
 	frequencyType: 'months',
 	id: '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70',
 	nextPaymentAt: new Date('2027-01-03T12:00:00Z'),
+	paidUntil: new Date('2027-01-03T12:00:00Z'),
 	planId: PLAN_ID,
 	status: 'authorized',
 };
