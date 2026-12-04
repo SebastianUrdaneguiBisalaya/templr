@@ -187,20 +187,39 @@ export function Checkout({ plansByPeriod, publicKey }: CheckoutProps) {
 		setFieldStyle({ color: toRgba(foreground), fontFamily: SECURE_FONT, fontSize: '14px', placeholderColor: toRgba(muted || foreground) });
 	}, [resolvedTheme]);
 
-	function mark(name: SecureFieldName, change: Partial<SecureFieldState>) {
-		setFields(current => ({ ...current, [name]: { ...current[name], ...change } }));
-	}
-
-	/** Shows the card brand in the receipt once the first digits identify it. */
-	function onBinChange(bin: string | undefined) {
-		if (!bin) {
-			setCardBrand(null);
-			return;
-		}
-		getPaymentMethods({ bin })
-			.then(methods => setCardBrand(methods?.results[0]?.name ?? null))
-			.catch(() => setCardBrand(null));
-	}
+	/**
+	 * The props of each secure field, built once per field style. The SDK
+	 * mounts the iframe again whenever any prop changes identity, callbacks
+	 * included, so new functions on every render would reset the field on focus.
+	 */
+	const secureProps = useMemo(() => {
+		const mark = (name: SecureFieldName, change: Partial<SecureFieldState>) => {
+			setFields(current => ({ ...current, [name]: { ...current[name], ...change } }));
+		};
+		const propsOf = (name: SecureFieldName) => ({
+			onBlur: () => mark(name, { focused: false }),
+			onFocus: () => mark(name, { focused: true }),
+			onValidityChange: ({ errorMessages }: { readonly errorMessages: readonly { readonly message: string }[] }) => mark(name, { invalid: errorMessages.length > 0 }),
+			style: fieldStyle ?? undefined,
+		});
+		return {
+			cardNumber: {
+				...propsOf('cardNumber'),
+				/** Shows the card brand in the receipt once the first digits identify it. */
+				onBinChange: ({ bin }: { readonly bin?: string }) => {
+					if (!bin) {
+						setCardBrand(null);
+						return;
+					}
+					getPaymentMethods({ bin })
+						.then(methods => setCardBrand(methods?.results[0]?.name ?? null))
+						.catch(() => setCardBrand(null));
+				},
+			},
+			expirationDate: propsOf('expirationDate'),
+			securityCode: propsOf('securityCode'),
+		};
+	}, [fieldStyle]);
 
 	async function onSubmit({ cardholderName, documentNumber, documentType, payerEmail, planId }: CheckoutValues) {
 		setOutcome(null);
@@ -232,12 +251,6 @@ export function Checkout({ plansByPeriod, publicKey }: CheckoutProps) {
 	}
 
 	const submitting = form.formState.isSubmitting;
-	const secureProps = (name: SecureFieldName) => ({
-		onBlur: () => mark(name, { focused: false }),
-		onFocus: () => mark(name, { focused: true }),
-		onValidityChange: ({ errorMessages }: { readonly errorMessages: readonly { readonly message: string }[] }) => mark(name, { invalid: errorMessages.length > 0 }),
-		style: fieldStyle ?? undefined,
-	});
 
 	return (
 		<div className='grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]'>
@@ -339,14 +352,14 @@ export function Checkout({ plansByPeriod, publicKey }: CheckoutProps) {
 								// Remounted on theme changes, so the iframes get the new colors.
 								<div className='flex flex-col gap-4' key={resolvedTheme}>
 									<SecureFieldFrame label={t('billing.checkout.cardNumber')} state={fields.cardNumber}>
-										<CardNumber {...secureProps('cardNumber')} onBinChange={({ bin }) => onBinChange(bin)} placeholder='0000 0000 0000 0000' />
+										<CardNumber {...secureProps.cardNumber} placeholder='0000 0000 0000 0000' />
 									</SecureFieldFrame>
 									<div className='grid grid-cols-2 gap-4'>
 										<SecureFieldFrame label={t('billing.checkout.expirationDate')} state={fields.expirationDate}>
-											<ExpirationDate {...secureProps('expirationDate')} mode='short' placeholder='MM/YY' />
+											<ExpirationDate {...secureProps.expirationDate} mode='short' placeholder='MM/YY' />
 										</SecureFieldFrame>
 										<SecureFieldFrame label={t('billing.checkout.securityCode')} state={fields.securityCode}>
-											<SecurityCode {...secureProps('securityCode')} placeholder='123' />
+											<SecurityCode {...secureProps.securityCode} placeholder='123' />
 										</SecureFieldFrame>
 									</div>
 								</div>
