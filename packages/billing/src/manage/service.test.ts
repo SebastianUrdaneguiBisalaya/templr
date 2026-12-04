@@ -30,13 +30,14 @@ function memoryRepository() {
 	const payments = new Map<string, BillingPaymentRow>();
 	const events = new Set<string>();
 	const receipts = new Map<string, NewReceipt>();
-	const owners = new Set<string>([OWNER]);
 	const tiers = new Map<string, BillingTierRow>([['pro', tierRow('pro')]]);
 	const stamp = () => ({ createdAt: new Date(), updatedAt: new Date() });
 
 	const repository: BillingRepository = {
 		findActivePlan: id => Promise.resolve([...plans.values()].find(row => row.id === id && row.active)),
 		findCurrentSubscription: userId => Promise.resolve([...subscriptions.values()].find(row => row.userId === userId && row.status !== 'cancelled')),
+		findPaidCancelledSubscription: (userId, now) =>
+			Promise.resolve([...subscriptions.values()].find(row => row.userId === userId && row.status === 'cancelled' && row.paidUntil !== null && row.paidUntil > now)),
 		findPlan: id => Promise.resolve(plans.get(id)),
 		findPlanByMercadoPagoId: id => Promise.resolve([...plans.values()].find(row => row.mercadopagoPlanId === id)),
 		findTierByKey: key => Promise.resolve(tiers.get(key)),
@@ -54,7 +55,6 @@ function memoryRepository() {
 			return Promise.resolve(row);
 		},
 		isEventProcessed: id => Promise.resolve(events.has(id)),
-		isWorkspaceOwner: userId => Promise.resolve(owners.has(userId)),
 		listActivePlans: () => Promise.resolve([...plans.values()].filter(row => row.active).sort((a, b) => a.position - b.position)),
 		listPayments: (userId, limit) => Promise.resolve([...payments.values()].filter(row => row.userId === userId).slice(0, limit)),
 		markEventProcessed: id => {
@@ -88,7 +88,7 @@ function memoryRepository() {
 			return Promise.resolve(row);
 		},
 	};
-	return { events, owners, payments, plans, receipts, repository, subscriptions };
+	return { events, payments, plans, receipts, repository, subscriptions };
 }
 
 /** A stored tier with the key `key` and the id `tier-<key>`. */
@@ -281,12 +281,14 @@ describe('createPlan', () => {
 });
 
 describe('access', () => {
-	test('a user who owns no workspace gets not_found on every operation', async () => {
-		expect((await service.overview(STRANGER)).error?.code).toBe('not_found');
-		expect((await service.cancel(STRANGER)).error?.code).toBe('not_found');
+	test('a user who owns no workspace can still see the plans and subscribe', async () => {
+		const overview = await service.overview(STRANGER);
+		expect(overview.data).toMatchObject({ payments: [], subscription: null });
+		expect(overview.data?.plans).toHaveLength(1);
+		mp.replies.create = () => ok(subscription({ externalReference: `user:${STRANGER}` }));
 		const subscribed = await service.subscribe(STRANGER, { cardTokenId: CARD_TOKEN, payerEmail: 'a@example.com', planId });
-		expect(subscribed.error?.code).toBe('not_found');
-		expect(mp.calls.create).toHaveLength(0);
+		expect(subscribed.ok).toBe(true);
+		expect(store.subscriptions.get('mp-sub-1')?.userId).toBe(STRANGER);
 	});
 });
 
@@ -351,11 +353,32 @@ describe('cancel', () => {
 		expect(cancelled).toMatchObject({ nextPaymentAt: null, paidUntil: new Date('2027-01-03T12:00:00.000Z'), status: 'cancelled' });
 	});
 
-	test('a user can subscribe again once cancelled', async () => {
+	test('another plan cannot be subscribed to until the paid period ends', async () => {
 		await subscribeOwner();
 		await service.cancel(OWNER);
 		mp.replies.create = () => ok(subscription({ id: 'mp-sub-2' }));
-		expect((await service.subscribe(OWNER, { cardTokenId: 'card-token-2', payerEmail: 'owner@example.com', planId })).ok).toBe(true);
+		const early = await service.subscribe(OWNER, { cardTokenId: 'card-token-2', payerEmail: 'owner@example.com', planId });
+		expect(early.error?.code).toBe('already_subscribed');
+		expect(mp.calls.create).toHaveLength(1);
+
+		const later = billingService({ mercadoPago: mp.client, now: () => new Date('2027-01-03T12:00:00.000Z'), repository: store.repository });
+		expect((await later.subscribe(OWNER, { cardTokenId: 'card-token-3', payerEmail: 'owner@example.com', planId })).ok).toBe(true);
+	});
+
+	test('the overview keeps showing a cancelled subscription until its paid period ends', async () => {
+		await subscribeOwner();
+		await service.cancel(OWNER);
+		const during = await service.overview(OWNER);
+		expect(during.data?.subscription).toMatchObject({ paidUntil: new Date('2027-01-03T12:00:00.000Z'), status: 'cancelled' });
+		const after = await billingService({ mercadoPago: mp.client, now: () => new Date('2027-01-04T00:00:00.000Z'), repository: store.repository }).overview(OWNER);
+		expect(after.data?.subscription).toBeNull();
+	});
+
+	test('a cancelled subscription cannot be cancelled again', async () => {
+		await subscribeOwner();
+		await service.cancel(OWNER);
+		expect((await service.cancel(OWNER)).error?.code).toBe('not_found');
+		expect(mp.calls.cancel).toHaveLength(1);
 	});
 
 	test('without a subscription it is not_found', async () => {

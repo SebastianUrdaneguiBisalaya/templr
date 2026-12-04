@@ -20,7 +20,10 @@ export type BillingPaymentRow = typeof billingPayments.$inferSelect;
 export type BillingPlan = Pick<BillingPlanRow, 'amount' | 'currency' | 'description' | 'frequency' | 'frequencyType' | 'id' | 'name'>;
 
 /** A subscription of the user. */
-export type BillingSubscription = Pick<BillingSubscriptionRow, 'amount' | 'cancelledAt' | 'createdAt' | 'currency' | 'frequency' | 'frequencyType' | 'id' | 'nextPaymentAt' | 'planId' | 'status'>;
+export type BillingSubscription = Pick<
+	BillingSubscriptionRow,
+	'amount' | 'cancelledAt' | 'createdAt' | 'currency' | 'frequency' | 'frequencyType' | 'id' | 'nextPaymentAt' | 'paidUntil' | 'planId' | 'status'
+>;
 
 /** A payment of the user. Never holds card numbers or tokens. */
 export type BillingPayment = Pick<BillingPaymentRow, 'amount' | 'amountRefunded' | 'cardLastFourDigits' | 'createdAt' | 'currency' | 'id' | 'paidAt' | 'paymentMethodId' | 'status' | 'statusDetail'>;
@@ -31,7 +34,7 @@ export interface BillingOverview {
 	readonly payments: readonly BillingPayment[];
 	/** The active plans, in page order. */
 	readonly plans: readonly BillingPlan[];
-	/** The subscription that is not cancelled, if any. */
+	/** The subscription whose plan still applies: the one not cancelled, or a cancelled one until its paid period ends. */
 	readonly subscription: BillingSubscription | null;
 }
 
@@ -86,6 +89,7 @@ export function toBillingSubscription(row: BillingSubscriptionRow): BillingSubsc
 		frequencyType: row.frequencyType,
 		id: row.id,
 		nextPaymentAt: row.nextPaymentAt,
+		paidUntil: row.paidUntil,
 		planId: row.planId,
 		status: row.status,
 	};

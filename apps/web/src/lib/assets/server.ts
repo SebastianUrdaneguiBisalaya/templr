@@ -10,12 +10,12 @@ import { assetOperations } from '@templr/api';
 import { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets } from '@templr/assets';
 import { configuredQuotas } from '@templr/billing';
 import { refresh } from 'next/cache';
-import { currentUserId } from '../session';
+import { currentEntitledUserId } from '../billing/server';
 
 /** The image operations for the current request. */
 export const assetsForRequest = assetOperations({
 	assets: { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets },
-	currentUser: currentUserId,
+	currentUser: currentEntitledUserId,
 	quotas: configuredQuotas,
 	refresh,
 });
