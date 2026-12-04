@@ -1083,6 +1083,10 @@ export const es: Translation = {
 				unsubscribe: 'Cancelar suscripción',
 			},
 		},
+		providers: {
+			title: 'Renderiza aquí, envía con quien quieras',
+			anySmtp: 'Cualquier SMTP',
+		},
 		security: {
 			title: 'Aburrido,',
 			titleMuted: 'a propósito.',
