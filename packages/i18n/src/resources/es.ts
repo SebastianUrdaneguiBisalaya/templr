@@ -1105,8 +1105,6 @@ export const es: Translation = {
 		faq: {
 			title: 'Antes de que preguntes.',
 			description: '¿Falta algo? La documentación explica en detalle el editor, la API y el autoalojamiento.',
-			aside: '¿más dudas?',
-			docs: 'Leer la documentación',
 			items: {
 				sending: {
 					question: '¿Templr envía mis emails?',

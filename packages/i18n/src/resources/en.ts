@@ -1101,8 +1101,6 @@ export const en = {
 		faq: {
 			title: 'Before you ask.',
 			description: 'Something missing? The docs cover the editor, the API and self-hosting in detail.',
-			aside: 'still curious',
-			docs: 'Read the docs',
 			items: {
 				sending: {
 					question: 'Does Templr send my emails?',
