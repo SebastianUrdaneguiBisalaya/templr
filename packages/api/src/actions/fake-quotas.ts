@@ -5,11 +5,11 @@
  * @module
  */
 
-import type { BillingResult, QuotaCaller, QuotaService } from '@templr/billing';
+import type { AuditRetention, BillingResult, QuotaCaller, QuotaService } from '@templr/billing';
 import { BillingError } from '@templr/billing/errors';
 
 /** The checks of {@link QuotaService} that answer pass or `quota_exceeded`. */
-export type QuotaCheck = Exclude<keyof QuotaService, 'rateLimitCap' | 'reserveRender'>;
+export type QuotaCheck = Exclude<keyof QuotaService, 'auditRetention' | 'rateLimitCap' | 'reserveRender'>;
 
 /** One recorded check: its name, the workspace or user it was made for, and the caller. */
 export interface QuotaCall {
@@ -22,15 +22,19 @@ export interface QuotaCall {
 /**
  * Creates the fake quotas.
  *
- * @param options - The checks that fail and the rate limit cap (`null`, unlimited, by default).
+ * @param options - The checks that fail, the rate limit cap and the audit retention (both `null`, unlimited, by default).
  */
-export function fakeQuotas(options: { readonly cap?: number | null; readonly exceeded?: readonly QuotaCheck[] } = {}) {
+export function fakeQuotas(options: { readonly cap?: number | null; readonly exceeded?: readonly QuotaCheck[]; readonly retention?: AuditRetention | null } = {}) {
 	const calls: QuotaCall[] = [];
 	const exceeded = new Set(options.exceeded ?? []);
 	const answer = (check: QuotaCheck): Promise<BillingResult<null>> =>
 		Promise.resolve(exceeded.has(check) ? { error: new BillingError('quota_exceeded', `The plan does not allow more (${check}).`), ok: false } : { data: null, ok: true });
 
 	const quotas: QuotaService = {
+		auditRetention: (workspaceId, caller) => {
+			calls.push({ caller, check: 'auditRetention', subject: workspaceId });
+			return Promise.resolve({ data: options.retention ?? null, ok: true });
+		},
 		checkApiKey: (workspaceId, caller) => {
 			calls.push({ caller, check: 'checkApiKey', subject: workspaceId });
 			return answer('checkApiKey');

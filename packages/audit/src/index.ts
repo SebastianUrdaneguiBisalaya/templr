@@ -14,7 +14,7 @@
  * @packageDocumentation
  */
 
-export { type AuditEvent, type AuditReadResult, readAuditEvents } from './events/read';
+export { type AuditEvent, type AuditReadResult, type ReadAuditEventsOptions, readAuditEvents } from './events/read';
 export { type AuditEventRow, recordAuditEvent, toAuditRow } from './events/record';
 export {
 	AUDIT_ACTIONS,

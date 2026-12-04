@@ -193,6 +193,33 @@ describe('rateLimitCap', () => {
 	});
 });
 
+describe('auditRetention', () => {
+	test('is now minus the retention days of the owner plan', async () => {
+		expect((await service.auditRetention(WORKSPACE, { userId: MEMBER })).data).toEqual({ days: 90, since: new Date('2026-09-04T12:00:00.000Z') });
+		entitlements.set(OWNER, pro({ auditRetentionDays: 365 }));
+		expect((await service.auditRetention(WORKSPACE, {})).data).toEqual({ days: 365, since: new Date('2025-12-03T12:00:00.000Z') });
+	});
+
+	test('shows every event for unlimited plans', async () => {
+		entitlements.set(OWNER, pro({ auditRetentionDays: null }));
+		expect((await service.auditRetention(WORKSPACE, { userId: OWNER })).data).toBeNull();
+		entitlements.set(OWNER, UNLIMITED);
+		expect((await service.auditRetention(WORKSPACE, { userId: OWNER })).data).toBeNull();
+	});
+
+	test('hides every event without a plan or an owner', async () => {
+		entitlements.delete(OWNER);
+		expect((await service.auditRetention(WORKSPACE, { userId: OWNER })).data).toEqual({ days: 0, since: now });
+		store.state.owner = undefined;
+		expect((await service.auditRetention(WORKSPACE, {})).data).toEqual({ days: 0, since: now });
+	});
+
+	test('does not apply to non-members or malformed ids', async () => {
+		expect((await service.auditRetention(WORKSPACE, { userId: STRANGER })).data).toBeNull();
+		expect((await service.auditRetention('not-a-uuid', { userId: OWNER })).data).toBeNull();
+	});
+});
+
 describe('reserveRender', () => {
 	const rendersOf = (month: string) => store.state.renders.get(`${OWNER} ${month}`) ?? 0;
 
