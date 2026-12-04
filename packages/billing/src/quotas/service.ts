@@ -38,6 +38,8 @@ export interface QuotaRepository {
 	readonly countOwnedWorkspaces: (userId: string) => Promise<number>;
 	/** Templates of the workspace. */
 	readonly countTemplates: (workspaceId: string) => Promise<number>;
+	/** The user of a membership of the workspace, or `undefined`. */
+	readonly findMemberUser: (workspaceId: string, memberId: string) => Promise<string | undefined>;
 	/** The single owner of the workspace, whose plan applies to it, or `undefined`. */
 	readonly findWorkspaceOwner: (workspaceId: string) => Promise<string | undefined>;
 	/** Whether the member of the workspace already has an editing role. */
@@ -106,6 +108,12 @@ export interface QuotaService {
 	readonly checkStorage: (workspaceId: string, sizeBytes: number, caller: QuotaCaller) => Promise<BillingResult<null>>;
 	/** Before creating a template in the workspace. */
 	readonly checkTemplate: (workspaceId: string, caller: QuotaCaller) => Promise<BillingResult<null>>;
+	/**
+	 * Before transferring the workspace to the member `memberId`: their plan
+	 * must allow one more workspace. What the workspace already has stays
+	 * usable, like the other quotas.
+	 */
+	readonly checkTransfer: (workspaceId: string, caller: QuotaCaller & { readonly memberId: string }) => Promise<BillingResult<null>>;
 	/** Before the user creates a workspace. */
 	readonly checkWorkspace: (userId: string) => Promise<BillingResult<null>>;
 	/** The highest rate limit, in requests per minute, the workspace's API keys may have; `null` is unlimited (or not checked, see {@link QuotaCaller}). */
@@ -253,6 +261,18 @@ export function quotaService(deps: QuotaServiceDeps): QuotaService {
 
 		checkTemplate: (workspaceId, caller) =>
 			scoped(workspaceId, caller, async () => await check('templatesPerWorkspace', await workspaceQuota(workspaceId, 'templatesPerWorkspace'), () => repository.countTemplates(workspaceId))),
+
+		checkTransfer: (workspaceId, caller) =>
+			scoped(workspaceId, caller, async () => {
+				const { memberId } = caller;
+				// A malformed id never matches a member; the package answers `not_found`.
+				if (!UUID.test(memberId)) return success(null);
+				const target = await attempt('Could not read the member.', () => repository.findMemberUser(workspaceId, memberId));
+				if (!target.ok) return target;
+				const userId = target.data;
+				if (userId === undefined) return success(null);
+				return await check('workspaces', await userQuota(userId, 'workspaces'), () => repository.countOwnedWorkspaces(userId));
+			}),
 
 		checkWorkspace: async userId => await check('workspaces', await userQuota(userId, 'workspaces'), () => repository.countOwnedWorkspaces(userId)),
 

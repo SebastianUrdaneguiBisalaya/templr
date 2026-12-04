@@ -31,7 +31,7 @@ import {
 	type UpdateWorkspaceInput,
 	updateWorkspaceInputSchema,
 } from './schemas';
-import { type RoleChangeTarget, roleChangeRefusal } from './single-owner';
+import { type RoleChangeTarget, roleChangeRefusal, transferRefusal } from './single-owner';
 
 /** The signed-in user: their id and the request headers that carry their session. */
 export interface WorkspaceCaller {
@@ -200,6 +200,59 @@ export async function updateMemberRole(caller: WorkspaceCaller, workspaceId: str
 		workspaceId: access.data.workspaceId,
 	});
 	return success(parsedRole.data);
+}
+
+/** A completed transfer: the new owner and the previous one, now an admin. */
+export interface TransferredOwnership {
+	/** The membership that became the owner. */
+	readonly memberId: string;
+	/** The user who is now the owner. */
+	readonly ownerUserId: string;
+	/** The user who was the owner and is now an admin. */
+	readonly previousOwnerUserId: string;
+}
+
+/**
+ * Transfers the workspace to another member: they become its owner and the
+ * caller becomes an admin, in one transaction. Only the owner can do it.
+ * From then on the workspace counts against the new owner's plan; the quota
+ * check runs before, in `@templr/api`.
+ *
+ * @param caller - The signed-in user, the current owner.
+ * @param workspaceId - The workspace.
+ * @param memberId - The membership that becomes the owner.
+ */
+export async function transferWorkspaceOwnership(caller: WorkspaceCaller, workspaceId: string, memberId: string): Promise<AuthResult<TransferredOwnership>> {
+	const access = await requireWorkspaceAccess(caller.userId, workspaceId, { member: ['update'] });
+	if (!access.ok) return access;
+
+	const target = await memberTarget(access.data.workspaceId, memberId);
+	if (!target.ok) return target;
+	const refusal = transferRefusal(caller.userId, access.data.roles, target.data);
+	if (refusal !== null) return failure('forbidden', refusal);
+
+	const workspace = access.data.workspaceId;
+	const transferred = await attempt('Could not transfer the workspace.', () =>
+		db.transaction(async tx => {
+			await tx
+				.update(memberTable)
+				.set({ role: 'owner' })
+				.where(and(eq(memberTable.id, memberId), eq(memberTable.organizationId, workspace)));
+			await tx
+				.update(memberTable)
+				.set({ role: 'admin' })
+				.where(and(eq(memberTable.organizationId, workspace), eq(memberTable.userId, caller.userId)));
+		})
+	);
+	if (!transferred.ok) return transferred;
+	await recordAuditEvent({
+		action: 'workspace.ownership_transferred',
+		actor: userActor(caller.userId),
+		metadata: { previousOwnerId: caller.userId, userId: target.data.userId },
+		resourceId: workspace,
+		workspaceId: workspace,
+	});
+	return success({ memberId, ownerUserId: target.data.userId, previousOwnerUserId: caller.userId });
 }
 
 /** The id of a removed membership. */

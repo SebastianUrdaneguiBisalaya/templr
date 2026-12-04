@@ -34,6 +34,7 @@ const AUDIT_ACTION_TONES: Readonly<Record<AuditAction, BadgeTone>> = {
 	'template.deleted': 'red',
 	'template.published': 'violet',
 	'template.updated': 'blue',
+	'workspace.ownership_transferred': 'violet',
 	'workspace.rate_limit_changed': 'blue',
 };
 /**
