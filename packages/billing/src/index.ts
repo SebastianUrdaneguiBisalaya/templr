@@ -4,10 +4,12 @@
  *
  * Billing is optional: without the Mercado Pago variables `createBilling`
  * returns `null` and the app has no billing. A subscription belongs to a user;
- * only users who own a workspace can use billing. Plan changes are not
- * prorated: cancel, then subscribe to the other plan. Each plan sells a tier,
- * whose quotas apply to its subscribers until the paid period ends; without
- * billing nothing is limited (`entitlementFor`). Every approved payment
+ * every signed-in user can use billing. Plan changes are not prorated: cancel,
+ * then subscribe to the other plan once the paid period ends. Each plan sells
+ * a tier, whose quotas apply to its subscribers until the paid period ends;
+ * without billing nothing is limited (`entitlementFor`) and everyone has
+ * access (`accessFor`): with it, a user has access through their own plan or
+ * the plan of the owner of a workspace they belong to. Every approved payment
  * queues one receipt email; `receipts.sendDue` sends the queued ones, right
  * after the webhook and on a schedule for retries.
  *
@@ -68,9 +70,12 @@ export {
 } from './tiers/schemas';
 export {
 	type AccessSubscription,
+	accessFor,
 	type Entitlement,
 	entitlementFor,
 	entitlingSubscription,
+	grantsAccess,
+	isPaidCancelled,
 	type TierRepository,
 	type TierService,
 	type TierServiceDeps,

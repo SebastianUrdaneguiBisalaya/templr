@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { BillingPlanRow } from '../manage/schemas';
 import type { BillingTierRow, TierValues } from './schemas';
-import { type AccessSubscription, entitlementFor, entitlingSubscription, type TierRepository, type TierService, tierService, UNLIMITED } from './service';
+import { type AccessSubscription, accessFor, entitlementFor, entitlingSubscription, grantsAccess, type TierRepository, type TierService, tierService, UNLIMITED } from './service';
 
 const USER = '0b6f7c1e-2d3f-4a5b-8c6d-7e8f9a0b1c2d';
 const NOW = new Date('2026-12-03T12:00:00.000Z');
@@ -55,7 +55,9 @@ function memoryRepository() {
 	const tiers = new Map<string, BillingTierRow>();
 	const plans: BillingPlanRow[] = [];
 	let subscriptions: AccessSubscription[] = [];
+	let covering: AccessSubscription[] = [];
 	const repository: TierRepository = {
+		listCoveringSubscriptions: () => Promise.resolve([...subscriptions, ...covering].filter(row => row.status === 'authorized' || row.status === 'cancelled')),
 		listAccessSubscriptions: () => Promise.resolve(subscriptions.filter(row => row.status === 'authorized' || row.status === 'cancelled')),
 		listActivePlans: () => Promise.resolve(plans.filter(row => row.active).sort((a, b) => a.position - b.position)),
 		listActiveTiers: () => Promise.resolve([...tiers.values()].filter(row => row.active).sort((a, b) => a.position - b.position)),
@@ -69,6 +71,9 @@ function memoryRepository() {
 	return {
 		plans,
 		repository,
+		setCovering: (rows: AccessSubscription[]) => {
+			covering = rows;
+		},
 		setSubscriptions: (rows: AccessSubscription[]) => {
 			subscriptions = rows;
 		},
@@ -105,6 +110,55 @@ describe('entitlingSubscription', () => {
 	test('an authorized subscription wins over a cancelled one', () => {
 		const authorized = access('authorized', LATER, tierRow('agency'));
 		expect(entitlingSubscription([access('cancelled', LATER), authorized], NOW)).toBe(authorized);
+	});
+});
+
+describe('grantsAccess', () => {
+	test('an entitling subscription with a tier grants access', () => {
+		expect(grantsAccess([access('authorized', null)], NOW)).toBe(true);
+		expect(grantsAccess([access('cancelled', LATER)], NOW)).toBe(true);
+	});
+
+	test('ended, pending, paused or tierless subscriptions do not', () => {
+		expect(grantsAccess([], NOW)).toBe(false);
+		expect(grantsAccess([access('cancelled', EARLIER), access('pending', LATER), access('paused', LATER), access('authorized', LATER, null)], NOW)).toBe(false);
+	});
+
+	test('any granting subscription is enough, even after a tierless one', () => {
+		expect(grantsAccess([access('authorized', LATER, null), access('cancelled', LATER)], NOW)).toBe(true);
+	});
+});
+
+describe('hasAccess', () => {
+	test('a user with their own plan has access', async () => {
+		store.setSubscriptions([access('authorized', LATER)]);
+		expect((await service.hasAccess(USER)).data).toBe(true);
+	});
+
+	test('an invited member is covered by the plan of the workspace owner', async () => {
+		store.setCovering([access('cancelled', LATER)]);
+		expect((await service.hasAccess(USER)).data).toBe(true);
+	});
+
+	test('without any granting plan there is no access', async () => {
+		store.setSubscriptions([access('cancelled', EARLIER)]);
+		store.setCovering([access('paused', LATER)]);
+		expect((await service.hasAccess(USER)).data).toBe(false);
+	});
+
+	test('fails with database_error when the subscriptions cannot be read', async () => {
+		const failing = tierService({ now: () => NOW, repository: { ...store.repository, listCoveringSubscriptions: () => Promise.reject(new Error('down')) } });
+		expect((await failing.hasAccess(USER)).error?.code).toBe('database_error');
+	});
+});
+
+describe('accessFor', () => {
+	test('everyone has access without billing', async () => {
+		expect((await accessFor(null, USER)).data).toBe(true);
+	});
+
+	test('asks the tiers with billing', async () => {
+		expect((await accessFor(service, USER)).data).toBe(false);
 	});
 });
 

@@ -6,8 +6,8 @@
  */
 
 import { db } from '@templr/database';
-import { billingPayments, billingPlans, billingReceipts, billingSubscriptions, billingTiers, billingWebhookEvents, member } from '@templr/database/schema';
-import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
+import { billingPayments, billingPlans, billingReceipts, billingSubscriptions, billingTiers, billingWebhookEvents } from '@templr/database/schema';
+import { and, asc, desc, eq, gt, ne } from 'drizzle-orm';
 import type { BillingRepository } from './service';
 
 /** The {@link BillingRepository} of the app's database. */
@@ -26,6 +26,16 @@ export const databaseBillingRepository: BillingRepository = {
 			.select()
 			.from(billingSubscriptions)
 			.where(and(eq(billingSubscriptions.userId, userId), ne(billingSubscriptions.status, 'cancelled')))
+			.limit(1);
+		return row;
+	},
+
+	async findPaidCancelledSubscription(userId, now) {
+		const [row] = await db
+			.select()
+			.from(billingSubscriptions)
+			.where(and(eq(billingSubscriptions.userId, userId), eq(billingSubscriptions.status, 'cancelled'), gt(billingSubscriptions.paidUntil, now)))
+			.orderBy(desc(billingSubscriptions.paidUntil))
 			.limit(1);
 		return row;
 	},
@@ -68,16 +78,6 @@ export const databaseBillingRepository: BillingRepository = {
 
 	async isEventProcessed(eventId) {
 		const [row] = await db.select({ id: billingWebhookEvents.id }).from(billingWebhookEvents).where(eq(billingWebhookEvents.id, eventId)).limit(1);
-		return row !== undefined;
-	},
-
-	async isWorkspaceOwner(userId) {
-		// Better Auth stores several roles as a comma-separated list.
-		const [row] = await db
-			.select({ id: member.id })
-			.from(member)
-			.where(and(eq(member.userId, userId), sql`'owner' = any(string_to_array(${member.role}, ','))`))
-			.limit(1);
 		return row !== undefined;
 	},
 
