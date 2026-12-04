@@ -1090,9 +1090,28 @@ export const es: Translation = {
 			design: { title: 'Diséñalo visualmente', text: 'Bloques, secciones listas y los componentes de tu workspace. Sin HTML ni tablas.' },
 			publish: { title: 'Publica una versión', text: 'Congela lo que envías. Sigue editando el borrador sin tocar producción.' },
 			render: { title: 'Renderiza desde tu código', text: 'Envía los valores, recibe HTML y texto plano, y entrega ambos a tu proveedor.' },
+		},
 		providers: {
 			title: 'Renderiza aquí, envía con quien quieras',
 			anySmtp: 'Cualquier SMTP',
+		},
+		teams: {
+			title: 'Una cuenta.',
+			titleMuted: 'Un workspace por cliente.',
+			description: 'Separa las plantillas, componentes, imágenes y API keys de cada cliente, y da a cada persona justo el acceso que necesita.',
+			note: 'Elige un workspace para ver lo que permite tu rol.',
+			can: 'Puede',
+			yes: 'Sí',
+			no: 'No',
+			caption: 'La interfaz oculta lo que no puedes hacer. El servidor lo exige de todos modos.',
+			abilities: {
+				view: 'Ver plantillas',
+				edit: 'Crear, editar y eliminar plantillas',
+				members: 'Invitar y gestionar miembros',
+				apiKeys: 'Crear API keys',
+				audit: 'Leer el registro de auditoría',
+				billing: 'Gestionar la facturación',
+			},
 		},
 		security: {
 			title: 'Aburrido,',

@@ -1086,9 +1086,28 @@ export const en = {
 			design: { title: 'Design it visually', text: 'Blocks, ready-made sections and your workspace components. No HTML, no tables.' },
 			publish: { title: 'Publish a version', text: 'Freeze what you ship. Keep editing the draft without touching production.' },
 			render: { title: 'Render from your code', text: 'Send the values, get HTML and plain text back, hand both to your provider.' },
+		},
 		providers: {
 			title: 'Render here, send anywhere',
 			anySmtp: 'Any SMTP',
+		},
+		teams: {
+			title: 'One account.',
+			titleMuted: 'A workspace per client.',
+			description: "Keep each client's templates, components, images and API keys apart, and give every person exactly the access they need.",
+			note: 'Select a workspace to see what your role allows.',
+			can: 'Can',
+			yes: 'Yes',
+			no: 'No',
+			caption: "The interface hides what you can't do. The server enforces it anyway.",
+			abilities: {
+				view: 'View templates',
+				edit: 'Create, edit and delete templates',
+				members: 'Invite and manage members',
+				apiKeys: 'Create API keys',
+				audit: 'Read the audit log',
+				billing: 'Manage billing',
+			},
 		},
 		security: {
 			title: 'Boring,',

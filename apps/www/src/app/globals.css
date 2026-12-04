@@ -18,6 +18,7 @@
 @source "../../../../packages/ui/src/components/code-block.tsx";
 @source "../../../../packages/ui/src/components/kbd.tsx";
 @source "../../../../packages/ui/src/components/sidebar.tsx";
+@source "../../../../packages/ui/src/components/table.tsx";
 @source "../../../../packages/ui/src/components/tabs.tsx";
 
 /* The light theme of the app, for the editor mockup of the hero. */
