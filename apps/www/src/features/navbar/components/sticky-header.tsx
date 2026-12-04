@@ -10,8 +10,8 @@ interface StickyHeaderProps {
 }
 
 /**
- * The `<header>` of the navbar: sticky on top, over a translucent blurred
- * background, with a bottom border once the page is scrolled.
+ * The `<header>` of the navbar: sticky on top, over the paper
+ * background (#FAFAF7), with a bottom border once the page is scrolled.
  */
 export function StickyHeader({ children }: StickyHeaderProps) {
 	const [scrolled, setScrolled] = useState(false);
@@ -23,9 +23,5 @@ export function StickyHeader({ children }: StickyHeaderProps) {
 		return () => window.removeEventListener('scroll', update);
 	}, []);
 
-	return (
-		<header className={`sticky top-0 z-50 border-b bg-paper/86 backdrop-blur-[10px] backdrop-saturate-[1.4] transition-colors duration-300 ${scrolled ? 'border-line' : 'border-transparent'}`}>
-			{children}
-		</header>
-	);
+	return <header className={`sticky top-0 z-50 border-b bg-paper transition-colors duration-300 ${scrolled ? 'border-line' : 'border-transparent'}`}>{children}</header>;
 }
