@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { AuthError } from '@templr/auth/errors';
-import type { BillingOverview, BillingSubscription } from '@templr/billing';
+import type { BillingOverview, BillingSubscription, UsageOverview } from '@templr/billing';
 import { BillingError } from '@templr/billing/errors';
 import { type BillingApi, billingOperations } from './operations';
 
@@ -21,6 +21,13 @@ const subscription: BillingSubscription = {
 	status: 'authorized',
 };
 const overview: BillingOverview = { payments: [], plans: [], subscription };
+const usage: UsageOverview = {
+	ownedWorkspaces: [],
+	renders: { limit: 50_000, used: 12 },
+	sharedWorkspaces: [{ id: PLAN_ID, name: 'Client', ownerName: 'Ana' }],
+	storageBytes: { limit: null, used: 0 },
+	workspaces: { limit: 3, used: 1 },
+};
 
 /** A fake billing that records the user id of every call. */
 function fakeBilling(calls: string[]): BillingApi {
@@ -45,6 +52,15 @@ function setup(options: { readonly configured?: boolean; readonly signedIn?: boo
 	let refreshes = 0;
 	const operations = billingOperations({
 		billing: options.configured === false ? null : fakeBilling(calls),
+		quotas:
+			options.configured === false
+				? null
+				: {
+						usage: userId => {
+							calls.push(userId);
+							return Promise.resolve({ data: usage, ok: true });
+						},
+					},
 		currentUser: () => Promise.resolve(options.signedIn === false ? { error: new AuthError('unauthorized', 'You must be signed in.'), ok: false } : { data: USER_ID, ok: true }),
 		refresh: () => {
 			refreshes += 1;
@@ -54,6 +70,17 @@ function setup(options: { readonly configured?: boolean; readonly signedIn?: boo
 }
 
 describe('billing operations', () => {
+	test('read the plan usage of the session user', async () => {
+		const { calls, operations, refreshes } = setup();
+		expect(await operations.usage()).toEqual({ data: usage, ok: true });
+		expect(calls).toEqual([USER_ID]);
+		expect(refreshes()).toBe(0);
+	});
+
+	test('answer not_found for the usage without billing', async () => {
+		expect(await setup({ configured: false }).operations.usage()).toMatchObject({ error: { code: 'not_found' }, ok: false });
+	});
+
 	test('read the overview of the session user without refreshing', async () => {
 		const { calls, operations, refreshes } = setup();
 		expect(await operations.overview()).toEqual({ data: overview, ok: true });

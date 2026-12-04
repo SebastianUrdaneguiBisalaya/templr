@@ -36,6 +36,8 @@ export interface QuotaRepository {
 	readonly countEditors: (workspaceId: string, now: Date) => Promise<number>;
 	/** Workspaces the user is an owner of. */
 	readonly countOwnedWorkspaces: (userId: string) => Promise<number>;
+	/** REST API renders counted for the user in the month (its first day, `2026-12-01`). */
+	readonly countRenders: (userId: string, month: string) => Promise<number>;
 	/** Templates of the workspace. */
 	readonly countTemplates: (workspaceId: string) => Promise<number>;
 	/** The user of a membership of the workspace, or `undefined`. */
@@ -46,6 +48,10 @@ export interface QuotaRepository {
 	readonly isEditor: (workspaceId: string, memberId: string) => Promise<boolean>;
 	/** Whether the user is a member of the workspace. */
 	readonly isMember: (workspaceId: string, userId: string) => Promise<boolean>;
+	/** The workspaces the user owns, by name. */
+	readonly listOwnedWorkspaces: (userId: string) => Promise<readonly OwnedWorkspace[]>;
+	/** The workspaces the user belongs to without owning them, by name, with their owner's name. */
+	readonly listSharedWorkspaces: (userId: string) => Promise<readonly SharedWorkspace[]>;
 	/**
 	 * Gives back a render reserved with {@link QuotaRepository.reserveRender}
 	 * whose render failed; the count never goes below 0.
@@ -58,6 +64,53 @@ export interface QuotaRepository {
 	readonly reserveRender: (userId: string, month: string, limit: number | null) => Promise<boolean>;
 	/** Bytes of the confirmed images of every workspace the user owns. */
 	readonly storageBytes: (userId: string) => Promise<number>;
+}
+
+/** A workspace the user owns. */
+export interface OwnedWorkspace {
+	readonly id: string;
+	readonly name: string;
+}
+
+/** A workspace the user belongs to without owning it: it counts against its owner's plan, never theirs. */
+export interface SharedWorkspace {
+	readonly id: string;
+	readonly name: string;
+	/** The name of its owner, whose plan applies; `null` when the owner's account no longer exists. */
+	readonly ownerName: string | null;
+}
+
+/** How much of a quota is used; a `null` limit is unlimited. */
+export interface QuotaUsage {
+	readonly limit: number | null;
+	readonly used: number;
+}
+
+/** The usage of the per-workspace quotas of a workspace the user owns. */
+export interface WorkspaceUsage {
+	readonly apiKeys: QuotaUsage;
+	readonly editors: QuotaUsage;
+	readonly id: string;
+	readonly name: string;
+	readonly templates: QuotaUsage;
+}
+
+/**
+ * How much of each quota of their own plan a user has used. Everything
+ * counted is in the workspaces they own; the workspaces of others are only
+ * listed, since they count against their owner's plan.
+ */
+export interface UsageOverview {
+	/** The per-workspace quotas of each workspace they own, by name. */
+	readonly ownedWorkspaces: readonly WorkspaceUsage[];
+	/** The REST API renders of this calendar month (UTC), across every workspace they own. */
+	readonly renders: QuotaUsage;
+	/** The workspaces they belong to without owning them, by name. */
+	readonly sharedWorkspaces: readonly SharedWorkspace[];
+	/** Bytes of image storage, across every workspace they own. */
+	readonly storageBytes: QuotaUsage;
+	/** The workspaces they own. */
+	readonly workspaces: QuotaUsage;
 }
 
 /** What the quotas depend on. */
@@ -125,6 +178,11 @@ export interface QuotaService {
 	 * reservation when the render fails.
 	 */
 	readonly reserveRender: (workspaceId: string) => Promise<BillingResult<RenderReservation>>;
+	/**
+	 * How much of each quota of their own plan the user has used, with each
+	 * workspace they own, and the workspaces of others they belong to.
+	 */
+	readonly usage: (userId: string) => Promise<BillingResult<UsageOverview>>;
 }
 
 /** Whether a value is a UUID; other ids never match a row. */
@@ -216,6 +274,22 @@ export function quotaService(deps: QuotaServiceDeps): QuotaService {
 		return await run();
 	}
 
+	/** The per-workspace quotas of a workspace the user owns, against the limits of their plan. */
+	async function usageOf(workspace: OwnedWorkspace, limit: (quota: keyof TierQuotas) => number | null): Promise<BillingResult<WorkspaceUsage>> {
+		const counted = await attempt('Could not read the usage.', () =>
+			Promise.all([repository.countApiKeys(workspace.id, now()), repository.countEditors(workspace.id, now()), repository.countTemplates(workspace.id)])
+		);
+		if (!counted.ok) return counted;
+		const [apiKeys, editors, templates] = counted.data;
+		return success({
+			apiKeys: { limit: limit('apiKeysPerWorkspace'), used: apiKeys },
+			editors: { limit: limit('editorsPerWorkspace'), used: editors },
+			id: workspace.id,
+			name: workspace.name,
+			templates: { limit: limit('templatesPerWorkspace'), used: templates },
+		});
+	}
+
 	/** Compares a count with a quota, reading the count only when the quota is limited. */
 	async function check(quota: keyof TierQuotas, limit: BillingResult<number | null>, count: () => Promise<number>, adding = 1): Promise<BillingResult<null>> {
 		if (!limit.ok) return limit;
@@ -298,6 +372,35 @@ export function quotaService(deps: QuotaServiceDeps): QuotaService {
 				return null;
 			};
 			return success({ release: () => attempt('Could not give the render back.', release) });
+		},
+
+		usage: async userId => {
+			const entitled = await entitlement(userId);
+			if (!entitled.ok) return entitled;
+			const limit = (quota: keyof TierQuotas) => quotaOf(entitled.data, quota);
+			const counted = await attempt('Could not read the usage.', async () => {
+				const [owned, shared, renders, storageBytes] = await Promise.all([
+					repository.listOwnedWorkspaces(userId),
+					repository.listSharedWorkspaces(userId),
+					repository.countRenders(userId, monthOf(now())),
+					repository.storageBytes(userId),
+				]);
+				return { owned, renders, shared, storageBytes };
+			});
+			if (!counted.ok) return counted;
+			const ownedWorkspaces: WorkspaceUsage[] = [];
+			for (const workspace of counted.data.owned) {
+				const usage = await usageOf(workspace, limit);
+				if (!usage.ok) return usage;
+				ownedWorkspaces.push(usage.data);
+			}
+			return success({
+				ownedWorkspaces,
+				renders: { limit: limit('rendersPerMonth'), used: counted.data.renders },
+				sharedWorkspaces: counted.data.shared,
+				storageBytes: { limit: limit('storageBytes'), used: counted.data.storageBytes },
+				workspaces: { limit: limit('workspaces'), used: counted.data.owned.length },
+			});
 		},
 	};
 }

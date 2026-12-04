@@ -1,5 +1,5 @@
 /**
- * Billing operations of the web app: read the billing overview, subscribe
+ * Billing operations of the web app: read the billing overview and the plan usage, subscribe
  * with a card token and cancel. The user always comes from the session;
  * `@templr/billing` checks that they own a workspace and filters every query
  * by their id.
@@ -12,7 +12,7 @@
  * @module
  */
 
-import type { BillingService, SubscribeInput } from '@templr/billing';
+import type { BillingService, QuotaService, SubscribeInput } from '@templr/billing';
 import { BillingError } from '@templr/billing/errors';
 import { z } from 'zod';
 import { type SessionDeps, sessionRunners } from '../actions/run';
@@ -24,6 +24,8 @@ export type BillingApi = Pick<BillingService, 'cancel' | 'overview' | 'subscribe
 export interface BillingOperationsDeps extends SessionDeps {
 	/** The billing of the instance, or `null` when Mercado Pago is not configured. */
 	readonly billing: BillingApi | null;
+	/** The quotas of the instance; `null` without billing. */
+	readonly quotas: Pick<QuotaService, 'usage'> | null;
 }
 
 /** Shapes only; `@templr/billing` validates the subscription. */
@@ -37,7 +39,7 @@ const notConfigured = () => Promise.resolve({ error: new BillingError('not_found
  * @param deps - The session reader, the page refresh and the billing of the instance.
  */
 export function billingOperations(deps: BillingOperationsDeps) {
-	const { billing } = deps;
+	const { billing, quotas } = deps;
 	const { read, write } = sessionRunners(deps);
 
 	return {
@@ -49,6 +51,9 @@ export function billingOperations(deps: BillingOperationsDeps) {
 
 		/** Subscribes the signed-in user to a plan with a card token created in the browser. */
 		subscribe: (input: SubscribeInput) => write(noArgs, {}, userId => (billing ? billing.subscribe(userId, input) : notConfigured())),
+
+		/** How much of each quota of their plan the signed-in user has used, with each workspace they own. */
+		usage: () => read(noArgs, {}, userId => (billing && quotas ? quotas.usage(userId) : notConfigured())),
 	};
 }
 

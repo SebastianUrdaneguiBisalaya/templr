@@ -44,13 +44,18 @@ export { configuredQuotas, createQuotas } from './quotas/configured';
 export {
 	type AuditRetention,
 	monthOf,
+	type OwnedWorkspace,
 	type QuotaCaller,
 	type QuotaRepository,
 	type QuotaService,
 	type QuotaServiceDeps,
+	type QuotaUsage,
 	quotaOf,
 	quotaService,
 	type RenderReservation,
+	type SharedWorkspace,
+	type UsageOverview,
+	type WorkspaceUsage,
 	withinQuota,
 } from './quotas/service';
 export {

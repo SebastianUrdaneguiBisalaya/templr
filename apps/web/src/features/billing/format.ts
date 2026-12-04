@@ -1,6 +1,6 @@
 /**
- * Formatting of billing values: money, billing periods and the badge tone of
- * each status. Shared by the server components and the checkout.
+ * Formatting of billing values: money, billing periods, storage sizes and the
+ * badge tone of each status. Shared by the server components and the checkout.
  *
  * @module
  */
@@ -56,3 +56,22 @@ export const PAYMENT_TONES: Readonly<Record<BillingPayment['status'], BadgeTone>
 	refunded: 'violet',
 	rejected: 'red',
 };
+
+/** The units of {@link formatBytes}, each 1024 times the previous one. */
+const BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;
+
+/**
+ * A size in the largest unit that keeps it at 1 or more, e.g. `1.5 GB`.
+ *
+ * @param locale - The locale of the page.
+ * @param bytes - The size in bytes.
+ */
+export function formatBytes(locale: string, bytes: number): string {
+	let value = bytes;
+	let unit = 0;
+	while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+		value /= 1024;
+		unit += 1;
+	}
+	return new Intl.NumberFormat(locale, { maximumFractionDigits: 1, style: 'unit', unit: BYTE_UNITS[unit] }).format(value);
+}
