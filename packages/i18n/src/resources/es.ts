@@ -1137,9 +1137,9 @@ export const es: Translation = {
 				title: 'Claro y oscuro',
 				text: 'Define los colores del modo oscuro y previsualiza ambos antes de publicar.',
 			},
-			api: {
-				title: 'API REST y SDKs',
-				text: 'Renderiza cualquier plantilla con tus datos desde TypeScript, Python, Go o HTTP. API keys por workspace con permiso de lectura o escritura y expiración fija.',
+			htmlImport: {
+				title: 'Importa HTML',
+				text: 'Pega o sube un email que ya tienes y se convierte en una plantilla de bloques editables. Lo que no tiene bloque queda como HTML saneado.',
 			},
 			sections: {
 				title: 'Secciones listas',
@@ -1150,10 +1150,6 @@ export const es: Translation = {
 				text: 'Míralo en escritorio, tablet y móvil con tus propios valores y descarga el HTML.',
 			},
 			more: {
-				import: {
-					title: 'Importa HTML',
-					text: 'Trae un email que ya tienes',
-				},
 				bucket: {
 					title: 'Tu propio bucket',
 					text: 'Imágenes en almacenamiento compatible con S3',
@@ -1170,9 +1166,44 @@ export const es: Translation = {
 					title: 'Inglés y español',
 					text: 'Toda la interfaz',
 				},
-				selfHost: {
-					title: 'Self-hosted',
-					text: 'Docker Compose y PostgreSQL',
+			},
+		},
+		developers: {
+			title: 'Una API pequeña',
+			titleMuted: 'que hace bien una cosa.',
+			description: 'Renderiza una plantilla con tus datos y recibe HTML y texto. Documentada con OpenAPI 3.1, con SDKs oficiales bajo licencia MIT.',
+			reference: 'Referencia de la API',
+			keys: {
+				production: 'Servidor de producción',
+				staging: 'Pruebas',
+			},
+		},
+		selfHosting: {
+			title: 'Tu servidor',
+			titleMuted: 'o el nuestro.',
+			description: 'El mismo Templr en ambos casos. Alójalo tú para proyectos personales o déjanos operarlo para tu negocio.',
+			server: {
+				label: 'Self-hosted · gratis',
+				title: 'Levántalo con Compose.',
+				text: 'Con el PostgreSQL incluido o tu propia base de datos. Solo para uso personal y no comercial.',
+				editComment: 'Completa el .env antes de iniciar',
+				variables: {
+					database: 'PostgreSQL incluido o externo',
+					mailing: 'SMTP, Resend o Mailgun, para los códigos de acceso',
+					storage: 'Bucket compatible con S3 para imágenes, opcional',
+				},
+			},
+			cloud: {
+				label: 'Templr Cloud · de pago',
+				title: 'O ahórrate el servidor.',
+				text: 'Nosotros operamos la app, la base de datos y el almacenamiento.',
+				plans: 'Ver planes',
+				items: {
+					commercial: 'Incluye uso comercial',
+					storage: 'Almacenamiento de imágenes incluido',
+					limits: 'Renders mensuales y límites de la API según tu plan',
+					signIn: 'Acceso con un código por email o con Google',
+					billing: 'Paga cada mes o cada año con Mercado Pago',
 				},
 			},
 		},

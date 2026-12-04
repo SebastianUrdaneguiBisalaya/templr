@@ -22,6 +22,7 @@
 @source "../../../../packages/ui/src/components/sidebar.tsx";
 @source "../../../../packages/ui/src/components/table.tsx";
 @source "../../../../packages/ui/src/components/tabs.tsx";
+@source "../../../../packages/ui/src/components/textarea.tsx";
 @source "../../../../packages/ui/src/components/toggle.tsx";
 @source "../../../../packages/ui/src/components/toggle-group.tsx";
 
@@ -44,6 +45,13 @@
 		}
 	}
 }
+
+/*
+ * The orientation variants the components of packages/ui are written with
+ * (the app gets them from shadcn/tailwind.css). Without them tabs lay out in a row.
+ */
+@custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
+@custom-variant data-vertical (&:where([data-orientation="vertical"]));
 
 /* The colors of the landing page. */
 @theme {

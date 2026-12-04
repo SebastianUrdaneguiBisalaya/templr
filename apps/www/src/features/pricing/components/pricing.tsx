@@ -66,14 +66,14 @@ export function Pricing() {
 
 			<div className='overflow-x-auto rounded-[22px] border border-line-strong'>
 				{/* Fixed layout: the columns keep their width when the prices and billing notes change with the period. */}
-				<table className='w-full min-w-[720px] table-fixed border-collapse text-left text-sm'>
+				<table className='w-full min-w-[880px] table-fixed border-collapse text-left text-sm xl:min-w-[1120px]'>
 					<thead>
 						<tr>
-							<th scope='col' className='w-[28%] border-b border-line-strong p-6 align-top font-normal'>
+							<th scope='col' rowSpan={2} className='border-b border-line-strong p-6 align-top font-normal'>
 								<span className='font-mono text-xs uppercase tracking-[0.04em] text-muted'>{t('landing.pricing.plan')}</span>
 							</th>
 							{PLANS.map(plan => (
-								<th key={plan.id} scope='col' className={`border-b border-l border-line-strong px-6 pt-7 pb-6 align-top font-normal ${plan.highlighted ? 'bg-butter' : ''}`}>
+								<th key={plan.id} scope='col' className={`w-[220px] border-l border-line-strong px-6 pt-7 align-top font-normal xl:w-[300px] ${plan.highlighted ? 'bg-butter' : ''}`}>
 									<h3 className='text-[15px] font-medium'>{t(`landing.pricing.plans.${plan.id}.name`)}</h3>
 									{plan.prices ? (
 										<PlanPrice period={period} prices={plan.prices} />
@@ -83,12 +83,17 @@ export function Pricing() {
 											<p className='text-[13px] text-ink-soft'>{t('landing.pricing.plans.selfHosted.description')}</p>
 										</>
 									)}
-									<div className='mt-5'>
-										<ButtonLink href={ctaHref(plan)} size='sm' fullWidth variant={plan.highlighted ? 'primary' : 'ghost'}>
-											{t(`landing.pricing.plans.${plan.id}.cta`)}
-										</ButtonLink>
-									</div>
 								</th>
+							))}
+						</tr>
+						{/* The buttons have their own row, so they line up however many lines the texts above take. */}
+						<tr>
+							{PLANS.map(plan => (
+								<td key={plan.id} className={`border-b border-l border-line-strong px-6 pt-5 pb-6 ${plan.highlighted ? 'bg-butter' : ''}`}>
+									<ButtonLink href={ctaHref(plan)} size='sm' fullWidth variant={plan.highlighted ? 'primary' : 'ghost'}>
+										{t(`landing.pricing.plans.${plan.id}.cta`)}
+									</ButtonLink>
+								</td>
 							))}
 						</tr>
 					</thead>
