@@ -63,6 +63,8 @@ export const createBillingPlanInputSchema = z.object({
 	frequencyType: z.enum(['days', 'months']),
 	name: z.string().trim().min(1).max(100),
 	position: z.int().nonnegative().default(0),
+	/** The key of the tier the plan sells, e.g. `pro`. */
+	tier: z.string().trim().min(1).max(32),
 });
 
 /** A plan to create in Mercado Pago and store. */

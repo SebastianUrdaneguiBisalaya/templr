@@ -34,6 +34,7 @@ const subscription: BillingSubscriptionRow = {
 	mercadopagoPlanId: 'mp-plan-1',
 	mercadopagoSubscriptionId: 'mp-sub-1',
 	nextPaymentAt: null,
+	paidUntil: null,
 	payerEmail: 'owner@example.com',
 	planId: 'plan-row-1',
 	status: 'authorized',
@@ -53,6 +54,7 @@ const plan: BillingPlanRow = {
 	mercadopagoPlanId: 'mp-plan-1',
 	name: 'Pro',
 	position: 0,
+	tierId: null,
 	updatedAt: NOW,
 };
 

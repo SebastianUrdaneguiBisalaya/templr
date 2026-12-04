@@ -13,15 +13,18 @@ import { BillingError, type BillingResult, failure, success } from '../errors';
 import { type ReceiptOutbox, receiptOutbox } from '../receipts/outbox';
 import { databaseReceiptRepository } from '../receipts/repository';
 import { mailReceipts } from '../receipts/sender';
+import { databaseTierRepository } from '../tiers/repository';
+import { type TierService, tierService } from '../tiers/service';
 import { databaseBillingRepository } from './repository';
 import { type BillingService, billingService } from './service';
 
-/** Billing of the instance: the operations, the Mercado Pago client (for webhooks), the public key (for the browser) and the receipt outbox. */
+/** Billing of the instance: the operations, the Mercado Pago client (for webhooks), the public key (for the browser), the receipt outbox and the tiers. */
 export interface Billing {
 	readonly config: BillingConfig;
 	readonly mercadoPago: MercadoPago;
 	readonly receipts: ReceiptOutbox;
 	readonly service: BillingService;
+	readonly tiers: TierService;
 }
 
 /**
@@ -47,5 +50,6 @@ export function createBilling(source: BillingEnvironment = process.env): Billing
 		mercadoPago: mercadoPago.data,
 		receipts: receiptOutbox({ now: () => new Date(), repository: databaseReceiptRepository, send }),
 		service: billingService({ mercadoPago: mercadoPago.data, now: () => new Date(), repository: databaseBillingRepository }),
+		tiers: tierService({ now: () => new Date(), repository: databaseTierRepository }),
 	});
 }
