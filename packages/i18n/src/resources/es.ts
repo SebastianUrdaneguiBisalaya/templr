@@ -1102,6 +1102,41 @@ export const es: Translation = {
 				days: '{{value}} días',
 			},
 		},
+		faq: {
+			title: 'Antes de que preguntes.',
+			description: '¿Falta algo? La documentación explica en detalle el editor, la API y el autoalojamiento.',
+			aside: '¿más dudas?',
+			docs: 'Leer la documentación',
+			items: {
+				sending: {
+					question: '¿Templr envía mis emails?',
+					answer: 'No. Templr convierte una plantilla en HTML y texto plano. Tú los envías con el proveedor que ya usas: Resend, Amazon SES, Postmark, SendGrid, Mailgun o cualquier servidor SMTP.',
+				},
+				noCode: {
+					question: '¿De verdad puede usarlo alguien que no programa?',
+					answer: 'Sí. Para eso es el editor. Insertan bloques y secciones, cambian textos, colores y espaciados en un panel de propiedades, y reutilizan los componentes que diseñó tu equipo. Nadie toca HTML.',
+				},
+				selfHosting: {
+					question: '¿Puedo alojarlo yo mismo?',
+					answer: 'Sí, con Docker Compose y el PostgreSQL incluido o el tuyo. Alojarlo tú mismo es gratis para uso personal y no comercial bajo la licencia PolyForm Noncommercial 1.0.0. El uso comercial va por los planes en la nube.',
+				},
+				import: {
+					question: '¿Puedo traer los emails que ya tengo?',
+					answer: 'Sí. Importa un email HTML existente o pega HTML personalizado en un bloque HTML. Se sanitiza antes de guardarse.',
+				},
+				languages: {
+					question: '¿Qué idiomas habla?',
+					answer: 'La interfaz está en inglés y español. Los SDKs cubren TypeScript, Python y Go, y cualquier otro lenguaje puede llamar directamente a la API REST.',
+				},
+			},
+		},
+		cta: {
+			title: 'Dale el editor a marketing.',
+			titleSecond: 'Quédate con la API.',
+			description: 'Crea un workspace, invita a tu equipo y renderiza hoy tu primera plantilla desde tu backend.',
+			cloud: 'Ver planes en la nube',
+			selfHost: 'Alojarlo yo mismo',
+		},
 		footer: {
 			description: 'El editor de plantillas de email para equipos. Diseña visualmente, renderiza con la API y envía con cualquier proveedor.',
 			product: 'Producto',

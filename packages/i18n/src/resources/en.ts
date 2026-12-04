@@ -1098,6 +1098,41 @@ export const en = {
 				days: '{{value}} days',
 			},
 		},
+		faq: {
+			title: 'Before you ask.',
+			description: 'Something missing? The docs cover the editor, the API and self-hosting in detail.',
+			aside: 'still curious',
+			docs: 'Read the docs',
+			items: {
+				sending: {
+					question: 'Does Templr send my emails?',
+					answer: 'No. Templr renders a template to HTML and plain text. You send them with the provider you already use: Resend, Amazon SES, Postmark, SendGrid, Mailgun or any SMTP server.',
+				},
+				noCode: {
+					question: "Can people who don't code really use it?",
+					answer: 'Yes. That is who the editor is for. They insert blocks and sections, change text, colors and spacing in a properties panel, and reuse the components your team designed. Nobody touches HTML.',
+				},
+				selfHosting: {
+					question: 'Can I host it myself?',
+					answer: 'Yes, with Docker Compose and the bundled PostgreSQL or your own. Self-hosting is free for personal, non-commercial use under the PolyForm Noncommercial License 1.0.0. Commercial use goes through the cloud plans.',
+				},
+				import: {
+					question: 'Can I bring the emails I already have?',
+					answer: 'Yes. Import an existing HTML email, or paste custom HTML into an HTML block. It is sanitized before it is saved.',
+				},
+				languages: {
+					question: 'Which languages does it speak?',
+					answer: 'The interface is in English and Spanish. The SDKs cover TypeScript, Python and Go, and any other language can call the REST API directly.',
+				},
+			},
+		},
+		cta: {
+			title: 'Give marketing the editor.',
+			titleSecond: 'Keep the API.',
+			description: 'Create a workspace, invite your team and render your first template from your backend today.',
+			cloud: 'See cloud plans',
+			selfHost: 'Self-host it',
+		},
 		footer: {
 			description: 'The email template editor for teams. Design visually, render through the API, send with any provider.',
 			product: 'Product',
