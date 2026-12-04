@@ -9,7 +9,7 @@ import type { BillingResult, QuotaCaller, QuotaService } from '@templr/billing';
 import { BillingError } from '@templr/billing/errors';
 
 /** The checks of {@link QuotaService} that answer pass or `quota_exceeded`. */
-export type QuotaCheck = Exclude<keyof QuotaService, 'rateLimitCap'>;
+export type QuotaCheck = Exclude<keyof QuotaService, 'rateLimitCap' | 'reserveRender'>;
 
 /** One recorded check: its name, the workspace or user it was made for, and the caller. */
 export interface QuotaCall {
@@ -54,6 +54,10 @@ export function fakeQuotas(options: { readonly cap?: number | null; readonly exc
 		rateLimitCap: (workspaceId, caller) => {
 			calls.push({ caller, check: 'rateLimitCap', subject: workspaceId });
 			return Promise.resolve({ data: options.cap ?? null, ok: true });
+		},
+		reserveRender: workspaceId => {
+			calls.push({ check: 'reserveRender', subject: workspaceId });
+			return Promise.resolve({ data: { release: () => Promise.resolve({ data: null, ok: true }) }, ok: true });
 		},
 	};
 	return { calls, quotas };

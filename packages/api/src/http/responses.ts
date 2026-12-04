@@ -23,7 +23,7 @@ export type HttpErrorCode = 'cors_forbidden' | 'payload_too_large' | 'internal_e
 /**
  * Errors of the plans of the cloud (only when billing is enabled):
  *
- * - `quota_exceeded`: the plan of the workspace owner does not allow creating more (402).
+ * - `quota_exceeded`: the plan of the workspace owner does not allow creating more, or its renders of the month are used up (402).
  */
 export type QuotaErrorCode = 'quota_exceeded';
 

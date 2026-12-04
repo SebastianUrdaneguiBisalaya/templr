@@ -130,6 +130,28 @@ mock.module('@templr/templates', () => ({
 	},
 }));
 
+/** The renders left this month on the cloud quotas (`null` is unlimited) and the renders counted. */
+const renderQuota: { counted: number; left: number | null } = { counted: 0, left: null };
+const actualBilling = await import('@templr/billing');
+mock.module('@templr/billing', () => ({
+	...actualBilling,
+	configuredQuotas: {
+		reserveRender: () => {
+			if (renderQuota.left !== null && renderQuota.left <= 0) {
+				return Promise.resolve({ error: new actualBilling.BillingError('quota_exceeded', 'The plan allows 2 renders per month.'), ok: false });
+			}
+			renderQuota.counted += 1;
+			if (renderQuota.left !== null) renderQuota.left -= 1;
+			const release = () => {
+				renderQuota.counted -= 1;
+				if (renderQuota.left !== null) renderQuota.left += 1;
+				return Promise.resolve({ data: null, ok: true });
+			};
+			return Promise.resolve({ data: { release }, ok: true });
+		},
+	},
+}));
+
 const { V1_ROUTES } = await import('./routes');
 const variable = V1_ROUTES['/api/v1/templates/[id]/variables/[key]'];
 const list = V1_ROUTES['/api/v1/templates'];
@@ -298,6 +320,24 @@ describe('POST /api/v1/templates/:id/render', () => {
 		const response = await renderTemplate('read-key', JSON.stringify({ values: { name: 'x'.repeat(1024 * 1024) } }));
 		expect(response.status).toBe(413);
 		expect(await response.json()).toMatchObject({ error: { code: 'payload_too_large', issues: [] } });
+	});
+
+	test('counts only successful renders against the monthly quota', async () => {
+		renderQuota.counted = 0;
+		renderQuota.left = null;
+		await renderTemplate('read-key', '{}');
+		await renderTemplate('read-key', '{}', UNPUBLISHED_ID);
+		await renderTemplate('read-key', '{nope');
+		expect(renderQuota.counted).toBe(1);
+	});
+
+	test('answers 402 quota_exceeded once the renders of the month are used up', async () => {
+		renderQuota.left = 1;
+		expect((await renderTemplate('read-key', '{}')).status).toBe(200);
+		const response = await renderTemplate('read-key', '{}');
+		expect(response.status).toBe(402);
+		expect(await response.json()).toEqual({ error: { code: 'quota_exceeded', issues: [], message: 'The plan allows 2 renders per month.' } });
+		renderQuota.left = null;
 	});
 });
 

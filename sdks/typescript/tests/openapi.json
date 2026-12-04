@@ -823,7 +823,7 @@
     },
     "/api/v1/templates/{id}/render": {
       "post": {
-        "description": "Renders the latest published version (404 when never published), or the draft with `draft=true`, to email HTML and plain text. Placeholders without a value use their fallback. Requires a `read` or `write` key.",
+        "description": "Renders the latest published version (404 when never published), or the draft with `draft=true`, to email HTML and plain text. Placeholders without a value use their fallback. On Templr Cloud each successful render counts against the monthly renders of the workspace owner's plan, reset each calendar month (UTC); once they are used up the render answers 402 `quota_exceeded`. Requires a `read` or `write` key.",
         "operationId": "renderTemplate",
         "parameters": [
           {
@@ -896,6 +896,16 @@
               }
             },
             "description": "Missing, unknown or expired API key (`unauthorized`)."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The plan of the workspace owner does not allow more, or its renders of this month are used up (`quota_exceeded`). Only on Templr Cloud."
           },
           "403": {
             "content": {
@@ -1376,7 +1386,7 @@
                 }
               }
             },
-            "description": "The plan of the workspace owner does not allow more (`quota_exceeded`). Only on Templr Cloud."
+            "description": "The plan of the workspace owner does not allow more, or its renders of this month are used up (`quota_exceeded`). Only on Templr Cloud."
           },
           "403": {
             "content": {
