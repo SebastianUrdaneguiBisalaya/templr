@@ -58,6 +58,14 @@ describe('billingWebhookResponse', () => {
 		expect((await billingWebhookResponse(request(), deps, deferred().afterResponse)).status).toBe(400);
 	});
 
+	test('answers 200 without applying anything when the notified resource does not exist, so Mercado Pago stops retrying', async () => {
+		const { deps, events } = billing({ error: new MercadoPagoError('not_found', 'Preapproval not found for ID: 123456'), ok: false });
+		const later = deferred();
+		expect((await billingWebhookResponse(request(), deps, later.afterResponse)).status).toBe(200);
+		expect(events).toEqual([]);
+		expect(later.tasks).toEqual([]);
+	});
+
 	test('answers 500 when the resource cannot be re-fetched or stored, so Mercado Pago retries', async () => {
 		const unreachable = billing({ error: new MercadoPagoError('timeout', 'Timeout.'), ok: false });
 		expect((await billingWebhookResponse(request(), unreachable.deps, deferred().afterResponse)).status).toBe(500);
