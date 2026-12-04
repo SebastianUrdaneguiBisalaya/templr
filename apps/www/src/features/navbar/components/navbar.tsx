@@ -3,7 +3,8 @@ import { ButtonLink } from '@/components/button-link';
 import { Container } from '@/components/container';
 import { Logo } from '@/components/logo';
 import { getLocale, getT } from '@/lib/i18n';
-import { navbarLinks, SIGN_IN_URL, SIGN_UP_URL } from '../links';
+import { SIGN_IN_URL, SIGN_UP_URL } from '@/lib/site';
+import { navbarLinks } from '../links';
 import { NavbarItem } from './navbar-item';
 import { StickyHeader } from './sticky-header';
 
@@ -33,7 +34,7 @@ export async function Navbar() {
 				<div className='col-start-3 flex items-center gap-2 justify-self-end'>
 					<NavbarItem href={SIGN_IN_URL} label={t('landing.navbar.signIn')} />
 					<ButtonLink href={SIGN_UP_URL} size='sm'>
-						{t('landing.navbar.startFree')}
+						{t('landing.navbar.getStarted')}
 					</ButtonLink>
 				</div>
 			</Container>

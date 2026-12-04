@@ -1,5 +1,5 @@
 import type { Locale, Translation } from '@templr/i18n';
-import { APP_URL } from '@/lib/site';
+import { docsUrl } from '@/lib/site';
 
 /** A text of the navbar, as a key of `landing.navbar`. */
 export type NavbarTextKey = keyof Translation['landing']['navbar'];
@@ -17,13 +17,6 @@ export function navbarLinks(locale: Locale): readonly NavbarLink[] {
 		{ label: 'selfHosted', href: '#self-hosted' },
 		{ label: 'pricing', href: '#pricing' },
 		{ label: 'developers', href: '#developers' },
-		// The docs URLs always carry the locale (see `proxy.ts`).
-		{ label: 'docs', href: `/${locale}/docs` },
+		{ label: 'docs', href: docsUrl(locale) },
 	];
 }
-
-/** The sign-in page of the Templr app. */
-export const SIGN_IN_URL = `${APP_URL}/auth/sign-in`;
-
-/** The sign-up page of the Templr app, the "Start free" call to action. */
-export const SIGN_UP_URL = `${APP_URL}/auth/sign-up`;
