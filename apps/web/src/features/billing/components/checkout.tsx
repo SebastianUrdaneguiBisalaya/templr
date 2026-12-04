@@ -2,7 +2,8 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CardNumber, createCardToken, ExpirationDate, getIdentificationTypes, getPaymentMethods, initMercadoPago, SecurityCode } from '@mercadopago/sdk-react';
-import { BILLING_PERIODS, type BillingPeriod, type PlansByPeriod } from '@templr/billing';
+import type { PlansByPeriod } from '@templr/billing';
+import { BILLING_PERIODS, type BillingPeriod } from '@templr/billing/tiers/schemas';
 import { useLocale, useTranslation } from '@templr/i18n/react';
 import { Alert, AlertDescription, AlertTitle } from '@templr/ui/components/alert';
 import { Button } from '@templr/ui/components/button';
