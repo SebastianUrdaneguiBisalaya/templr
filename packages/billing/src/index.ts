@@ -53,6 +53,7 @@ export {
 	quotaOf,
 	quotaService,
 	type RenderReservation,
+	type SharedWorkspace,
 	type UsageOverview,
 	type WorkspaceUsage,
 	withinQuota,

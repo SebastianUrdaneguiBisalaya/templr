@@ -8,6 +8,7 @@ const OWNER = '0b6f7c1e-2d3f-4a5b-8c6d-7e8f9a0b1c2d';
 const MEMBER = '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
 const STRANGER = '2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a';
 const WORKSPACE = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
+const OTHER_WORKSPACE = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d';
 const EDITOR_MEMBER = '3e4f5a6b-7c8d-4e9f-8a0b-1c2d3e4f5a6b';
 const VIEWER_MEMBER = '4f5a6b7c-8d9e-4f0a-9b1c-2d3e4f5a6b7c';
 let now = new Date('2026-12-03T12:00:00.000Z');
@@ -32,6 +33,7 @@ function fakeRepository() {
 		editors: new Set<string>([EDITOR_MEMBER]),
 		members: new Set<string>([OWNER, MEMBER]),
 		owned: [{ id: WORKSPACE, name: 'Acme' }],
+		shared: [{ id: OTHER_WORKSPACE, name: 'Client', ownerName: 'Ana' }],
 		owner: OWNER as string | undefined,
 		ownedWorkspaces: 0,
 		pendingEditorInvitations: 0,
@@ -49,6 +51,7 @@ function fakeRepository() {
 		findMemberUser: (_workspaceId, memberId) => Promise.resolve(memberId === EDITOR_MEMBER ? MEMBER : undefined),
 		findWorkspaceOwner: () => Promise.resolve(state.owner),
 		listOwnedWorkspaces: () => Promise.resolve(state.owned),
+		listSharedWorkspaces: () => Promise.resolve(state.shared),
 		isEditor: (_workspaceId, memberId) => Promise.resolve(state.editors.has(memberId)),
 		isMember: (_workspaceId, userId) => Promise.resolve(state.members.has(userId)),
 		releaseRender: (userId, month) => {
@@ -314,9 +317,10 @@ describe('usage', () => {
 		store.state.renders.set(`${OWNER} 2026-12-01`, 1_234);
 		store.state.renders.set(`${OWNER} 2026-11-01`, 9_999);
 		expect((await service.usage(OWNER)).data).toEqual({
+			ownedWorkspaces: [{ apiKeys: { limit: 10, used: 4 }, editors: { limit: 5, used: 2 }, id: WORKSPACE, name: 'Acme', templates: { limit: 100, used: 30 } }],
 			renders: { limit: 50_000, used: 1_234 },
+			sharedWorkspaces: [{ id: OTHER_WORKSPACE, name: 'Client', ownerName: 'Ana' }],
 			storageBytes: { limit: 2_000, used: 1_200 },
-			workspaceUsage: [{ apiKeys: { limit: 10, used: 4 }, editors: { limit: 5, used: 2 }, id: WORKSPACE, name: 'Acme', templates: { limit: 100, used: 30 } }],
 			workspaces: { limit: 3, used: 1 },
 		});
 	});
@@ -325,17 +329,32 @@ describe('usage', () => {
 		entitlements.set(OWNER, pro({ apiKeysPerWorkspace: null, rendersPerMonth: null }));
 		const usage = (await service.usage(OWNER)).data;
 		expect(usage?.renders.limit).toBeNull();
-		expect(usage?.workspaceUsage[0]?.apiKeys.limit).toBeNull();
+		expect(usage?.ownedWorkspaces[0]?.apiKeys.limit).toBeNull();
 		entitlements.set(OWNER, UNLIMITED);
 		expect((await service.usage(OWNER)).data?.workspaces.limit).toBeNull();
 	});
 
-	test('takes the per-workspace quotas from the plan of the workspace owner', async () => {
-		store.state.owner = MEMBER;
-		entitlements.set(MEMBER, pro({ templatesPerWorkspace: 7 }));
-		expect((await service.usage(OWNER)).data?.workspaceUsage[0]?.templates.limit).toBe(7);
-		store.state.owner = undefined;
-		expect((await service.usage(OWNER)).data?.workspaceUsage[0]?.templates.limit).toBe(0);
+	test('measures the workspaces the user owns against their own plan only', async () => {
+		entitlements.set(OWNER, pro({ templatesPerWorkspace: 7 }));
+		entitlements.set(MEMBER, pro({ templatesPerWorkspace: 500 }));
+		const usage = (await service.usage(OWNER)).data;
+		expect(usage?.ownedWorkspaces[0]?.templates.limit).toBe(7);
+		expect(usage?.workspaces.used).toBe(1);
+	});
+
+	test('lists the workspaces of others without counting them', async () => {
+		store.state.owned = [];
+		const usage = (await service.usage(OWNER)).data;
+		expect(usage?.workspaces.used).toBe(0);
+		expect(usage?.ownedWorkspaces).toEqual([]);
+		expect(usage?.sharedWorkspaces).toEqual([{ id: OTHER_WORKSPACE, name: 'Client', ownerName: 'Ana' }]);
+	});
+
+	test('without a plan every limit of the user is 0', async () => {
+		entitlements.delete(OWNER);
+		const usage = (await service.usage(OWNER)).data;
+		expect(usage?.workspaces.limit).toBe(0);
+		expect(usage?.ownedWorkspaces[0]?.templates.limit).toBe(0);
 	});
 
 	test('fails when a count cannot be read', async () => {

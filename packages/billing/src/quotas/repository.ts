@@ -6,8 +6,9 @@
  */
 
 import { db } from '@templr/database';
-import { apikey, assets, billingRenderUsage, invitation, member, organization, templates } from '@templr/database/schema';
-import { and, asc, count, eq, gt, inArray, isNull, lt, or, type SQL, sql, sum } from 'drizzle-orm';
+import { apikey, assets, billingRenderUsage, invitation, member, organization, templates, user } from '@templr/database/schema';
+import { and, asc, count, eq, gt, inArray, isNull, lt, not, or, type SQL, sql, sum } from 'drizzle-orm';
+import { alias, type PgColumn } from 'drizzle-orm/pg-core';
 import type { QuotaRepository } from './service';
 
 /** The roles that edit; viewers are never counted. */
@@ -17,7 +18,13 @@ const EDITING_ROLES = sql`array['owner', 'admin', 'editor']`;
 const hasEditingRole = (role: SQL | typeof member.role) => sql`string_to_array(${role}, ',') && ${EDITING_ROLES}`;
 
 /** Whether a member role column holds the owner role. */
-const isOwnerRole = sql`'owner' = any(string_to_array(${member.role}, ','))`;
+const ownerRoleOf = (role: PgColumn) => sql`'owner' = any(string_to_array(${role}, ','))`;
+
+/** Whether the member role column holds the owner role. */
+const isOwnerRole = ownerRoleOf(member.role);
+
+/** The membership of a workspace's owner, joined next to another membership. */
+const ownerMember = alias(member, 'owner_member');
 
 /** The first column of a count query, as a number. */
 const first = (rows: readonly { readonly value: number | string | null }[]): number => Number(rows[0]?.value ?? 0);
@@ -95,6 +102,17 @@ export const databaseQuotaRepository: QuotaRepository = {
 			.from(member)
 			.innerJoin(organization, eq(organization.id, member.organizationId))
 			.where(and(eq(member.userId, userId), isOwnerRole))
+			.orderBy(asc(organization.name), asc(organization.id));
+	},
+
+	async listSharedWorkspaces(userId) {
+		return await db
+			.select({ id: organization.id, name: organization.name, ownerName: user.name })
+			.from(member)
+			.innerJoin(organization, eq(organization.id, member.organizationId))
+			.leftJoin(ownerMember, and(eq(ownerMember.organizationId, member.organizationId), ownerRoleOf(ownerMember.role)))
+			.leftJoin(user, eq(user.id, ownerMember.userId))
+			.where(and(eq(member.userId, userId), not(isOwnerRole)))
 			.orderBy(asc(organization.name), asc(organization.id));
 	},
 
