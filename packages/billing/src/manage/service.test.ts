@@ -395,6 +395,8 @@ describe('overview', () => {
 
 		const result = await service.overview(OWNER);
 		expect(result.data?.plans.map(plan => plan.name)).toEqual(['Pro']);
+		expect(result.data?.plansByPeriod.monthly.map(plan => plan.name)).toEqual(['Pro']);
+		expect(result.data?.plansByPeriod.annual).toEqual([]);
 		expect(result.data?.subscription?.status).toBe('authorized');
 		expect(result.data?.payments).toHaveLength(1);
 		expect(result.data?.payments[0]).toMatchObject({ cardLastFourDigits: '4242', paymentMethodId: 'visa', status: 'approved' });

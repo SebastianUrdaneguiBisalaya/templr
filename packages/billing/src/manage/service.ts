@@ -29,6 +29,7 @@ import {
 	type BillingSubscriptionRow,
 	type CreateBillingPlanInput,
 	createBillingPlanInputSchema,
+	groupPlansByPeriod,
 	type SubscribeInput,
 	subscribeInputSchema,
 	toBillingPayment,
@@ -314,7 +315,13 @@ export function billingService(deps: BillingServiceDeps): BillingService {
 			);
 			if (!read.ok) return read;
 			const [plans, subscription, payments] = read.data;
-			return success({ payments: payments.map(toBillingPayment), plans: plans.map(toBillingPlan), subscription: subscription ? toBillingSubscription(subscription) : null });
+			const offered = plans.map(toBillingPlan);
+			return success({
+				payments: payments.map(toBillingPayment),
+				plans: offered,
+				plansByPeriod: groupPlansByPeriod(offered),
+				subscription: subscription ? toBillingSubscription(subscription) : null,
+			});
 		},
 
 		async subscribe(userId, input) {

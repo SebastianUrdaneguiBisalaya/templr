@@ -36,6 +36,8 @@ export {
 	type BillingSubscription,
 	type CreateBillingPlanInput,
 	createBillingPlanInputSchema,
+	groupPlansByPeriod,
+	type PlansByPeriod,
 	type SubscribeInput,
 	subscribeInputSchema,
 } from './manage/schemas';
