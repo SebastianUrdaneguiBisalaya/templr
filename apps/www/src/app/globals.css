@@ -12,3 +12,12 @@
 	--font-sans: var(--font-sans);
 	--font-mono: var(--font-geist-mono);
 }
+
+/* The colors of the landing page. */
+@theme {
+	--color-paper: #fafaf7;
+	--color-ink: #111110;
+	--color-ink-soft: #3a3a37;
+	--color-line: #e7e6e0;
+	--color-line-strong: #d6d5cc;
+}

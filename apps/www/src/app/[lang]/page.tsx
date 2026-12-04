@@ -1,4 +1,11 @@
-/** The landing page of Templr. Empty for now: the content will be added later. */
+import { Navbar } from '@/features/navbar/components/navbar';
+
+/** The landing page of Templr. Only the navbar for now: the sections will be added later. */
 export default function LandingPage() {
-	return <main className='flex-1' />;
+	return (
+		<>
+			<Navbar />
+			<main className='flex-1' />
+		</>
+	);
 }
