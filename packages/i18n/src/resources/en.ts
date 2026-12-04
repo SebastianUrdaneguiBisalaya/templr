@@ -1048,6 +1048,21 @@ export const en = {
 			signIn: 'Sign in',
 			getStarted: 'Get started',
 		},
+		security: {
+			title: 'Boring,',
+			titleMuted: 'on purpose.',
+			description: "The defaults you'd expect from a tool that holds your customer-facing emails.",
+			items: {
+				keys: { label: 'keys', title: 'Only hashes stored', text: 'API keys are shown once. We keep a hash, never the key.' },
+				expiry: { label: 'expiry', title: 'Keys that expire', text: 'Read or write scope and a fixed expiration. Never renewed behind your back.' },
+				signIn: { label: 'sign-in', title: 'No passwords', text: 'An email code or Google. Nothing to leak or reuse.' },
+				roles: { label: 'roles', title: 'Enforced on the server', text: 'Every action is checked against your role, whatever the interface shows.' },
+				isolation: { label: 'isolation', title: 'Scoped by workspace', text: "Every query is filtered by workspace. Other workspaces simply don't exist for you." },
+				history: { label: 'history', title: 'Audit log', text: 'See who changed what, and when, in every workspace.' },
+				deletes: { label: 'deletes', title: 'Soft deletes', text: 'Deleted templates, versions and keys are hidden, not destroyed.' },
+				html: { label: 'html', title: 'Sanitized HTML', text: 'Custom HTML blocks are cleaned before they reach a render.' },
+			},
+		},
 		pricing: {
 			title: 'Simple pricing. Host it yourself for free.',
 			billingPeriod: 'Billing period',

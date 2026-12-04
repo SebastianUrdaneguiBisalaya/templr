@@ -1052,6 +1052,21 @@ export const es: Translation = {
 			signIn: 'Iniciar sesión',
 			getStarted: 'Comenzar',
 		},
+		security: {
+			title: 'Aburrido,',
+			titleMuted: 'a propósito.',
+			description: 'Lo que esperas de una herramienta que guarda los emails que ven tus clientes.',
+			items: {
+				keys: { label: 'claves', title: 'Solo guardamos hashes', text: 'Las API keys se muestran una vez. Guardamos un hash, nunca la clave.' },
+				expiry: { label: 'vencimiento', title: 'Claves que vencen', text: 'Permiso de lectura o escritura y un vencimiento fijo. Nunca se renuevan a tus espaldas.' },
+				signIn: { label: 'acceso', title: 'Sin contraseñas', text: 'Un código por email o Google. Nada que filtrar ni reutilizar.' },
+				roles: { label: 'roles', title: 'Validado en el servidor', text: 'Cada acción se valida contra tu rol, muestre lo que muestre la interfaz.' },
+				isolation: { label: 'aislamiento', title: 'Separado por workspace', text: 'Cada consulta se filtra por workspace. Los demás workspaces simplemente no existen para ti.' },
+				history: { label: 'historial', title: 'Registro de auditoría', text: 'Mira quién cambió qué, y cuándo, en cada workspace.' },
+				deletes: { label: 'borrados', title: 'Borrado lógico', text: 'Las plantillas, versiones y claves borradas se ocultan, no se destruyen.' },
+				html: { label: 'html', title: 'HTML sanitizado', text: 'Los bloques de HTML personalizado se limpian antes de llegar a un render.' },
+			},
+		},
 		pricing: {
 			title: 'Precios simples. Alójalo tú mismo gratis.',
 			billingPeriod: 'Periodo de facturación',
