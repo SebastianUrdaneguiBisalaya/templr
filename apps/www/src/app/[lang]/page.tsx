@@ -1,4 +1,5 @@
 import { CtaSection } from '@/features/cta/components/cta-section';
+import { DevelopersSection } from '@/features/developers/components/developers-section';
 import { MockupStage } from '@/features/editor-mockup/components/mockup-stage';
 import { FaqSection } from '@/features/faq/components/faq-section';
 import { Footer } from '@/features/footer/components/footer';
@@ -9,6 +10,7 @@ import { PricingSection } from '@/features/pricing/components/pricing-section';
 import { ProductSection } from '@/features/product/components/product-section';
 import { ProvidersSection } from '@/features/providers/components/providers-section';
 import { SecuritySection } from '@/features/security/components/security-section';
+import { SelfHostingSection } from '@/features/self-hosting/components/self-hosting-section';
 import { TeamsSection } from '@/features/teams/components/teams-section';
 
 /**
@@ -30,6 +32,8 @@ export default function LandingPage() {
 				<HowItWorksSection />
 				<ProductSection />
 				<TeamsSection />
+				<DevelopersSection />
+				<SelfHostingSection />
 				<SecuritySection />
 				<PricingSection />
 				<FaqSection />

@@ -1176,6 +1176,45 @@ export const es: Translation = {
 				},
 			},
 		},
+		developers: {
+			title: 'Una API pequeña',
+			titleMuted: 'que hace bien una cosa.',
+			description: 'Renderiza una plantilla con tus datos y recibe HTML y texto. Documentada con OpenAPI 3.1, con SDKs oficiales bajo licencia MIT.',
+			reference: 'Referencia de la API',
+			keys: {
+				production: 'Servidor de producción',
+				staging: 'Pruebas',
+			},
+		},
+		selfHosting: {
+			title: 'Tu servidor',
+			titleMuted: 'o el nuestro.',
+			description: 'El mismo Templr en ambos casos. Alójalo tú para proyectos personales o déjanos operarlo para tu negocio.',
+			server: {
+				label: 'Self-hosted · gratis',
+				title: 'Levántalo con Compose.',
+				text: 'Con el PostgreSQL incluido o tu propia base de datos. Solo para uso personal y no comercial.',
+				editComment: 'Completa el .env antes de iniciar',
+				variables: {
+					database: 'PostgreSQL incluido o externo',
+					mailing: 'SMTP, Resend o Mailgun, para los códigos de acceso',
+					storage: 'Bucket compatible con S3 para imágenes, opcional',
+				},
+			},
+			cloud: {
+				label: 'Templr Cloud · de pago',
+				title: 'O ahórrate el servidor.',
+				text: 'Nosotros operamos la app, la base de datos y el almacenamiento.',
+				plans: 'Ver planes',
+				items: {
+					commercial: 'Incluye uso comercial',
+					storage: 'Almacenamiento de imágenes incluido',
+					limits: 'Renders mensuales y límites de la API según tu plan',
+					signIn: 'Acceso con un código por email o con Google',
+					billing: 'Paga cada mes o cada año con Mercado Pago',
+				},
+			},
+		},
 		security: {
 			title: 'Aburrido,',
 			titleMuted: 'a propósito.',

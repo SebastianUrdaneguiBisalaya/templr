@@ -1172,6 +1172,45 @@ export const en = {
 				},
 			},
 		},
+		developers: {
+			title: 'A small API',
+			titleMuted: 'that does one thing well.',
+			description: 'Render a template with your data and get HTML and text back. Documented with OpenAPI 3.1, with official SDKs under MIT.',
+			reference: 'API reference',
+			keys: {
+				production: 'Production server',
+				staging: 'Staging',
+			},
+		},
+		selfHosting: {
+			title: 'Your server',
+			titleMuted: 'or ours.',
+			description: 'The same Templr either way. Host it yourself for personal projects, or let us run it for your business.',
+			server: {
+				label: 'Self-hosted · free',
+				title: 'Run it with Compose.',
+				text: 'With the bundled PostgreSQL or your own database. For personal, non-commercial use only.',
+				editComment: 'Fill in .env before starting',
+				variables: {
+					database: 'Bundled or external PostgreSQL',
+					mailing: 'SMTP, Resend or Mailgun, for sign-in codes',
+					storage: 'S3-compatible bucket for images, optional',
+				},
+			},
+			cloud: {
+				label: 'Templr Cloud · paid',
+				title: 'Or skip the server.',
+				text: 'We run the app, the database and the storage.',
+				plans: 'See plans',
+				items: {
+					commercial: 'Commercial use is included',
+					storage: 'Image storage included',
+					limits: 'Monthly renders and API rate limits set by your plan',
+					signIn: 'Sign in with an email code or Google',
+					billing: 'Pay monthly or yearly with Mercado Pago',
+				},
+			},
+		},
 		security: {
 			title: 'Boring,',
 			titleMuted: 'on purpose.',
