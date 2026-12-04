@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { NextConfig } from 'next';
+import { z } from 'zod';
 
 /** The monorepo root, so builds trace and bundle the workspace packages. */
 const workspaceRoot = resolve(process.cwd(), '../..');
@@ -14,7 +15,16 @@ const workspaceRoot = resolve(process.cwd(), '../..');
 const rootEnvFile = resolve(workspaceRoot, '.env');
 if (existsSync(rootEnvFile)) process.loadEnvFile(rootEnvFile);
 
+/**
+ * The host of the public app URL (`BETTER_AUTH_URL`), allowed to load the dev
+ * resources (`/_next/*`) when it is not localhost, e.g. a tunnel that exposes
+ * the dev server. Without it Next.js blocks them and the pages never hydrate.
+ */
+const publicUrl = z.url().safeParse(process.env.BETTER_AUTH_URL);
+const allowedDevOrigins = publicUrl.success ? [new URL(publicUrl.data).hostname] : [];
+
 const nextConfig: NextConfig = {
+	allowedDevOrigins,
 	/** Workspace packages export TypeScript sources. */
 	transpilePackages: [
 		'@templr/api',
