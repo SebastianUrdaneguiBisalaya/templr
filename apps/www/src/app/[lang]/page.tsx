@@ -33,8 +33,8 @@ export default function LandingPage() {
 				<ProductSection />
 				<TeamsSection />
 				<DevelopersSection />
-				<SelfHostingSection />
 				<SecuritySection />
+				<SelfHostingSection />
 				<PricingSection />
 				<FaqSection />
 				<CtaSection />
