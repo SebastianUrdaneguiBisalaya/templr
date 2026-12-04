@@ -49,3 +49,6 @@ design-references/
 
 # fumadocs-mdx generated files
 .source/
+
+# local list of commands to run by hand (billing tiers, plans...)
+/commands.md
