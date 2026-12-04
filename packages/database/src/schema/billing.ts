@@ -12,7 +12,7 @@
  */
 
 import { sql } from 'drizzle-orm';
-import { boolean, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { userRecords } from './auth';
 
 /** The unit of a billing frequency. */
@@ -33,6 +33,42 @@ export const BILLING_PAYMENT_STATUSES = ['pending', 'approved', 'authorized', 'i
 
 const money = (name: string) => numeric(name, { mode: 'number', precision: 12, scale: 2 });
 
+/**
+ * The tiers sold in the cloud (e.g. `pro`, `agency`) with their quotas. Each
+ * tier is sold through one or more plans (monthly, annual), so the quotas live
+ * here once. A null quota is unlimited. Editable without a deploy
+ * (`billing:upsert-tier`); quotas are only enforced when billing is enabled.
+ */
+export const billingTiers = pgTable('billing_tiers', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	/** Stable identifier, e.g. `pro`. */
+	key: text('key').notNull().unique(),
+	name: text('name').notNull(),
+	/** Inactive tiers are no longer listed; existing subscriptions keep them. */
+	active: boolean('active').notNull().default(true),
+	/** The order on the plans page, lowest first. */
+	position: integer('position').notNull().default(0),
+	/** Workspaces the subscribed user may own. */
+	maxWorkspaces: integer('max_workspaces'),
+	/** Members with an editing role (owner, admin, editor) per workspace; viewers are never counted. */
+	maxEditorsPerWorkspace: integer('max_editors_per_workspace'),
+	maxTemplatesPerWorkspace: integer('max_templates_per_workspace'),
+	maxApiKeysPerWorkspace: integer('max_api_keys_per_workspace'),
+	/** REST API renders per calendar month, across every workspace the user owns. */
+	maxRendersPerMonth: integer('max_renders_per_month'),
+	/** The highest rate limit, in requests per minute, an API key may be configured with. */
+	maxRateLimitPerMinute: integer('max_rate_limit_per_minute'),
+	/** Image storage, in bytes, across every workspace the user owns. */
+	maxStorageBytes: bigint('max_storage_bytes', { mode: 'number' }),
+	/** Days of audit log shown. */
+	auditRetentionDays: integer('audit_retention_days'),
+	createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+	updatedAt: timestamp('updated_at', { withTimezone: true })
+		.defaultNow()
+		.notNull()
+		.$onUpdate(() => new Date()),
+});
+
 /** The plans offered on the billing page. Each one mirrors a Mercado Pago plan. */
 export const billingPlans = pgTable(
 	'billing_plans',
@@ -47,6 +83,8 @@ export const billingPlans = pgTable(
 		frequencyType: text('frequency_type', { enum: BILLING_FREQUENCY_TYPES }).notNull(),
 		/** The id of the plan in Mercado Pago (`preapproval_plan_id`). */
 		mercadopagoPlanId: text('mercadopago_plan_id').notNull().unique(),
+		/** The tier this plan sells; its quotas apply to the subscribers. */
+		tierId: uuid('tier_id').references(() => billingTiers.id, { onDelete: 'set null' }),
 		/** Inactive plans are no longer offered; existing subscriptions keep them. */
 		active: boolean('active').notNull().default(true),
 		/** The order on the billing page, lowest first. */
@@ -78,6 +116,8 @@ export const billingSubscriptions = pgTable(
 		frequencyType: text('frequency_type', { enum: BILLING_FREQUENCY_TYPES }),
 		payerEmail: text('payer_email'),
 		nextPaymentAt: timestamp('next_payment_at', { withTimezone: true }),
+		/** The end of the period already paid: the next charge while active, kept after cancelling so the plan lasts until then. */
+		paidUntil: timestamp('paid_until', { withTimezone: true }),
 		cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
 		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 		updatedAt: timestamp('updated_at', { withTimezone: true })
