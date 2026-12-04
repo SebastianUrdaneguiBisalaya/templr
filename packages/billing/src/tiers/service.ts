@@ -8,6 +8,9 @@
  *   future). `pending` and `paused` subscriptions entitle nothing.
  * - Quotas only exist when billing is enabled: without billing (self-hosted)
  *   {@link entitlementFor} answers {@link UNLIMITED}.
+ * - A user has access to the cloud while they are entitled to a tier, or while
+ *   the owner of a workspace they belong to is: the owner's plan covers the
+ *   invited members. Without billing {@link accessFor} always grants access.
  *
  * @module
  */
@@ -41,6 +44,11 @@ export interface TierRepository {
 	readonly listActivePlans: () => Promise<readonly BillingPlanRow[]>;
 	/** The active tiers, in page order. */
 	readonly listActiveTiers: () => Promise<readonly BillingTierRow[]>;
+	/**
+	 * The `authorized` and `cancelled` subscriptions of the user and of the
+	 * owners of every workspace the user belongs to, with the tier of their plan.
+	 */
+	readonly listCoveringSubscriptions: (userId: string) => Promise<readonly AccessSubscription[]>;
 	/** Inserts the tier, or updates the one with the same key, and returns its row. */
 	readonly upsertTier: (values: TierValues) => Promise<BillingTierRow>;
 }
@@ -57,6 +65,8 @@ export interface TierServiceDeps {
 export interface TierService {
 	/** What the user is entitled to; never {@link UNLIMITED}, since this service only exists with billing. */
 	readonly entitlement: (userId: string) => Promise<BillingResult<Entitlement>>;
+	/** Whether the user may use the cloud: their own plan, or the plan of the owner of a workspace they belong to. */
+	readonly hasAccess: (userId: string) => Promise<BillingResult<boolean>>;
 	/** The active tiers with their prices and quotas, for the public plans page. */
 	readonly list: () => Promise<BillingResult<readonly PublicTier[]>>;
 	/** Creates a tier, or updates the one with the same key. For operators; no user is involved. */
@@ -71,7 +81,29 @@ export interface TierService {
  * @param now - The current time.
  */
 export function entitlingSubscription<T extends Pick<BillingSubscriptionRow, 'paidUntil' | 'status'>>(subscriptions: readonly T[], now: Date): T | undefined {
-	return subscriptions.find(row => row.status === 'authorized') ?? subscriptions.find(row => row.status === 'cancelled' && row.paidUntil !== null && row.paidUntil.getTime() > now.getTime());
+	return subscriptions.find(row => row.status === 'authorized') ?? subscriptions.find(row => isPaidCancelled(row, now));
+}
+
+/**
+ * Whether a subscription is cancelled but its paid period has not ended, so
+ * its plan still applies and another plan cannot be subscribed to yet.
+ *
+ * @param subscription - The subscription's status and end of the paid period.
+ * @param now - The current time.
+ */
+export function isPaidCancelled(subscription: Pick<BillingSubscriptionRow, 'paidUntil' | 'status'>, now: Date): boolean {
+	return subscription.status === 'cancelled' && subscription.paidUntil !== null && subscription.paidUntil.getTime() > now.getTime();
+}
+
+/**
+ * Whether any of these subscriptions grants access: it entitles (see
+ * {@link entitlingSubscription}) and its plan has a tier.
+ *
+ * @param subscriptions - The subscriptions of the user and of the owners of their workspaces.
+ * @param now - The current time.
+ */
+export function grantsAccess(subscriptions: readonly AccessSubscription[], now: Date): boolean {
+	return subscriptions.some(row => row.tier !== null && (row.status === 'authorized' || isPaidCancelled(row, now)));
 }
 
 /**
@@ -82,6 +114,11 @@ export function entitlingSubscription<T extends Pick<BillingSubscriptionRow, 'pa
 export function tierService(deps: TierServiceDeps): TierService {
 	const { now, repository } = deps;
 	return {
+		async hasAccess(userId) {
+			const read = await attempt('Could not read the subscriptions.', () => repository.listCoveringSubscriptions(userId));
+			return read.ok ? success(grantsAccess(read.data, now())) : read;
+		},
+
 		async entitlement(userId) {
 			const read = await attempt('Could not read the subscriptions.', () => repository.listAccessSubscriptions(userId));
 			if (!read.ok) return read;
@@ -114,4 +151,15 @@ export function tierService(deps: TierServiceDeps): TierService {
  */
 export async function entitlementFor(tiers: Pick<TierService, 'entitlement'> | null, userId: string): Promise<BillingResult<Entitlement>> {
 	return tiers ? await tiers.entitlement(userId) : success(UNLIMITED);
+}
+
+/**
+ * Whether the user may use the cloud on this instance: always without billing
+ * (`tiers` is `null`), otherwise {@link TierService.hasAccess}.
+ *
+ * @param tiers - The tiers of the instance, or `null` without billing.
+ * @param userId - The user, from the session.
+ */
+export async function accessFor(tiers: Pick<TierService, 'hasAccess'> | null, userId: string): Promise<BillingResult<boolean>> {
+	return tiers ? await tiers.hasAccess(userId) : success(true);
 }

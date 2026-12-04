@@ -2,10 +2,12 @@
  * The billing rules over their dependencies (the stored rows and the Mercado
  * Pago client), so they run without a database or network in tests.
  *
- * - Only users who own at least one workspace can use billing; anyone else gets `not_found`.
+ * - Every signed-in user can use billing: a user without access to the cloud
+ *   must be able to pay, even before they own a workspace.
  * - A subscription belongs to a user; every query is filtered by the session user id.
  * - A user has at most one subscription that is not cancelled. There is no
- *   proration: changing plans is cancelling and subscribing again.
+ *   proration: changing plans is cancelling, then subscribing again once the
+ *   paid period of the cancelled subscription has ended.
  * - Webhook events are confirmed by `@templr/mercadopago` before they get here,
  *   and each one is applied once.
  * - An approved payment queues its receipt email, once per payment; the
@@ -52,6 +54,8 @@ export interface BillingRepository {
 	readonly findActivePlan: (id: string) => Promise<BillingPlanRow | undefined>;
 	/** The user's subscription that is not cancelled, or `undefined`. */
 	readonly findCurrentSubscription: (userId: string) => Promise<BillingSubscriptionRow | undefined>;
+	/** The user's latest `cancelled` subscription whose paid period ends after `now`, or `undefined`. */
+	readonly findPaidCancelledSubscription: (userId: string, now: Date) => Promise<BillingSubscriptionRow | undefined>;
 	/** The plan with this id, active or not, or `undefined`. */
 	readonly findPlan: (id: string) => Promise<BillingPlanRow | undefined>;
 	/** The plan mirroring this Mercado Pago plan, or `undefined`. */
@@ -68,8 +72,6 @@ export interface BillingRepository {
 	readonly insertReceipt: (receipt: NewReceipt) => Promise<boolean>;
 	/** Whether this event was already applied. */
 	readonly isEventProcessed: (eventId: string) => Promise<boolean>;
-	/** Whether the user owns at least one workspace. */
-	readonly isWorkspaceOwner: (userId: string) => Promise<boolean>;
 	/** The active plans, in page order. */
 	readonly listActivePlans: () => Promise<readonly BillingPlanRow[]>;
 	/** The user's latest payments, newest first. */
@@ -129,11 +131,9 @@ export interface BillingService {
 export function billingService(deps: BillingServiceDeps): BillingService {
 	const { mercadoPago, now, repository } = deps;
 
-	/** `not_found` unless the user owns a workspace. */
-	async function authorize(userId: string): Promise<BillingResult<string>> {
-		const owner = await attempt('Could not check the billing access.', () => repository.isWorkspaceOwner(userId));
-		if (!owner.ok) return owner;
-		return owner.data ? success(userId) : failure(new BillingError('not_found', 'Billing is not available for this user.'));
+	/** The subscription whose plan still applies: the one not cancelled, otherwise a cancelled one whose paid period has not ended. */
+	async function unendedSubscription(userId: string): Promise<BillingSubscriptionRow | undefined> {
+		return (await repository.findCurrentSubscription(userId)) ?? (await repository.findPaidCancelledSubscription(userId, now()));
 	}
 
 	/**
@@ -267,8 +267,6 @@ export function billingService(deps: BillingServiceDeps): BillingService {
 		},
 
 		async cancel(userId) {
-			const access = await authorize(userId);
-			if (!access.ok) return access;
 			const current = await attempt('Could not read the subscription.', () => repository.findCurrentSubscription(userId));
 			if (!current.ok) return current;
 			if (!current.data) return failure(new BillingError('not_found', 'There is no subscription to cancel.'));
@@ -311,10 +309,8 @@ export function billingService(deps: BillingServiceDeps): BillingService {
 		},
 
 		async overview(userId) {
-			const access = await authorize(userId);
-			if (!access.ok) return access;
 			const read = await attempt('Could not read the billing data.', () =>
-				Promise.all([repository.listActivePlans(), repository.findCurrentSubscription(userId), repository.listPayments(userId, OVERVIEW_PAYMENT_LIMIT)])
+				Promise.all([repository.listActivePlans(), unendedSubscription(userId), repository.listPayments(userId, OVERVIEW_PAYMENT_LIMIT)])
 			);
 			if (!read.ok) return read;
 			const [plans, subscription, payments] = read.data;
@@ -324,13 +320,11 @@ export function billingService(deps: BillingServiceDeps): BillingService {
 		async subscribe(userId, input) {
 			const parsed = subscribeInputSchema.safeParse(input);
 			if (!parsed.success) return failure(fromZodError('invalid_input', 'Invalid subscription.', parsed.error));
-			const access = await authorize(userId);
-			if (!access.ok) return access;
-
-			const read = await attempt('Could not read the billing data.', () => Promise.all([repository.findActivePlan(parsed.data.planId), repository.findCurrentSubscription(userId)]));
+			const read = await attempt('Could not read the billing data.', () => Promise.all([repository.findActivePlan(parsed.data.planId), unendedSubscription(userId)]));
 			if (!read.ok) return read;
 			const [plan, current] = read.data;
 			if (!plan) return failure(new BillingError('not_found', 'The plan does not exist.'));
+			if (current?.status === 'cancelled') return failure(new BillingError('already_subscribed', 'The current plan lasts until its paid period ends; subscribe to another plan after that.'));
 			if (current) return failure(new BillingError('already_subscribed', 'Cancel the current subscription before subscribing to another plan.'));
 
 			const created = await mercadoPago.subscriptions.create(

@@ -9,11 +9,11 @@
 import { componentOperations } from '@templr/api';
 import * as components from '@templr/components';
 import { refresh } from 'next/cache';
-import { currentUserId } from '../session';
+import { currentEntitledUserId } from '../billing/server';
 
 /** The component operations for the current request. */
 export const componentsForRequest = componentOperations({
 	components,
-	currentUser: currentUserId,
+	currentUser: currentEntitledUserId,
 	refresh,
 });

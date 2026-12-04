@@ -16,11 +16,11 @@
 import { templateOperations } from '@templr/api';
 import * as templates from '@templr/templates';
 import { refresh } from 'next/cache';
-import { currentUserId } from '../session';
+import { currentEntitledUserId } from '../billing/server';
 
 /** The template operations for the current request. */
 export const templatesForRequest = templateOperations({
-	currentUser: currentUserId,
+	currentUser: currentEntitledUserId,
 	refresh,
 	templates,
 });

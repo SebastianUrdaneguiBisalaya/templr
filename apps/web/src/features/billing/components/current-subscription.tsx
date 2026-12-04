@@ -5,7 +5,6 @@ import { ToneBadge } from '@/features/dashboard/components/tone-badge';
 import { getLocale, getT } from '@/lib/i18n';
 import { formatMoney, periodLabel, SUBSCRIPTION_TONES } from '../format';
 import { CancelSubscriptionButton } from './cancel-subscription-button';
-import { ChangePlanButton } from './change-plan-button';
 
 interface CurrentSubscriptionProps {
 	/** The plans offered, to name the subscription's plan. */
@@ -25,8 +24,10 @@ function Stat({ children, label }: { readonly children: ReactNode; readonly labe
 
 /**
  * The user's subscription: its plan, status, price, next charge and start,
- * with the cancel and change plan buttons. Plan changes are a cancellation
- * plus a new subscription, without proration; the panel says so.
+ * with the cancel button. Plan changes are a cancellation plus a new
+ * subscription once the paid period ends, without proration; the panel says
+ * so. A cancelled subscription is shown until its paid period ends, with that
+ * date instead of the next charge.
  */
 export async function CurrentSubscription({ plans, subscription }: CurrentSubscriptionProps) {
 	const t = await getT();
@@ -34,6 +35,7 @@ export async function CurrentSubscription({ plans, subscription }: CurrentSubscr
 	const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
 	const none = t('billing.subscription.none');
 	const plan = plans.find(candidate => candidate.id === subscription.planId);
+	const cancelled = subscription.status === 'cancelled';
 	const price =
 		subscription.amount !== null && subscription.currency && subscription.frequency && subscription.frequencyType
 			? t('billing.perPeriod', {
@@ -49,22 +51,23 @@ export async function CurrentSubscription({ plans, subscription }: CurrentSubscr
 					<span className='font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground'>{t('billing.subscription.title')}</span>
 					<h2 className='font-heading text-lg font-medium tracking-tight'>{plan?.name ?? t('billing.subscription.unknownPlan')}</h2>
 				</div>
-				<div className='flex items-center gap-2'>
-					<CancelSubscriptionButton />
-					<ChangePlanButton />
-				</div>
+				{cancelled ? null : <CancelSubscriptionButton />}
 			</div>
 			<div className='grid divide-y sm:grid-cols-4 sm:divide-x sm:divide-y-0'>
 				<Stat label={t('billing.subscription.status')}>
 					<ToneBadge tone={SUBSCRIPTION_TONES[subscription.status]}>{t(`billing.subscriptionStatus.${subscription.status}`)}</ToneBadge>
 				</Stat>
 				<Stat label={t('billing.subscription.price')}>{price}</Stat>
-				<Stat label={t('billing.subscription.nextCharge')}>{subscription.nextPaymentAt ? dates.format(subscription.nextPaymentAt) : none}</Stat>
+				{cancelled ? (
+					<Stat label={t('billing.subscription.activeUntil')}>{subscription.paidUntil ? dates.format(subscription.paidUntil) : none}</Stat>
+				) : (
+					<Stat label={t('billing.subscription.nextCharge')}>{subscription.nextPaymentAt ? dates.format(subscription.nextPaymentAt) : none}</Stat>
+				)}
 				<Stat label={t('billing.subscription.since')}>{dates.format(subscription.createdAt)}</Stat>
 			</div>
 			<p className='flex items-start gap-2 border-t bg-muted/40 px-5 py-3 text-xs text-muted-foreground'>
 				<InfoIcon className='mt-px size-3.5 shrink-0' />
-				{t('billing.subscription.changePlan')}
+				{t(cancelled ? 'billing.subscription.changePlanAfter' : 'billing.subscription.changePlan')}
 			</p>
 		</section>
 	);

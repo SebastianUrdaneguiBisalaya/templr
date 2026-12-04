@@ -22,6 +22,7 @@ const subscription: BillingSubscription = {
 	frequencyType: 'months',
 	id: '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70',
 	nextPaymentAt: null,
+	paidUntil: null,
 	planId: null,
 	status: 'cancelled',
 };
