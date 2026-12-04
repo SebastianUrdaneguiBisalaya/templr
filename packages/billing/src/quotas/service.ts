@@ -12,6 +12,8 @@
  *   called next answers `not_found` and nothing about the workspace leaks.
  * - Only new creation is checked: what already exists over a quota stays
  *   usable, nothing is deleted or locked.
+ * - The audit log of a workspace only shows the events within the audit
+ *   retention days of its owner's plan; older events are kept, not deleted.
  * - REST API renders are counted per workspace owner and calendar month
  *   (UTC), across every workspace they own: each render reserves one unit of
  *   the month's quota atomically before rendering and gives it back when the
@@ -82,6 +84,12 @@ export interface RenderReservation {
 
 /** The checks run before creating something. Each answers `quota_exceeded` when the plan does not allow it. */
 export interface QuotaService {
+	/**
+	 * The oldest audit event the workspace's log shows: now minus the audit
+	 * retention days of its owner's plan; `null` shows every event (unlimited,
+	 * or not checked, see {@link QuotaCaller}).
+	 */
+	readonly auditSince: (workspaceId: string, caller: QuotaCaller) => Promise<BillingResult<Date | null>>;
 	/** Before creating an API key in the workspace. */
 	readonly checkApiKey: (workspaceId: string, caller: QuotaCaller) => Promise<BillingResult<null>>;
 	/** Before adding an editor (inviting one, or giving a member an editing role). A member who is already an editor (`memberId`) is always allowed. */
@@ -105,6 +113,9 @@ export interface QuotaService {
 
 /** Whether a value is a UUID; other ids never match a row. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** One day, in milliseconds. */
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** What each quota is called in the error messages. */
 const QUOTA_LABELS: Readonly<Record<keyof TierQuotas, string>> = {
@@ -200,6 +211,13 @@ export function quotaService(deps: QuotaServiceDeps): QuotaService {
 	}
 
 	return {
+		auditSince: (workspaceId, caller) =>
+			scoped(workspaceId, caller, async () => {
+				const days = await workspaceQuota(workspaceId, 'auditRetentionDays');
+				if (!days.ok) return days;
+				return success(days.data === null ? null : new Date(now().getTime() - days.data * DAY_MS));
+			}),
+
 		checkApiKey: (workspaceId, caller) =>
 			scoped(workspaceId, caller, async () => await check('apiKeysPerWorkspace', await workspaceQuota(workspaceId, 'apiKeysPerWorkspace'), () => repository.countApiKeys(workspaceId, now()))),
 
