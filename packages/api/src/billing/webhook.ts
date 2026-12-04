@@ -30,9 +30,10 @@ const empty = (status: number) => new Response(null, { headers: { 'Cache-Control
  * Handles a Mercado Pago notification and answers:
  *
  * - 404 when billing is not configured (`billing` is `null`).
- * - 401 when the signature is invalid, 400 when the notification is malformed.
+ * - 401 when the signature is invalid (logged), 400 when the notification is malformed.
  * - 500 when Mercado Pago or the database failed, so Mercado Pago retries it.
- * - 200 otherwise, also for ignored and already processed events.
+ * - 200 otherwise, also for ignored and already processed events, and for
+ *   resources Mercado Pago no longer finds (logged), which no retry can fix.
  *
  * When the event changed the stored data, the due receipts are sent after the
  * response; a receipt that fails is retried by the receipts schedule.
@@ -46,8 +47,17 @@ export async function billingWebhookResponse(request: Request, billing: BillingW
 
 	const event = await billing.mercadoPago.webhooks.handle(request);
 	if (!event.ok) {
-		if (event.error.code === 'invalid_signature') return empty(401);
+		if (event.error.code === 'invalid_signature') {
+			// Usually a wrong `MERCADOPAGO_WEBHOOK_SECRET`, or a webhook configured on another application.
+			log.warn({ code: event.error.code }, 'Mercado Pago webhook rejected: invalid signature');
+			return empty(401);
+		}
 		if (event.error.code === 'invalid_notification') return empty(400);
+		if (event.error.code === 'not_found') {
+			// Retrying cannot make it exist (e.g. a simulated notification), so Mercado Pago must stop.
+			log.warn({ code: event.error.code }, 'Mercado Pago webhook ignored: the notified resource does not exist');
+			return empty(200);
+		}
 		log.error({ code: event.error.code, err: event.error }, 'Mercado Pago webhook could not be confirmed');
 		return empty(500);
 	}
