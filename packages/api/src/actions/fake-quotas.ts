@@ -51,6 +51,10 @@ export function fakeQuotas(options: { readonly cap?: number | null; readonly exc
 			calls.push({ caller, check: 'checkTemplate', subject: workspaceId });
 			return answer('checkTemplate');
 		},
+		checkTransfer: (workspaceId, caller) => {
+			calls.push({ caller, check: 'checkTransfer', subject: workspaceId });
+			return answer('checkTransfer');
+		},
 		checkWorkspace: userId => {
 			calls.push({ check: 'checkWorkspace', subject: userId });
 			return answer('checkWorkspace');

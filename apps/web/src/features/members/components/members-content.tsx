@@ -37,8 +37,8 @@ export async function MembersContent({ searchParams }: MembersContentProps) {
 	// Without workspaces the page's `WorkspaceGate` shows an empty state instead.
 	if (!workspace || !session.ok) return null;
 
-	const isOwner = workspace.roles.includes('owner');
 	const canInvite = can(workspace.roles, { invitation: ['create'] });
+	const isOwner = workspace.roles.includes('owner');
 	const [members, invitations] = await Promise.all([
 		workspacesForRequest.listMembersPage(workspace.id, { cursor: cursor ?? undefined }),
 		canInvite ? workspacesForRequest.listInvitations(workspace.id) : null,
@@ -52,7 +52,7 @@ export async function MembersContent({ searchParams }: MembersContentProps) {
 			<div className='flex items-center justify-between gap-4'>
 				<h1 className='font-heading text-xl font-medium tracking-tight'>{t('members.title')}</h1>
 				<PermissionGate permission={{ action: 'create', resource: 'invitation' }}>
-					<InviteMemberDialog canInviteOwners={isOwner} workspaceId={workspace.id} />
+					<InviteMemberDialog workspaceId={workspace.id} />
 				</PermissionGate>
 			</div>
 			<section className='flex min-h-0 flex-1 flex-col gap-2'>
@@ -76,8 +76,8 @@ export async function MembersContent({ searchParams }: MembersContentProps) {
 									{members.data.items.map(member => {
 										const roles = parseRoles(member.role);
 										const isSelf = member.userId === session.data.user.id;
-										// Only owners manage owners, and nobody changes or removes themselves here.
-										const manageable = !isSelf && (isOwner || !roles.includes('owner'));
+										// The single owner is never changed or removed here, and nobody changes or removes themselves.
+										const manageable = !isSelf && !roles.includes('owner');
 										return (
 											<TableRow key={member.id}>
 												<TableCell>
@@ -102,7 +102,7 @@ export async function MembersContent({ searchParams }: MembersContentProps) {
 												<TableCell>
 													{manageable && (
 														<MemberRowActions
-															canAssignOwner={isOwner}
+															canTransfer={isOwner}
 															memberId={member.id}
 															memberName={member.name || member.email}
 															role={roles[0] ?? 'viewer'}

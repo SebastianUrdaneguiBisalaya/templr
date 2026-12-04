@@ -21,6 +21,8 @@ import { requireWorkspaceAccess } from '../authorization/workspace-access';
 import { type AuthResult, attempt, failure, success } from '../errors';
 import { fromApiError } from './errors';
 import {
+	type AssignableRole,
+	assignableRoleSchema,
 	type CreateWorkspaceInput,
 	createWorkspaceInputSchema,
 	type InviteMemberInput,
@@ -28,8 +30,8 @@ import {
 	slugFor,
 	type UpdateWorkspaceInput,
 	updateWorkspaceInputSchema,
-	workspaceRoleSchema,
 } from './schemas';
+import { type RoleChangeTarget, roleChangeRefusal, transferRefusal } from './single-owner';
 
 /** The signed-in user: their id and the request headers that carry their session. */
 export interface WorkspaceCaller {
@@ -144,45 +146,47 @@ export async function listWorkspaceMembers(caller: WorkspaceCaller, workspaceId:
 }
 
 /**
- * Reads the user of a membership of the workspace, or `not_found`.
+ * Reads the user and the role of a membership of the workspace, or `not_found`.
  *
  * @param workspaceId - An authorized workspace.
  * @param memberId - The membership id from the client.
  */
-async function memberUserId(workspaceId: string, memberId: string): Promise<AuthResult<string>> {
+async function memberTarget(workspaceId: string, memberId: string): Promise<AuthResult<RoleChangeTarget>> {
 	const id = idSchema.safeParse(memberId);
 	if (!id.success) return failure('not_found', 'Member not found.');
 	const rows = await attempt('Could not read the member.', () =>
 		db
-			.select({ userId: memberTable.userId })
+			.select({ role: memberTable.role, userId: memberTable.userId })
 			.from(memberTable)
 			.where(and(eq(memberTable.id, id.data), eq(memberTable.organizationId, workspaceId)))
 			.limit(1)
 	);
 	if (!rows.ok) return rows;
 	const row = rows.data[0];
-	return row ? success(row.userId) : failure('not_found', 'Member not found.');
+	return row ? success(row) : failure('not_found', 'Member not found.');
 }
 
 /**
  * Changes the role of a member. Requires `member:update` (owners and admins).
- * Nobody can change their own role, only owners can grant or change the
- * owner role, and the last owner cannot be demoted.
+ * Nobody can change their own role. A workspace has a single owner: the
+ * owner role is never assigned and the owner's role never changes here;
+ * ownership is transferred instead.
  *
  * @param caller - The signed-in user.
  * @param workspaceId - The workspace.
  * @param memberId - The membership to change.
  * @param role - The new role.
  */
-export async function updateMemberRole(caller: WorkspaceCaller, workspaceId: string, memberId: string, role: WorkspaceRole): Promise<AuthResult<WorkspaceRole>> {
+export async function updateMemberRole(caller: WorkspaceCaller, workspaceId: string, memberId: string, role: AssignableRole): Promise<AuthResult<AssignableRole>> {
 	const access = await requireWorkspaceAccess(caller.userId, workspaceId, { member: ['update'] });
 	if (!access.ok) return access;
-	const parsedRole = parse(workspaceRoleSchema, role);
+	const parsedRole = parse(assignableRoleSchema, role);
 	if (!parsedRole.ok) return parsedRole;
 
-	const target = await memberUserId(access.data.workspaceId, memberId);
+	const target = await memberTarget(access.data.workspaceId, memberId);
 	if (!target.ok) return target;
-	if (target.data === caller.userId) return failure('forbidden', 'You cannot change your own role.');
+	const refusal = roleChangeRefusal(caller.userId, target.data);
+	if (refusal !== null) return failure('forbidden', refusal);
 
 	const updated = await call('Could not change the role.', () =>
 		auth.api.updateMemberRole({ body: { memberId, organizationId: access.data.workspaceId, role: parsedRole.data }, headers: caller.headers })
@@ -191,11 +195,64 @@ export async function updateMemberRole(caller: WorkspaceCaller, workspaceId: str
 	await recordAuditEvent({
 		action: 'member.role_changed',
 		actor: userActor(caller.userId),
-		metadata: { role: parsedRole.data, userId: target.data },
+		metadata: { role: parsedRole.data, userId: target.data.userId },
 		resourceId: memberId,
 		workspaceId: access.data.workspaceId,
 	});
 	return success(parsedRole.data);
+}
+
+/** A completed transfer: the new owner and the previous one, now an admin. */
+export interface TransferredOwnership {
+	/** The membership that became the owner. */
+	readonly memberId: string;
+	/** The user who is now the owner. */
+	readonly ownerUserId: string;
+	/** The user who was the owner and is now an admin. */
+	readonly previousOwnerUserId: string;
+}
+
+/**
+ * Transfers the workspace to another member: they become its owner and the
+ * caller becomes an admin, in one transaction. Only the owner can do it.
+ * From then on the workspace counts against the new owner's plan; the quota
+ * check runs before, in `@templr/api`.
+ *
+ * @param caller - The signed-in user, the current owner.
+ * @param workspaceId - The workspace.
+ * @param memberId - The membership that becomes the owner.
+ */
+export async function transferWorkspaceOwnership(caller: WorkspaceCaller, workspaceId: string, memberId: string): Promise<AuthResult<TransferredOwnership>> {
+	const access = await requireWorkspaceAccess(caller.userId, workspaceId, { member: ['update'] });
+	if (!access.ok) return access;
+
+	const target = await memberTarget(access.data.workspaceId, memberId);
+	if (!target.ok) return target;
+	const refusal = transferRefusal(caller.userId, access.data.roles, target.data);
+	if (refusal !== null) return failure('forbidden', refusal);
+
+	const workspace = access.data.workspaceId;
+	const transferred = await attempt('Could not transfer the workspace.', () =>
+		db.transaction(async tx => {
+			await tx
+				.update(memberTable)
+				.set({ role: 'owner' })
+				.where(and(eq(memberTable.id, memberId), eq(memberTable.organizationId, workspace)));
+			await tx
+				.update(memberTable)
+				.set({ role: 'admin' })
+				.where(and(eq(memberTable.organizationId, workspace), eq(memberTable.userId, caller.userId)));
+		})
+	);
+	if (!transferred.ok) return transferred;
+	await recordAuditEvent({
+		action: 'workspace.ownership_transferred',
+		actor: userActor(caller.userId),
+		metadata: { previousOwnerId: caller.userId, userId: target.data.userId },
+		resourceId: workspace,
+		workspaceId: workspace,
+	});
+	return success({ memberId, ownerUserId: target.data.userId, previousOwnerUserId: caller.userId });
 }
 
 /** The id of a removed membership. */
@@ -215,12 +272,12 @@ export async function removeWorkspaceMember(caller: WorkspaceCaller, workspaceId
 	const access = await requireWorkspaceAccess(caller.userId, workspaceId, { member: ['delete'] });
 	if (!access.ok) return access;
 
-	const target = await memberUserId(access.data.workspaceId, memberId);
+	const target = await memberTarget(access.data.workspaceId, memberId);
 	if (!target.ok) return target;
 
 	const removed = await call('Could not remove the member.', () => auth.api.removeMember({ body: { memberIdOrEmail: memberId, organizationId: access.data.workspaceId }, headers: caller.headers }));
 	if (!removed.ok) return removed;
-	await recordAuditEvent({ action: 'member.removed', actor: userActor(caller.userId), metadata: { userId: target.data }, resourceId: memberId, workspaceId: access.data.workspaceId });
+	await recordAuditEvent({ action: 'member.removed', actor: userActor(caller.userId), metadata: { userId: target.data.userId }, resourceId: memberId, workspaceId: access.data.workspaceId });
 	return success({ id: memberId });
 }
 
@@ -231,8 +288,8 @@ function toInvitation(invitation: { email: string; expiresAt: Date; id: string; 
 }
 
 /**
- * Invites someone by email. Requires `invitation:create` (owners and
- * admins); only owners may invite owners. The invitation email is sent
+ * Invites someone by email as an admin, editor or viewer. Requires
+ * `invitation:create` (owners and admins); nobody is invited as an owner. The invitation email is sent
  * through `@templr/mailing`.
  *
  * @param caller - The signed-in user.

@@ -46,6 +46,7 @@ function fakeRepository() {
 		countOwnedWorkspaces: () => Promise.resolve(state.ownedWorkspaces),
 		countRenders: (userId, month) => Promise.resolve(state.renders.get(`${userId} ${month}`) ?? 0),
 		countTemplates: () => Promise.resolve(state.templates),
+		findMemberUser: (_workspaceId, memberId) => Promise.resolve(memberId === EDITOR_MEMBER ? MEMBER : undefined),
 		findWorkspaceOwner: () => Promise.resolve(state.owner),
 		listOwnedWorkspaces: () => Promise.resolve(state.owned),
 		isEditor: (_workspaceId, memberId) => Promise.resolve(state.editors.has(memberId)),
@@ -163,6 +164,28 @@ describe('checkEditor', () => {
 		store.state.pendingEditorInvitations = 4;
 		expect(code(await service.checkEditor(WORKSPACE, { memberId: EDITOR_MEMBER, userId: OWNER }))).toBe('ok');
 		expect(code(await service.checkEditor(WORKSPACE, { memberId: VIEWER_MEMBER, userId: OWNER }))).toBe('quota_exceeded');
+	});
+});
+
+describe('checkTransfer', () => {
+	test("checks the workspaces quota of the new owner's plan", async () => {
+		entitlements.set(MEMBER, pro({ workspaces: 2 }));
+		store.state.ownedWorkspaces = 1;
+		expect(code(await service.checkTransfer(WORKSPACE, { memberId: EDITOR_MEMBER, userId: OWNER }))).toBe('ok');
+		store.state.ownedWorkspaces = 2;
+		const result = await service.checkTransfer(WORKSPACE, { memberId: EDITOR_MEMBER, userId: OWNER });
+		expect(code(result)).toBe('quota_exceeded');
+		expect(result.error?.message).toBe('The plan allows 2 workspaces.');
+	});
+
+	test('refuses a new owner without a plan', async () => {
+		expect(code(await service.checkTransfer(WORKSPACE, { memberId: EDITOR_MEMBER, userId: OWNER }))).toBe('quota_exceeded');
+	});
+
+	test('leaves unknown members, malformed ids and non-members to the package', async () => {
+		expect(code(await service.checkTransfer(WORKSPACE, { memberId: VIEWER_MEMBER, userId: OWNER }))).toBe('ok');
+		expect(code(await service.checkTransfer(WORKSPACE, { memberId: 'not-a-uuid', userId: OWNER }))).toBe('ok');
+		expect(code(await service.checkTransfer(WORKSPACE, { memberId: EDITOR_MEMBER, userId: STRANGER }))).toBe('ok');
 	});
 });
 

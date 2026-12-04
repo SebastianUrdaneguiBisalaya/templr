@@ -9,7 +9,17 @@
  */
 
 import type { ActionResult } from '@templr/api';
-import type { AcceptedInvitation, CreateWorkspaceInput, InviteMemberInput, RemovedMember, UpdateWorkspaceInput, Workspace, WorkspaceInvitation, WorkspaceRole } from '@templr/auth';
+import type {
+	AcceptedInvitation,
+	AssignableRole,
+	CreateWorkspaceInput,
+	InviteMemberInput,
+	RemovedMember,
+	TransferredOwnership,
+	UpdateWorkspaceInput,
+	Workspace,
+	WorkspaceInvitation,
+} from '@templr/auth';
 import { workspacesForRequest } from './server';
 
 /** Creates a workspace owned by the signed-in user. */
@@ -22,9 +32,14 @@ export async function updateWorkspaceAction(workspaceId: string, input: UpdateWo
 	return await workspacesForRequest.update(workspaceId, input);
 }
 
-/** Changes a member's role. Owners and admins; nobody changes their own role. */
-export async function updateMemberRoleAction(workspaceId: string, memberId: string, role: WorkspaceRole): Promise<ActionResult<WorkspaceRole>> {
+/** Changes a member's role to admin, editor or viewer. Owners and admins; nobody changes their own role nor the owner's. */
+export async function updateMemberRoleAction(workspaceId: string, memberId: string, role: AssignableRole): Promise<ActionResult<AssignableRole>> {
 	return await workspacesForRequest.updateMemberRole(workspaceId, memberId, role);
+}
+
+/** Transfers the workspace to another member: they become the owner and the caller an admin, within the new owner's workspaces quota. Only the owner. */
+export async function transferOwnershipAction(workspaceId: string, memberId: string): Promise<ActionResult<TransferredOwnership>> {
+	return await workspacesForRequest.transferOwnership(workspaceId, memberId);
 }
 
 /** Removes a member. Owners and admins; the last owner stays. */

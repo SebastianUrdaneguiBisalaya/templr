@@ -2,9 +2,9 @@
  * The count quotas of the cloud plans, over the stored counts, so they run
  * without a database in tests.
  *
- * - The quotas of a workspace come from the plan of its owner (the earliest
- *   owner when it has several); the workspaces quota comes from the plan of
- *   the user creating the workspace.
+ * - A workspace has a single owner, and everything in it counts against
+ *   that owner's plan, never against the plan of another member; the
+ *   workspaces quota comes from the plan of the user creating the workspace.
  * - A user without a plan has a quota of 0 for everything; a `null` quota is
  *   unlimited.
  * - Checks of a workspace made for a signed-in user only apply to its
@@ -40,7 +40,9 @@ export interface QuotaRepository {
 	readonly countRenders: (userId: string, month: string) => Promise<number>;
 	/** Templates of the workspace. */
 	readonly countTemplates: (workspaceId: string) => Promise<number>;
-	/** The owner whose plan applies to the workspace (its earliest owner), or `undefined`. */
+	/** The user of a membership of the workspace, or `undefined`. */
+	readonly findMemberUser: (workspaceId: string, memberId: string) => Promise<string | undefined>;
+	/** The single owner of the workspace, whose plan applies to it, or `undefined`. */
 	readonly findWorkspaceOwner: (workspaceId: string) => Promise<string | undefined>;
 	/** Whether the member of the workspace already has an editing role. */
 	readonly isEditor: (workspaceId: string, memberId: string) => Promise<boolean>;
@@ -143,6 +145,12 @@ export interface QuotaService {
 	readonly checkStorage: (workspaceId: string, sizeBytes: number, caller: QuotaCaller) => Promise<BillingResult<null>>;
 	/** Before creating a template in the workspace. */
 	readonly checkTemplate: (workspaceId: string, caller: QuotaCaller) => Promise<BillingResult<null>>;
+	/**
+	 * Before transferring the workspace to the member `memberId`: their plan
+	 * must allow one more workspace. What the workspace already has stays
+	 * usable, like the other quotas.
+	 */
+	readonly checkTransfer: (workspaceId: string, caller: QuotaCaller & { readonly memberId: string }) => Promise<BillingResult<null>>;
 	/** Before the user creates a workspace. */
 	readonly checkWorkspace: (userId: string) => Promise<BillingResult<null>>;
 	/** The highest rate limit, in requests per minute, the workspace's API keys may have; `null` is unlimited (or not checked, see {@link QuotaCaller}). */
@@ -316,6 +324,18 @@ export function quotaService(deps: QuotaServiceDeps): QuotaService {
 
 		checkTemplate: (workspaceId, caller) =>
 			scoped(workspaceId, caller, async () => await check('templatesPerWorkspace', await workspaceQuota(workspaceId, 'templatesPerWorkspace'), () => repository.countTemplates(workspaceId))),
+
+		checkTransfer: (workspaceId, caller) =>
+			scoped(workspaceId, caller, async () => {
+				const { memberId } = caller;
+				// A malformed id never matches a member; the package answers `not_found`.
+				if (!UUID.test(memberId)) return success(null);
+				const target = await attempt('Could not read the member.', () => repository.findMemberUser(workspaceId, memberId));
+				if (!target.ok) return target;
+				const userId = target.data;
+				if (userId === undefined) return success(null);
+				return await check('workspaces', await userQuota(userId, 'workspaces'), () => repository.countOwnedWorkspaces(userId));
+			}),
 
 		checkWorkspace: async userId => await check('workspaces', await userQuota(userId, 'workspaces'), () => repository.countOwnedWorkspaces(userId)),
 

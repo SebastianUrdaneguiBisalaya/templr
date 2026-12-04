@@ -20,6 +20,7 @@ import {
 	listWorkspaceMembersPage,
 	removeWorkspaceMember,
 	setActiveWorkspace,
+	transferWorkspaceOwnership,
 	updateMemberRole,
 	updateWorkspace,
 } from '@templr/auth';
@@ -44,6 +45,7 @@ export const workspacesForRequest = workspaceOperations({
 		listWorkspaceMembersPage,
 		removeWorkspaceMember,
 		setActiveWorkspace,
+		transferWorkspaceOwnership,
 		updateMemberRole,
 		updateWorkspace,
 	},

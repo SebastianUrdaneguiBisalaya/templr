@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { workspaceRoleSchema } from '@templr/auth/workspaces/schemas';
+import { assignableRoleSchema } from '@templr/auth/workspaces/schemas';
 import { useTranslation } from '@templr/i18n/react';
 import { Button } from '@templr/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@templr/ui/components/dialog';
@@ -20,19 +20,17 @@ import { type InviteMemberValues, inviteMemberSchema } from '../schemas';
 const DEFAULT_ROLE = 'editor';
 
 interface InviteMemberDialogProps {
-	/** Whether the user may invite owners: only owners can. */
-	readonly canInviteOwners: boolean;
 	/** The active workspace. */
 	readonly workspaceId: string;
 }
 
 /** "Invite" button and its dialog: invites someone by email with a role; the invitation email is sent and the list refreshes. */
-export function InviteMemberDialog({ canInviteOwners, workspaceId }: InviteMemberDialogProps) {
+export function InviteMemberDialog({ workspaceId }: InviteMemberDialogProps) {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
 	const schema = useMemo(() => inviteMemberSchema(t), [t]);
 	const form = useForm<InviteMemberValues>({ defaultValues: { email: '', role: DEFAULT_ROLE }, resolver: zodResolver(schema) });
-	const roles = useMemo(() => workspaceRoleSchema.options.filter(role => canInviteOwners || role !== 'owner').map(role => ({ label: t(`roles.${role}`), value: role })), [canInviteOwners, t]);
+	const roles = useMemo(() => assignableRoleSchema.options.map(role => ({ label: t(`roles.${role}`), value: role })), [t]);
 
 	async function onSubmit(values: InviteMemberValues) {
 		const invited = await inviteMemberAction(workspaceId, values);

@@ -69,11 +69,21 @@ export const databaseQuotaRepository: QuotaRepository = {
 		return first(await db.select({ value: count() }).from(templates).where(eq(templates.workspaceId, workspaceId)));
 	},
 
+	async findMemberUser(workspaceId, memberId) {
+		const [row] = await db
+			.select({ userId: member.userId })
+			.from(member)
+			.where(and(eq(member.id, memberId), eq(member.organizationId, workspaceId)))
+			.limit(1);
+		return row?.userId;
+	},
+
 	async findWorkspaceOwner(workspaceId) {
 		const [row] = await db
 			.select({ userId: member.userId })
 			.from(member)
 			.where(and(eq(member.organizationId, workspaceId), isOwnerRole))
+			// A workspace has a single owner; the order only keeps the read deterministic.
 			.orderBy(asc(member.createdAt), asc(member.id))
 			.limit(1);
 		return row?.userId;

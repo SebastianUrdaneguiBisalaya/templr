@@ -69,6 +69,8 @@ export {
 	listWorkspaceMembers,
 	type RemovedMember,
 	removeWorkspaceMember,
+	type TransferredOwnership,
+	transferWorkspaceOwnership,
 	updateMemberRole,
 	updateWorkspace,
 	type Workspace,
@@ -78,6 +80,9 @@ export {
 } from './workspaces/manage';
 export { listWorkspaceMembersPage } from './workspaces/members';
 export {
+	ASSIGNABLE_ROLES,
+	type AssignableRole,
+	assignableRoleSchema,
 	type CreateWorkspaceInput,
 	createWorkspaceInputSchema,
 	type InviteMemberInput,
