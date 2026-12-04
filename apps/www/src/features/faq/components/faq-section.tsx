@@ -1,7 +1,9 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@templr/ui/components/accordion';
 import { Container } from '@/components/container';
 import { SectionHeading } from '@/components/section-heading';
-import { getT } from '@/lib/i18n';
+import { TextLink } from '@/components/text-link';
+import { getLocale, getT } from '@/lib/i18n';
+import { docsUrl } from '@/lib/site';
 import { FAQ_ITEMS } from '../items';
 
 /**
@@ -10,11 +12,23 @@ import { FAQ_ITEMS } from '../items';
  */
 export async function FaqSection() {
 	const t = await getT();
+	const locale = await getLocale();
 
 	return (
 		<section id='faq' className='scroll-mt-16 pt-32'>
 			<Container>
-				<SectionHeading title={t('landing.faq.title')} aside={<p className='max-w-[420px] text-[16.5px] text-ink-soft'>{t('landing.faq.description')}</p>} />
+				<SectionHeading
+					title={t('landing.faq.title')}
+					aside={
+						<p className='max-w-[420px] text-[16.5px] text-ink-soft'>
+							{t('landing.faq.descriptionStart')}{' '}
+							<TextLink href={docsUrl(locale)} className='underline underline-offset-4'>
+								{t('landing.faq.docs')}
+							</TextLink>{' '}
+							{t('landing.faq.descriptionEnd')}
+						</p>
+					}
+				/>
 				<div className='overflow-hidden rounded-[22px] border border-line-strong'>
 					<Accordion>
 						{FAQ_ITEMS.map(item => (
