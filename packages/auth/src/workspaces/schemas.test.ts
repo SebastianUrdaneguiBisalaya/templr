@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { createWorkspaceInputSchema, inviteMemberInputSchema, slugFor, updateWorkspaceInputSchema, workspaceRoleSchema } from './schemas';
+import { assignableRoleSchema, createWorkspaceInputSchema, inviteMemberInputSchema, slugFor, updateWorkspaceInputSchema, workspaceRoleSchema } from './schemas';
 
 describe('slugFor', () => {
 	test('turns a name into a lowercase ASCII slug with the suffix', () => {
@@ -37,5 +37,11 @@ describe('invitation input', () => {
 		expect(inviteMemberInputSchema.safeParse({ email: 'jane@example.com', role: 'member' }).success).toBe(false);
 		expect(inviteMemberInputSchema.safeParse({ email: 'not-an-email', role: 'viewer' }).success).toBe(false);
 		expect(workspaceRoleSchema.options).toEqual(['owner', 'admin', 'editor', 'viewer']);
+	});
+
+	test('never invites an owner: a workspace has a single owner', () => {
+		expect(inviteMemberInputSchema.safeParse({ email: 'jane@example.com', role: 'owner' }).success).toBe(false);
+		expect(assignableRoleSchema.options).toEqual(['admin', 'editor', 'viewer']);
+		expect(assignableRoleSchema.safeParse('owner').success).toBe(false);
 	});
 });

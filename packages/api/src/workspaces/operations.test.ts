@@ -153,7 +153,7 @@ describe('workspace operations', () => {
 	test('keep the role rules of the package', async () => {
 		const { operations } = setup();
 
-		expect(await operations.updateMemberRole(WORKSPACE_ID, OWN_MEMBER_ID, 'owner')).toMatchObject({ error: { code: 'forbidden', message: 'You cannot change your own role.' }, ok: false });
+		expect(await operations.updateMemberRole(WORKSPACE_ID, OWN_MEMBER_ID, 'admin')).toMatchObject({ error: { code: 'forbidden', message: 'You cannot change your own role.' }, ok: false });
 		expect(await operations.removeMember(WORKSPACE_ID, LAST_OWNER_ID)).toMatchObject({ error: { code: 'validation_error' }, ok: false });
 		expect(await operations.updateMemberRole(WORKSPACE_ID, EDITOR_MEMBER_ID, 'admin')).toEqual({ data: 'admin', ok: true });
 	});

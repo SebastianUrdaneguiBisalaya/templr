@@ -78,6 +78,9 @@ export {
 } from './workspaces/manage';
 export { listWorkspaceMembersPage } from './workspaces/members';
 export {
+	ASSIGNABLE_ROLES,
+	type AssignableRole,
+	assignableRoleSchema,
 	type CreateWorkspaceInput,
 	createWorkspaceInputSchema,
 	type InviteMemberInput,
