@@ -38,8 +38,8 @@ const AUDIT_ACTION_TONES: Readonly<Record<AuditAction, BadgeTone>> = {
 };
 /**
  * The audit log of the workspace, newest first, with who did what and when.
- * Members and API keys are shown by name; removed ones by their kind. Owners
- * and admins.
+ * Members and API keys are shown by name; removed ones by their kind. In the
+ * cloud, a note says how many days of history the plan shows. Owners and admins.
  */
 export async function AuditLog({ cursor, workspaceId }: AuditLogProps) {
 	const t = await getT();
@@ -47,17 +47,25 @@ export async function AuditLog({ cursor, workspaceId }: AuditLogProps) {
 	const [page, members, keys] = await Promise.all([auditForRequest.list(workspaceId, { cursor }), workspacesForRequest.listMembers(workspaceId), apiKeysForRequest.list(workspaceId)]);
 
 	if (!page.ok) return <p className='text-sm text-destructive'>{t('settings.audit.loadFailed')}</p>;
+	const { retentionDays } = page.data;
+	const retention =
+		retentionDays === null ? null : (
+			<p className='text-sm text-muted-foreground'>{retentionDays > 0 ? t('settings.audit.retention', { count: retentionDays }) : t('settings.audit.retentionNone')}</p>
+		);
 	if (page.data.items.length === 0) {
 		return (
-			<Empty>
-				<EmptyHeader>
-					<EmptyMedia variant='icon'>
-						<ScrollTextIcon />
-					</EmptyMedia>
-					<EmptyTitle>{t('settings.audit.empty.title')}</EmptyTitle>
-					<EmptyDescription>{t('settings.audit.empty.description')}</EmptyDescription>
-				</EmptyHeader>
-			</Empty>
+			<div className='flex flex-col gap-4'>
+				{retention}
+				<Empty>
+					<EmptyHeader>
+						<EmptyMedia variant='icon'>
+							<ScrollTextIcon />
+						</EmptyMedia>
+						<EmptyTitle>{t('settings.audit.empty.title')}</EmptyTitle>
+						<EmptyDescription>{t('settings.audit.empty.description')}</EmptyDescription>
+					</EmptyHeader>
+				</Empty>
+			</div>
 		);
 	}
 
@@ -67,6 +75,7 @@ export async function AuditLog({ cursor, workspaceId }: AuditLogProps) {
 
 	return (
 		<div className='flex flex-col gap-4'>
+			{retention}
 			<Table>
 				<TableHeader>
 					<TableRow>

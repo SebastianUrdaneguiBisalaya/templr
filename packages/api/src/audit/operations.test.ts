@@ -37,7 +37,7 @@ const operations = auditOperations({ ...session, audit, quotas: null });
 
 describe('audit operations', () => {
 	test('list the events with the default page size', async () => {
-		expect(await operations.list(WORKSPACE_ID)).toEqual({ data: { items: [event], nextCursor: null, total: 20 }, ok: true });
+		expect(await operations.list(WORKSPACE_ID)).toEqual({ data: { items: [event], nextCursor: null, retentionDays: null, total: 20 }, ok: true });
 	});
 
 	test('do not let editors read the log and hide other workspaces', async () => {
@@ -52,16 +52,16 @@ describe('audit operations', () => {
 
 	test('hide the events older than the retention of the owner plan', async () => {
 		const since = new Date('2026-09-04T00:00:00Z');
-		const { calls, quotas } = fakeQuotas({ since });
-		await auditOperations({ ...session, audit, quotas }).list(WORKSPACE_ID);
+		const { calls, quotas } = fakeQuotas({ retention: { days: 90, since } });
+		expect(await auditOperations({ ...session, audit, quotas }).list(WORKSPACE_ID)).toMatchObject({ data: { retentionDays: 90 }, ok: true });
 		expect(readSince).toEqual(since);
-		expect(calls).toEqual([{ caller: { userId: 'user-1' }, check: 'auditSince', subject: WORKSPACE_ID }]);
+		expect(calls).toEqual([{ caller: { userId: 'user-1' }, check: 'auditRetention', subject: WORKSPACE_ID }]);
 		await auditOperations({ ...session, audit, quotas: fakeQuotas().quotas }).list(WORKSPACE_ID);
 		expect(readSince).toBeUndefined();
 	});
 
 	test('fail when the retention cannot be read', async () => {
-		const quotas = { auditSince: () => Promise.resolve({ error: new BillingError('database_error', 'down'), ok: false as const }) };
+		const quotas = { auditRetention: () => Promise.resolve({ error: new BillingError('database_error', 'down'), ok: false as const }) };
 		expect(await auditOperations({ ...session, audit, quotas }).list(WORKSPACE_ID)).toMatchObject({ error: { code: 'database_error' }, ok: false });
 	});
 
