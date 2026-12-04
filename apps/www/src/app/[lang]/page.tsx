@@ -3,6 +3,7 @@ import { MockupStage } from '@/features/editor-mockup/components/mockup-stage';
 import { FaqSection } from '@/features/faq/components/faq-section';
 import { Footer } from '@/features/footer/components/footer';
 import { HeroSection } from '@/features/hero/components/hero-section';
+import { HowItWorksSection } from '@/features/how-it-works/components/how-it-works-section';
 import { Navbar } from '@/features/navbar/components/navbar';
 import { PricingSection } from '@/features/pricing/components/pricing-section';
 import { SecuritySection } from '@/features/security/components/security-section';
@@ -22,6 +23,7 @@ export default function LandingPage() {
 			<main className='flex-1'>
 				<HeroSection />
 				<MockupStage />
+				<HowItWorksSection />
 				<SecuritySection />
 				<PricingSection />
 				<FaqSection />

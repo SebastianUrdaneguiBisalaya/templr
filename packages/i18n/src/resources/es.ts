@@ -1083,6 +1083,14 @@ export const es: Translation = {
 				unsubscribe: 'Cancelar suscripción',
 			},
 		},
+		howItWorks: {
+			title: 'Diseña. Publica.',
+			titleMuted: 'Renderiza.',
+			description: 'Quienes escriben el email y quienes construyen el producto por fin trabajan sobre lo mismo, sin pisarse.',
+			design: { title: 'Diséñalo visualmente', text: 'Bloques, secciones listas y los componentes de tu workspace. Sin HTML ni tablas.' },
+			publish: { title: 'Publica una versión', text: 'Congela lo que envías. Sigue editando el borrador sin tocar producción.' },
+			render: { title: 'Renderiza desde tu código', text: 'Envía los valores, recibe HTML y texto plano, y entrega ambos a tu proveedor.' },
+		},
 		security: {
 			title: 'Aburrido,',
 			titleMuted: 'a propósito.',
