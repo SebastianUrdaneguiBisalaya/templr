@@ -9,7 +9,7 @@ import { BillingForbidden } from './billing-forbidden';
 import { Checkout } from './checkout';
 
 /**
- * The checkout page body: the plans and the payment form. A user whose
+ * The checkout page body: the monthly and annual plans and the payment form. A user whose
  * subscription has not ended (active, or cancelled until its paid period
  * ends) is sent to Billing, where plan changes start (no proration: cancel,
  * then subscribe once the paid period ends). Every signed-in user can use it,
@@ -26,7 +26,7 @@ export async function CheckoutContent() {
 		return overview.error.code === 'not_found' ? <BillingForbidden /> : <p className='p-4 text-sm text-destructive'>{t('billing.loadFailed')}</p>;
 	}
 
-	const { plans, subscription } = overview.data;
+	const { plansByPeriod, subscription } = overview.data;
 
 	return (
 		<div className='mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 p-4 md:p-8'>
@@ -49,7 +49,7 @@ export async function CheckoutContent() {
 						</Link>
 					</EmptyContent>
 				</Empty>
-			) : plans.length === 0 ? (
+			) : plansByPeriod.monthly.length + plansByPeriod.annual.length === 0 ? (
 				<Empty className='rounded-xl'>
 					<EmptyHeader>
 						<EmptyMedia variant='icon'>
@@ -60,7 +60,7 @@ export async function CheckoutContent() {
 					</EmptyHeader>
 				</Empty>
 			) : (
-				<Checkout plans={plans} publicKey={billing.config.publicKey} />
+				<Checkout plansByPeriod={plansByPeriod} publicKey={billing.config.publicKey} />
 			)}
 		</div>
 	);

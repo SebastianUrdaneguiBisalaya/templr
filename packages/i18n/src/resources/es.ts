@@ -918,6 +918,10 @@ export const es: Translation = {
 			title: 'Suscríbete a Templr',
 			description: 'Elige un plan y paga con tu tarjeta. Cobrado por Mercado Pago.',
 			plan: 'Plan',
+			period: {
+				monthly: 'Mensual',
+				annual: 'Anual',
+			},
 			payer: 'Pagador',
 			email: 'Email',
 			emailHint: 'Mercado Pago envía aquí los comprobantes de pago.',
