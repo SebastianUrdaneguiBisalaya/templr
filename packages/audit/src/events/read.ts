@@ -8,7 +8,7 @@
 import { db } from '@templr/database';
 import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, toPage } from '@templr/database/pagination';
 import { auditEvents } from '@templr/database/schema';
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, gte } from 'drizzle-orm';
 import { type AuditMetadata, auditMetadataSchema } from './schemas';
 
 /** A recorded event. */
@@ -22,6 +22,12 @@ export interface AuditEvent {
 	readonly resourceType: string;
 }
 
+/** Options of {@link readAuditEvents}. */
+export interface ReadAuditEventsOptions {
+	/** Only events recorded at or after this time (the retention of the plan); every event when omitted. */
+	readonly since?: Date;
+}
+
 /** The outcome of a read; a failed query is returned, never thrown. */
 export type AuditReadResult<T> = { readonly data: T; readonly ok: true } | { readonly error: Error; readonly ok: false };
 
@@ -30,9 +36,10 @@ export type AuditReadResult<T> = { readonly data: T; readonly ok: true } | { rea
  *
  * @param workspaceId - An authorized workspace id.
  * @param query - The parsed `cursor` and `limit`.
+ * @param options - Hides events older than `since`; the total counts only the shown events.
  */
-export async function readAuditEvents(workspaceId: string, query: PageQuery): Promise<AuditReadResult<Page<AuditEvent>>> {
-	const filters = eq(auditEvents.workspaceId, workspaceId);
+export async function readAuditEvents(workspaceId: string, query: PageQuery, options: ReadAuditEventsOptions = {}): Promise<AuditReadResult<Page<AuditEvent>>> {
+	const filters = and(eq(auditEvents.workspaceId, workspaceId), options.since ? gte(auditEvents.createdAt, options.since) : undefined);
 	try {
 		const [rows, counted] = await Promise.all([
 			db
