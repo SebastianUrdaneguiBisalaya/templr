@@ -14,6 +14,7 @@
  */
 
 import { templateOperations } from '@templr/api';
+import { configuredQuotas } from '@templr/billing';
 import * as templates from '@templr/templates';
 import { refresh } from 'next/cache';
 import { currentUserId } from '../session';
@@ -21,6 +22,7 @@ import { currentUserId } from '../session';
 /** The template operations for the current request. */
 export const templatesForRequest = templateOperations({
 	currentUser: currentUserId,
+	quotas: configuredQuotas,
 	refresh,
 	templates,
 });

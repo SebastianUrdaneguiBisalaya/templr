@@ -8,6 +8,7 @@
 
 import { assetOperations } from '@templr/api';
 import { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets } from '@templr/assets';
+import { configuredQuotas } from '@templr/billing';
 import { refresh } from 'next/cache';
 import { currentUserId } from '../session';
 
@@ -15,5 +16,6 @@ import { currentUserId } from '../session';
 export const assetsForRequest = assetOperations({
 	assets: { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets },
 	currentUser: currentUserId,
+	quotas: configuredQuotas,
 	refresh,
 });

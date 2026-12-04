@@ -23,12 +23,14 @@ import {
 	updateMemberRole,
 	updateWorkspace,
 } from '@templr/auth';
+import { configuredQuotas } from '@templr/billing';
 import { refresh } from 'next/cache';
 import { currentCaller } from '../session';
 
 /** The workspace operations for the current request. */
 export const workspacesForRequest = workspaceOperations({
 	currentUser: currentCaller,
+	quotas: configuredQuotas,
 	refresh,
 	workspaces: {
 		acceptWorkspaceInvitation,

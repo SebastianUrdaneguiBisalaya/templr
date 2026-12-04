@@ -28,7 +28,7 @@ export function RateLimitSettingsForm({ rateLimit, workspaceId }: RateLimitSetti
 	async function onSubmit(values: RateLimitValues) {
 		const saved = await setWorkspaceRateLimitAction(workspaceId, toRateLimit(values));
 		if (!saved.ok) {
-			toast.add({ title: t('settings.api.failed'), type: 'error' });
+			toast.add({ title: saved.error.code === 'quota_exceeded' ? t('billing.quotaExceeded') : t('settings.api.failed'), type: 'error' });
 			return;
 		}
 		toast.add({ title: t('settings.api.saved'), type: 'success' });

@@ -30,7 +30,7 @@ export function CreateTemplateDialog({ workspaceId }: CreateTemplateDialogProps)
 	async function onSubmit({ name }: CreateTemplateValues) {
 		const created = await createTemplateAction(workspaceId, { document: BLANK_TEMPLATE_DOCUMENT, name });
 		if (!created.ok) {
-			toast.add({ title: t('templates.form.failed'), type: 'error' });
+			toast.add({ title: created.error.code === 'quota_exceeded' ? t('billing.quotaExceeded') : t('templates.form.failed'), type: 'error' });
 			return;
 		}
 		toast.add({ title: t('templates.form.created', { name: created.data.name }), type: 'success' });
