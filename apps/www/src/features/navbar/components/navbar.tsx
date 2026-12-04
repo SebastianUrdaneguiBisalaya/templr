@@ -8,15 +8,16 @@ import { StickyHeader } from './sticky-header';
 
 /**
  * The navbar of the landing page: the logo, the links to the sections and the
- * docs (hidden below 960px), and the sign-in and sign-up calls to action.
+ * docs centered (hidden below 960px), and the sign-in and sign-up calls to action.
  */
 export async function Navbar() {
 	const [locale, t] = await Promise.all([getLocale(), getT()]);
 
 	return (
 		<StickyHeader>
-			<Container className='flex h-16 items-center gap-7'>
-				<Link href='/' aria-label={t('landing.navbar.home')}>
+			{/* Three columns: the links stay centered on the page whatever the width of the logo and the actions. */}
+			<Container className='grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-7'>
+				<Link href='/' aria-label={t('landing.navbar.home')} className='justify-self-start'>
 					<Logo />
 				</Link>
 				<nav aria-label={t('landing.navbar.label')} className='hidden min-[961px]:block'>
@@ -30,7 +31,7 @@ export async function Navbar() {
 						))}
 					</ul>
 				</nav>
-				<div className='ml-auto flex items-center gap-3'>
+				<div className='col-start-3 flex items-center gap-3 justify-self-end'>
 					<Link href={SIGN_IN_URL} className='text-sm text-ink-soft transition-colors hover:text-ink'>
 						{t('landing.navbar.signIn')}
 					</Link>
