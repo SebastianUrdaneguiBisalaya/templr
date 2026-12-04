@@ -7,7 +7,7 @@
  * every signed-in user can use billing. Plan changes are not prorated: cancel,
  * then subscribe to the other plan once the paid period ends. Each plan sells
  * a tier, whose quotas apply to its subscribers until the paid period ends;
- * without billing nothing is limited (`entitlementFor`) and everyone has
+ * without billing nothing is limited (`entitlementFor`, `configuredQuotas`) and everyone has
  * access (`accessFor`): with it, a user has access through their own plan or
  * the plan of the owner of a workspace they belong to. Every approved payment
  * queues one receipt email; `receipts.sendDue` sends the queued ones, right
@@ -40,6 +40,8 @@ export {
 	subscribeInputSchema,
 } from './manage/schemas';
 export { type AppliedEvent, type BillingMercadoPago, type BillingRepository, type BillingService, type BillingServiceDeps, billingService, OVERVIEW_PAYMENT_LIMIT } from './manage/service';
+export { configuredQuotas, createQuotas } from './quotas/configured';
+export { type QuotaCaller, type QuotaRepository, type QuotaService, type QuotaServiceDeps, quotaOf, quotaService, withinQuota } from './quotas/service';
 export {
 	type BillingReceiptRow,
 	MAX_RECEIPT_ATTEMPTS,

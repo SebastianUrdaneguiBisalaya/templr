@@ -73,7 +73,7 @@ export function MemberRowActions({ canAssignOwner, memberId, memberName, role, w
 			if (current.kind === 'role') {
 				const updated = await updateMemberRoleAction(workspaceId, memberId, current.role);
 				if (!updated.ok) {
-					toast.add({ title: t('members.role.failed'), type: 'error' });
+					toast.add({ title: updated.error.code === 'quota_exceeded' ? t('billing.quotaExceeded') : t('members.role.failed'), type: 'error' });
 					return;
 				}
 				toast.add({ title: t('members.role.done', { name: memberName, role: t(`roles.${current.role}`) }), type: 'success' });

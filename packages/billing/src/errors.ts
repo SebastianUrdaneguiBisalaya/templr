@@ -18,6 +18,7 @@ import type { z } from 'zod';
  * - `provider_error`: Mercado Pago failed or could not be reached; retry later (502).
  * - `database_error`: the database query failed (500).
  * - `mailing_error`: an email could not be sent (500).
+ * - `quota_exceeded`: the plan of the user (or of the workspace owner) does not allow creating more (402).
  */
 export type BillingErrorCode =
 	| 'not_configured'
@@ -28,7 +29,8 @@ export type BillingErrorCode =
 	| 'payment_rejected'
 	| 'provider_error'
 	| 'database_error'
-	| 'mailing_error';
+	| 'mailing_error'
+	| 'quota_exceeded';
 
 /** The single error type produced by the billing package. */
 export class BillingError extends Error {

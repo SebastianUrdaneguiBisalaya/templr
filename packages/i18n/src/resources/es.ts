@@ -874,6 +874,7 @@ export const es: Translation = {
 		title: 'Facturación',
 		description: 'Tu suscripción y tu historial de pagos.',
 		loadFailed: 'No pudimos cargar tu facturación. Inténtalo de nuevo.',
+		quotaExceeded: 'Llegaste al límite de tu plan.',
 		forbidden: {
 			title: 'Solo los dueños de un workspace gestionan la facturación',
 			description: 'Tu suscripción es personal. Crea un workspace para suscribirte a un plan.',

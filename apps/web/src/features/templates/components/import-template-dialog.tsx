@@ -65,7 +65,7 @@ export function ImportTemplateDialog({ workspaceId }: ImportTemplateDialogProps)
 	async function onSubmit({ html, name }: ImportTemplateValues) {
 		const result = await importTemplateAction(workspaceId, { html, name });
 		if (!result.ok) {
-			toast.add({ title: t('templates.import.failed'), type: 'error' });
+			toast.add({ title: result.error.code === 'quota_exceeded' ? t('billing.quotaExceeded') : t('templates.import.failed'), type: 'error' });
 			return;
 		}
 		setImported(result.data);

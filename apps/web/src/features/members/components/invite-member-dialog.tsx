@@ -37,7 +37,7 @@ export function InviteMemberDialog({ canInviteOwners, workspaceId }: InviteMembe
 	async function onSubmit(values: InviteMemberValues) {
 		const invited = await inviteMemberAction(workspaceId, values);
 		if (!invited.ok) {
-			toast.add({ title: t('members.invite.failed'), type: 'error' });
+			toast.add({ title: invited.error.code === 'quota_exceeded' ? t('billing.quotaExceeded') : t('members.invite.failed'), type: 'error' });
 			return;
 		}
 		toast.add({ title: t('members.invite.done', { email: invited.data.email }), type: 'success' });

@@ -75,6 +75,8 @@ function UploadToastItem({ itemId }: { readonly itemId: string }) {
 					if (upload.error.reason === ASSET_UPLOAD_REJECTIONS.invalidType) return t('assets.upload.invalidType');
 					if (upload.error.reason === ASSET_UPLOAD_REJECTIONS.tooLarge) return t('assets.upload.tooLarge', { max: MAX_MIB });
 				}
+				// `uploads.ts` fails a rejected upload with the error code as its message.
+				if (upload.error instanceof Error && upload.error.message === 'quota_exceeded') return t('billing.quotaExceeded');
 				return t('assets.upload.failed');
 			default:
 				return t('assets.upload.progress', { percent: Math.round(upload.percent) });

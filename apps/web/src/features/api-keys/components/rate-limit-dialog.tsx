@@ -33,7 +33,7 @@ export function RateLimitDialog({ keyId, keyName, onOpenChange, open, rateLimit,
 	async function onSubmit(values: RateLimitValues) {
 		const saved = await setApiKeyRateLimitAction(workspaceId, keyId, toRateLimit(values));
 		if (!saved.ok) {
-			toast.add({ title: t('apiKeys.rateLimit.failed'), type: 'error' });
+			toast.add({ title: saved.error.code === 'quota_exceeded' ? t('billing.quotaExceeded') : t('apiKeys.rateLimit.failed'), type: 'error' });
 			return;
 		}
 		toast.add({ title: t('apiKeys.rateLimit.done', { name: keyName }), type: 'success' });

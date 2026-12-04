@@ -2,8 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import type { Asset, AssetUpload } from '@templr/assets';
 import { AssetsError } from '@templr/assets/errors';
 import { AuthError } from '@templr/auth/errors';
+import { fakeQuotas } from '../actions/fake-quotas';
 import { SERVER_ERROR_MESSAGE } from '../actions/result';
-import { type AssetsApi, assetOperations } from './operations';
+import { type AssetOperationsDeps, type AssetsApi, assetOperations } from './operations';
 
 const USER_ID = 'user-from-session';
 const WORKSPACE_ID = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
@@ -34,10 +35,11 @@ function fakeAssets(calls: string[]): AssetsApi {
 	};
 }
 
-function setup(signedIn = true) {
+function setup(signedIn = true, quotas: AssetOperationsDeps['quotas'] = null) {
 	const calls: string[] = [];
 	let refreshes = 0;
 	const operations = assetOperations({
+		quotas,
 		assets: fakeAssets(calls),
 		currentUser: () => Promise.resolve(signedIn ? { data: USER_ID, ok: true } : { error: new AuthError('unauthorized', 'You must be signed in.'), ok: false }),
 		refresh: () => {
@@ -89,6 +91,24 @@ describe('asset operations', () => {
 		const { calls, operations } = setup();
 
 		expect(await operations.list(WORKSPACE_ID, { limit: 0 })).toMatchObject({ error: { code: 'invalid_input' }, ok: false });
+		expect(calls).toEqual([]);
+	});
+});
+
+describe('storage quota', () => {
+	test('an upload checks the storage quota with its size', async () => {
+		const { calls, quotas } = fakeQuotas();
+		const { operations } = setup(true, quotas);
+
+		expect(await operations.createUpload(WORKSPACE_ID, { contentType: 'image/png', sizeBytes: 2048 })).toEqual({ data: upload, ok: true });
+		expect(calls).toEqual([{ caller: { userId: USER_ID }, check: 'checkStorage', sizeBytes: 2048, subject: WORKSPACE_ID }]);
+	});
+
+	test('over the quota the upload does not start', async () => {
+		const { quotas } = fakeQuotas({ exceeded: ['checkStorage'] });
+		const { calls, operations } = setup(true, quotas);
+
+		expect(await operations.createUpload(WORKSPACE_ID, { contentType: 'image/png', sizeBytes: 2048 })).toMatchObject({ error: { code: 'quota_exceeded' }, ok: false });
 		expect(calls).toEqual([]);
 	});
 });

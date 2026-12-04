@@ -14,6 +14,10 @@ describe('DISABLED_AUTH_PATHS', () => {
 		expect(DISABLED_AUTH_PATHS).toEqual(expect.arrayContaining(['/update-user', '/change-email']));
 	});
 
+	test('turns off the organization endpoints that create workspaces or add editors, so the plan quotas cannot be bypassed', () => {
+		expect(DISABLED_AUTH_PATHS).toEqual(expect.arrayContaining(['/organization/create', '/organization/invite-member', '/organization/update-member-role']));
+	});
+
 	test('keeps verification available to the server', () => {
 		expect(DISABLED_AUTH_PATHS).not.toContain('/api-key/verify');
 	});

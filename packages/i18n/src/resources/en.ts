@@ -871,6 +871,7 @@ export const en = {
 		title: 'Billing',
 		description: 'Your subscription and payment history.',
 		loadFailed: 'We could not load your billing. Please try again.',
+		quotaExceeded: 'You reached the limit of your plan.',
 		forbidden: {
 			title: 'Only workspace owners manage billing',
 			description: 'Your subscription is personal. Create a workspace to subscribe to a plan.',

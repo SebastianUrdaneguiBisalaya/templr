@@ -17,10 +17,27 @@
  * - The email OTP password reset endpoints: there are no passwords, and
  *   resetting one would add a password to any account, Google ones included.
  *
+ * - `/organization/create`, `/organization/invite-member` and
+ *   `/organization/update-member-role`: workspaces, invitations and roles go
+ *   through `workspaces/manage.ts`, called by the operations that check the
+ *   plan quotas in the cloud; calling Better Auth directly would bypass them.
+ *
  * @module
  */
 
 import { PASSWORD_RESET_PATHS } from './sign-in-methods';
 
+/** The organization endpoints that create workspaces or add editors; the server calls them through `auth.api` after the quota checks. */
+const ORGANIZATION_WRITE_PATHS = ['/organization/create', '/organization/invite-member', '/organization/update-member-role'] as const;
+
 /** The disabled Better Auth endpoint paths. The password reset ones are off because there are no passwords (`sign-in-methods.ts`); profile updates go through `profile/manage.ts`. */
-export const DISABLED_AUTH_PATHS = ['/api-key/create', '/api-key/update', '/api-key/list', '/api-key/delete', '/update-user', '/change-email', ...PASSWORD_RESET_PATHS] as const;
+export const DISABLED_AUTH_PATHS = [
+	'/api-key/create',
+	'/api-key/update',
+	'/api-key/list',
+	'/api-key/delete',
+	'/update-user',
+	'/change-email',
+	...PASSWORD_RESET_PATHS,
+	...ORGANIZATION_WRITE_PATHS,
+] as const;

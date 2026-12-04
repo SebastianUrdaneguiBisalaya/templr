@@ -7,6 +7,7 @@
 
 import type { AssetsError, AssetsErrorCode } from '@templr/assets';
 import type { AuthError, AuthErrorCode } from '@templr/auth';
+import type { BillingError } from '@templr/billing';
 import type { TemplatesError, TemplatesErrorCode } from '@templr/templates';
 import type { z } from 'zod';
 
@@ -19,8 +20,15 @@ import type { z } from 'zod';
  */
 export type HttpErrorCode = 'cors_forbidden' | 'payload_too_large' | 'internal_error';
 
+/**
+ * Errors of the plans of the cloud (only when billing is enabled):
+ *
+ * - `quota_exceeded`: the plan of the workspace owner does not allow creating more (402).
+ */
+export type QuotaErrorCode = 'quota_exceeded';
+
 /** Every error code the API returns. */
-export type ApiErrorCode = AuthErrorCode | TemplatesErrorCode | AssetsErrorCode | HttpErrorCode;
+export type ApiErrorCode = AuthErrorCode | TemplatesErrorCode | AssetsErrorCode | HttpErrorCode | QuotaErrorCode;
 
 /** The body of an error response. */
 export interface ApiErrorBody {
@@ -43,6 +51,7 @@ export const API_ERROR_STATUS: Readonly<Record<ApiErrorCode, number>> = {
 	invalid_input: 400,
 	not_found: 404,
 	payload_too_large: 413,
+	quota_exceeded: 402,
 	rate_limited: 429,
 	render_failed: 500,
 	storage_error: 502,
@@ -98,4 +107,19 @@ export function httpErrorResponse(code: HttpErrorCode, message: string): Respons
 	const status = statusOf(code);
 	const body: ApiErrorBody = { error: { code, issues: [], message: status >= 500 ? SERVER_ERROR_MESSAGE : message } };
 	return Response.json(body, { status });
+}
+
+/**
+ * The response of a failed quota check: `402 quota_exceeded` with the plan's
+ * limit in the message; any other failure (the usage could not be read) is
+ * a `500` without details.
+ *
+ * @param error - The error of the quota check.
+ */
+export function quotaErrorResponse(error: BillingError): Response {
+	if (error.code === 'quota_exceeded') {
+		const body: ApiErrorBody = { error: { code: 'quota_exceeded', issues: [], message: error.message } };
+		return Response.json(body, { status: statusOf('quota_exceeded') });
+	}
+	return httpErrorResponse('internal_error', SERVER_ERROR_MESSAGE);
 }

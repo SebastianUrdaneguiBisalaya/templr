@@ -14,6 +14,7 @@
 
 import { apiKeyOperations } from '@templr/api';
 import { createWorkspaceApiKey, getWorkspaceRateLimit, listWorkspaceApiKeys, listWorkspaceApiKeysPage, revokeWorkspaceApiKey, setApiKeyRateLimit, setWorkspaceRateLimit } from '@templr/auth';
+import { configuredQuotas } from '@templr/billing';
 import { refresh } from 'next/cache';
 import { currentEntitledUserId } from '../billing/server';
 
@@ -21,5 +22,6 @@ import { currentEntitledUserId } from '../billing/server';
 export const apiKeysForRequest = apiKeyOperations({
 	apiKeys: { createWorkspaceApiKey, getWorkspaceRateLimit, listWorkspaceApiKeys, listWorkspaceApiKeysPage, revokeWorkspaceApiKey, setApiKeyRateLimit, setWorkspaceRateLimit },
 	currentUser: currentEntitledUserId,
+	quotas: configuredQuotas,
 	refresh,
 });

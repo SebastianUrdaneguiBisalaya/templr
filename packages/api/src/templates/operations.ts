@@ -10,10 +10,12 @@
  * @module
  */
 
+import type { QuotaService } from '@templr/billing';
 import type * as templatesPackage from '@templr/templates';
 import type { CreateTemplateInput, ImportTemplateInput, UpdateTemplateInput } from '@templr/templates';
 import { templateBrowseQuerySchema, templateListQuerySchema, templateValuesSchema, templateVersionListQuerySchema } from '@templr/templates/schemas';
 import { z } from 'zod';
+import { withinQuota } from '../actions/quota';
 import { type SessionDeps, sessionRunners } from '../actions/run';
 
 /** The `@templr/templates` functions the operations use. */
@@ -36,6 +38,8 @@ export type TemplatesApi = Pick<
 
 /** What the operations depend on. */
 export interface TemplateOperationsDeps extends SessionDeps {
+	/** The quotas of the instance; `null` without billing (nothing is limited). */
+	readonly quotas: Pick<QuotaService, 'checkTemplate'> | null;
 	/** The templates package. */
 	readonly templates: TemplatesApi;
 }
@@ -69,16 +73,21 @@ export type PreviewValues = z.input<typeof templateValuesSchema>;
  * @param deps - The session reader, the page refresh and the templates package.
  */
 export function templateOperations(deps: TemplateOperationsDeps) {
-	const { templates } = deps;
+	const { quotas, templates } = deps;
 
 	const { read: run, write } = sessionRunners(deps);
 
-	return {
-		/** Creates a template. Requires `template:create`. */
-		create: (workspaceId: string, input: CreateTemplateInput) => write(workspaceArgs, { workspaceId }, (userId, args) => templates.createTemplate(userId, args.workspaceId, input)),
+	/** The templates quota of the workspace, checked before creating one. */
+	const templateQuota = (userId: string, workspaceId: string) => (quotas ? () => quotas.checkTemplate(workspaceId, { userId }) : null);
 
-		/** Creates a template from an HTML email converted into editable blocks, with a report of what was simplified. Requires `template:create`. */
-		import: (workspaceId: string, input: ImportTemplateInput) => write(workspaceArgs, { workspaceId }, (userId, args) => templates.importTemplate(userId, args.workspaceId, input)),
+	return {
+		/** Creates a template, within the templates quota of the workspace owner's plan. Requires `template:create`. */
+		create: (workspaceId: string, input: CreateTemplateInput) =>
+			write(workspaceArgs, { workspaceId }, (userId, args) => withinQuota(templateQuota(userId, args.workspaceId), () => templates.createTemplate(userId, args.workspaceId, input))),
+
+		/** Creates a template from an HTML email converted into editable blocks, with a report of what was simplified, within the templates quota. Requires `template:create`. */
+		import: (workspaceId: string, input: ImportTemplateInput) =>
+			write(workspaceArgs, { workspaceId }, (userId, args) => withinQuota(templateQuota(userId, args.workspaceId), () => templates.importTemplate(userId, args.workspaceId, input))),
 
 		/** Deletes a template. Requires `template:delete`. */
 		delete: (workspaceId: string, templateId: string) => write(templateArgs, { templateId, workspaceId }, (userId, args) => templates.deleteTemplate(userId, args.workspaceId, args.templateId)),

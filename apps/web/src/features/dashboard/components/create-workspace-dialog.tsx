@@ -27,7 +27,11 @@ export function CreateWorkspaceDialog({ onOpenChange, open }: CreateWorkspaceDia
 	async function onSubmit({ name, slug }: CreateWorkspaceValues) {
 		const created = await createWorkspaceAction({ name, slug: slug === '' ? undefined : slug });
 		if (!created.ok) {
-			toast.add({ title: created.error.code === 'validation_error' ? t('dashboard.workspace.form.invalid') : t('dashboard.workspace.form.failed'), type: 'error' });
+			const { code } = created.error;
+			toast.add({
+				title: code === 'validation_error' ? t('dashboard.workspace.form.invalid') : code === 'quota_exceeded' ? t('billing.quotaExceeded') : t('dashboard.workspace.form.failed'),
+				type: 'error',
+			});
 			return;
 		}
 		await setActiveWorkspaceAction(created.data.id);

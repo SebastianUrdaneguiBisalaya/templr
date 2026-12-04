@@ -12,8 +12,10 @@
 
 import type * as authPackage from '@templr/auth';
 import type { CreateWorkspaceInput, InviteMemberInput, UpdateWorkspaceInput, WorkspaceCaller, WorkspaceRole } from '@templr/auth';
+import type { QuotaService } from '@templr/billing';
 import { pageQuerySchema } from '@templr/database/pagination';
 import { z } from 'zod';
+import { withinQuota } from '../actions/quota';
 import { type SessionDeps, sessionRunners } from '../actions/run';
 
 /** The `@templr/auth` functions the operations use. */
@@ -36,6 +38,8 @@ export type WorkspacesApi = Pick<
 
 /** What the operations depend on. */
 export interface WorkspaceOperationsDeps extends SessionDeps<WorkspaceCaller> {
+	/** The quotas of the instance; `null` without billing (nothing is limited). */
+	readonly quotas: Pick<QuotaService, 'checkEditor' | 'checkWorkspace'> | null;
 	/** The auth package. */
 	readonly workspaces: WorkspacesApi;
 }
@@ -61,8 +65,15 @@ export type MemberListQueryInput = z.input<typeof pageQuerySchema>;
  * @param deps - The caller reader, the page refresh and the auth package.
  */
 export function workspaceOperations(deps: WorkspaceOperationsDeps) {
-	const { workspaces } = deps;
+	const { quotas, workspaces } = deps;
 	const { read, write } = sessionRunners(deps);
+
+	/**
+	 * The editors quota of the workspace, checked when a role that edits is
+	 * given; viewers are never limited. `memberId` is the member whose role changes.
+	 */
+	const editorQuota = (caller: WorkspaceCaller, workspaceId: string, role: string, memberId?: string) =>
+		quotas && role !== 'viewer' ? () => quotas.checkEditor(workspaceId, memberId === undefined ? { userId: caller.userId } : { memberId, userId: caller.userId }) : null;
 
 	return {
 		/** Accepts an invitation addressed to the caller's email. */
@@ -72,14 +83,17 @@ export function workspaceOperations(deps: WorkspaceOperationsDeps) {
 		cancelInvitation: (workspaceId: string, invitationId: string) =>
 			write(invitationArgs, { invitationId, workspaceId }, (caller, args) => workspaces.cancelWorkspaceInvitation(caller, args.workspaceId, args.invitationId)),
 
-		/** Creates a workspace owned by the caller. */
-		create: (input: CreateWorkspaceInput) => write(noArgs, {}, caller => workspaces.createWorkspace(caller, input)),
+		/** Creates a workspace owned by the caller, within the workspaces quota of their plan. */
+		create: (input: CreateWorkspaceInput) => write(noArgs, {}, caller => withinQuota(quotas ? () => quotas.checkWorkspace(caller.userId) : null, () => workspaces.createWorkspace(caller, input))),
 
 		/** Reads an invitation addressed to the caller's email, before accepting it. */
 		getInvitation: (invitationId: string) => read(acceptArgs, { invitationId }, (caller, args) => workspaces.getWorkspaceInvitation(caller, args.invitationId)),
 
-		/** Invites someone by email with a role; the invitation email is sent. Owners and admins. */
-		invite: (workspaceId: string, input: InviteMemberInput) => write(workspaceArgs, { workspaceId }, (caller, args) => workspaces.inviteWorkspaceMember(caller, args.workspaceId, input)),
+		/** Invites someone by email with a role; the invitation email is sent. A role that edits counts towards the editors quota. Owners and admins. */
+		invite: (workspaceId: string, input: InviteMemberInput) =>
+			write(workspaceArgs, { workspaceId }, (caller, args) =>
+				withinQuota(editorQuota(caller, args.workspaceId, input.role), () => workspaces.inviteWorkspaceMember(caller, args.workspaceId, input))
+			),
 
 		/** Lists the workspace's invitations. Owners and admins. */
 		listInvitations: (workspaceId: string) => read(workspaceArgs, { workspaceId }, (caller, args) => workspaces.listWorkspaceInvitations(caller, args.workspaceId)),
@@ -104,9 +118,11 @@ export function workspaceOperations(deps: WorkspaceOperationsDeps) {
 		/** Renames the workspace or changes its slug. Owners and admins. */
 		update: (workspaceId: string, input: UpdateWorkspaceInput) => write(workspaceArgs, { workspaceId }, (caller, args) => workspaces.updateWorkspace(caller, args.workspaceId, input)),
 
-		/** Changes a member's role; never the caller's own. Owners and admins; only owners touch the owner role. */
+		/** Changes a member's role; never the caller's own. Making a viewer an editor counts towards the editors quota. Owners and admins; only owners touch the owner role. */
 		updateMemberRole: (workspaceId: string, memberId: string, role: WorkspaceRole) =>
-			write(memberArgs, { memberId, workspaceId }, (caller, args) => workspaces.updateMemberRole(caller, args.workspaceId, args.memberId, role)),
+			write(memberArgs, { memberId, workspaceId }, (caller, args) =>
+				withinQuota(editorQuota(caller, args.workspaceId, role, args.memberId), () => workspaces.updateMemberRole(caller, args.workspaceId, args.memberId, role))
+			),
 	};
 }
 

@@ -56,7 +56,7 @@ export function CreateApiKeyDialog({ workspaceId }: CreateApiKeyDialogProps) {
 	async function onSubmit({ date, expiration: choice, name, scope }: CreateApiKeyValues) {
 		const created = await createApiKeyAction(workspaceId, { expiration: toExpiration(choice, date), name, scope });
 		if (!created.ok) {
-			toast.add({ title: t('apiKeys.form.failed'), type: 'error' });
+			toast.add({ title: created.error.code === 'quota_exceeded' ? t('billing.quotaExceeded') : t('apiKeys.form.failed'), type: 'error' });
 			return;
 		}
 		setCreatedKey(created.data.key);
