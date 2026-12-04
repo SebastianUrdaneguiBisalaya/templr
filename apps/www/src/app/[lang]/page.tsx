@@ -8,6 +8,7 @@ import { Navbar } from '@/features/navbar/components/navbar';
 import { PricingSection } from '@/features/pricing/components/pricing-section';
 import { ProvidersSection } from '@/features/providers/components/providers-section';
 import { SecuritySection } from '@/features/security/components/security-section';
+import { TeamsSection } from '@/features/teams/components/teams-section';
 
 /**
  * The landing page of Templr. The remaining sections of the design will be added later.
@@ -26,6 +27,7 @@ export default function LandingPage() {
 				<MockupStage />
 				<ProvidersSection />
 				<HowItWorksSection />
+				<TeamsSection />
 				<SecuritySection />
 				<PricingSection />
 				<FaqSection />
