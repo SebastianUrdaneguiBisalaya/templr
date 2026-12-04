@@ -1,16 +1,16 @@
 import { Container } from '@/components/container';
 import { SectionHeading } from '@/components/section-heading';
 import { getT } from '@/lib/i18n';
-import { ApiPreview } from './api-preview';
 import { ColorModePreview } from './color-mode-preview';
 import { ComponentsPreview } from './components-preview';
 import { ExportPreview } from './export-preview';
 import { FeatureTile } from './feature-tile';
+import { ImportPreview } from './import-preview';
 import { SectionsPreview } from './sections-preview';
 import { VariablesPreview } from './variables-preview';
 
 /** The smaller features, listed under the tiles. */
-const MORE = ['import', 'bucket', 'audit', 'passwords', 'languages', 'selfHost'] as const;
+const MORE = ['bucket', 'audit', 'passwords', 'languages'] as const;
 
 /** The product section, the `#product` anchor of the navbar: the main features, each with a mockup of the app. */
 export async function ProductSection() {
@@ -37,8 +37,8 @@ export async function ProductSection() {
 					<FeatureTile className='bg-lilac lg:col-span-2' number='03' text={t('landing.product.colorModes.text')} title={t('landing.product.colorModes.title')}>
 						<ColorModePreview />
 					</FeatureTile>
-					<FeatureTile className='bg-sky lg:col-span-4' number='04' text={t('landing.product.api.text')} title={t('landing.product.api.title')}>
-						<ApiPreview />
+					<FeatureTile className='bg-sky lg:col-span-4' number='04' text={t('landing.product.htmlImport.text')} title={t('landing.product.htmlImport.title')}>
+						<ImportPreview />
 					</FeatureTile>
 					<FeatureTile className='bg-peach lg:col-span-3' number='05' text={t('landing.product.sections.text')} title={t('landing.product.sections.title')}>
 						<SectionsPreview />
@@ -47,7 +47,7 @@ export async function ProductSection() {
 						<ExportPreview />
 					</FeatureTile>
 				</div>
-				<ul className='mt-3.5 grid gap-px overflow-hidden rounded-[22px] border border-line-strong bg-line-strong sm:grid-cols-2 lg:grid-cols-3'>
+				<ul className='mt-3.5 grid gap-px overflow-hidden rounded-[22px] border border-line-strong bg-line-strong sm:grid-cols-2 lg:grid-cols-4'>
 					{MORE.map(item => (
 						<li className='flex flex-col gap-1 bg-paper px-6 py-5' key={item}>
 							<b className='text-[15px] font-medium'>{t(`landing.product.more.${item}.title`)}</b>

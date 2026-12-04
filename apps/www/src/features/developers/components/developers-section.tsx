@@ -1,11 +1,11 @@
 import { ButtonLink } from '@/components/button-link';
 import { Container } from '@/components/container';
 import { SectionHeading } from '@/components/section-heading';
-import { ApiPreview } from '@/features/product/components/api-preview';
 import { apiVersionLinks } from '@/lib/docs/source';
 import { getLocale, getT } from '@/lib/i18n';
 import { APP_URL, docsUrl } from '@/lib/site';
 import { ApiKeysPreview } from './api-keys-preview';
+import { ApiPreview } from './api-preview';
 
 /** The developers section, the `#developers` anchor of the navbar: the render call, the API keys and the reference. */
 export async function DevelopersSection() {
@@ -24,19 +24,23 @@ export async function DevelopersSection() {
 					}
 					aside={<p className='max-w-[420px] text-[16.5px] text-ink-soft'>{t('landing.developers.description')}</p>}
 				/>
-				<div className='app-ui overflow-hidden rounded-[22px] border border-line-strong bg-background text-sm'>
-					<ApiPreview />
-					<div className='border-t px-2 py-1'>
-						<ApiKeysPreview />
+				<div className='rounded-[22px] bg-sky px-4 py-8 sm:p-11'>
+					<div className='mx-auto flex max-w-[720px] flex-col gap-3.5'>
+						<div className='app-ui overflow-hidden rounded-2xl border border-ink bg-background text-sm'>
+							<ApiPreview />
+						</div>
+						<div className='app-ui overflow-hidden rounded-2xl border border-ink bg-background px-2 py-1 text-sm'>
+							<ApiKeysPreview />
+						</div>
+						<div className='flex flex-wrap gap-2 pt-2'>
+							<ButtonLink href={reference} size='sm'>
+								{t('landing.developers.reference')}
+							</ButtonLink>
+							<ButtonLink href={`${APP_URL}/api/v1/openapi.json`} size='sm' variant='ghost'>
+								openapi.json
+							</ButtonLink>
+						</div>
 					</div>
-				</div>
-				<div className='mt-6 flex flex-wrap gap-2'>
-					<ButtonLink href={reference} size='sm'>
-						{t('landing.developers.reference')}
-					</ButtonLink>
-					<ButtonLink href={`${APP_URL}/api/v1/openapi.json`} size='sm' variant='ghost'>
-						openapi.json
-					</ButtonLink>
 				</div>
 			</Container>
 		</section>

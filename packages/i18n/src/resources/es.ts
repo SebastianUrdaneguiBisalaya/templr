@@ -1137,9 +1137,9 @@ export const es: Translation = {
 				title: 'Claro y oscuro',
 				text: 'Define los colores del modo oscuro y previsualiza ambos antes de publicar.',
 			},
-			api: {
-				title: 'API REST y SDKs',
-				text: 'Renderiza cualquier plantilla con tus datos desde TypeScript, Python, Go o HTTP. API keys por workspace con permiso de lectura o escritura y expiración fija.',
+			htmlImport: {
+				title: 'Importa HTML',
+				text: 'Pega o sube un email que ya tienes y se convierte en una plantilla de bloques editables. Lo que no tiene bloque queda como HTML saneado.',
 			},
 			sections: {
 				title: 'Secciones listas',
@@ -1150,10 +1150,6 @@ export const es: Translation = {
 				text: 'Míralo en escritorio, tablet y móvil con tus propios valores y descarga el HTML.',
 			},
 			more: {
-				import: {
-					title: 'Importa HTML',
-					text: 'Trae un email que ya tienes',
-				},
 				bucket: {
 					title: 'Tu propio bucket',
 					text: 'Imágenes en almacenamiento compatible con S3',
@@ -1169,10 +1165,6 @@ export const es: Translation = {
 				languages: {
 					title: 'Inglés y español',
 					text: 'Toda la interfaz',
-				},
-				selfHost: {
-					title: 'Self-hosted',
-					text: 'Docker Compose y PostgreSQL',
 				},
 			},
 		},

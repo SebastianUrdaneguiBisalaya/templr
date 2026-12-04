@@ -1133,9 +1133,9 @@ export const en = {
 				title: 'Light and dark',
 				text: 'Set dark mode colors and preview both before you publish.',
 			},
-			api: {
-				title: 'REST API and SDKs',
-				text: 'Render any template with your data from TypeScript, Python, Go or plain HTTP. Workspace API keys with read or write scope and a fixed expiration.',
+			htmlImport: {
+				title: 'HTML import',
+				text: 'Paste or upload an email you already have and it becomes a template of editable blocks. What has no matching block stays as sanitized HTML.',
 			},
 			sections: {
 				title: 'Ready-made sections',
@@ -1146,10 +1146,6 @@ export const en = {
 				text: 'See it on desktop, tablet and mobile with your own values, then download the HTML.',
 			},
 			more: {
-				import: {
-					title: 'HTML import',
-					text: 'Import an existing email',
-				},
 				bucket: {
 					title: 'Your own bucket',
 					text: 'Images on S3-compatible storage',
@@ -1165,10 +1161,6 @@ export const en = {
 				languages: {
 					title: 'English and Spanish',
 					text: 'The whole interface',
-				},
-				selfHost: {
-					title: 'Self-hostable',
-					text: 'Docker Compose and PostgreSQL',
 				},
 			},
 		},
