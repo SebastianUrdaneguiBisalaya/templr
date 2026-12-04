@@ -2,9 +2,9 @@
  * The count quotas of the cloud plans, over the stored counts, so they run
  * without a database in tests.
  *
- * - The quotas of a workspace come from the plan of its owner (the earliest
- *   owner when it has several); the workspaces quota comes from the plan of
- *   the user creating the workspace.
+ * - A workspace has a single owner, and everything in it counts against
+ *   that owner's plan, never against the plan of another member; the
+ *   workspaces quota comes from the plan of the user creating the workspace.
  * - A user without a plan has a quota of 0 for everything; a `null` quota is
  *   unlimited.
  * - Checks of a workspace made for a signed-in user only apply to its
@@ -38,7 +38,7 @@ export interface QuotaRepository {
 	readonly countOwnedWorkspaces: (userId: string) => Promise<number>;
 	/** Templates of the workspace. */
 	readonly countTemplates: (workspaceId: string) => Promise<number>;
-	/** The owner whose plan applies to the workspace (its earliest owner), or `undefined`. */
+	/** The single owner of the workspace, whose plan applies to it, or `undefined`. */
 	readonly findWorkspaceOwner: (workspaceId: string) => Promise<string | undefined>;
 	/** Whether the member of the workspace already has an editing role. */
 	readonly isEditor: (workspaceId: string, memberId: string) => Promise<boolean>;

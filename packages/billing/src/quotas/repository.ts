@@ -65,6 +65,7 @@ export const databaseQuotaRepository: QuotaRepository = {
 			.select({ userId: member.userId })
 			.from(member)
 			.where(and(eq(member.organizationId, workspaceId), isOwnerRole))
+			// A workspace has a single owner; the order only keeps the read deterministic.
 			.orderBy(asc(member.createdAt), asc(member.id))
 			.limit(1);
 		return row?.userId;
