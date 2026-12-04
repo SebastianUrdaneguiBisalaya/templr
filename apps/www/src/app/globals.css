@@ -15,11 +15,15 @@
 @source "../../../../packages/ui/src/components/badge.tsx";
 @source "../../../../packages/ui/src/components/breadcrumb.tsx";
 @source "../../../../packages/ui/src/components/button.tsx";
+@source "../../../../packages/ui/src/components/card.tsx";
 @source "../../../../packages/ui/src/components/code-block.tsx";
+@source "../../../../packages/ui/src/components/input.tsx";
 @source "../../../../packages/ui/src/components/kbd.tsx";
 @source "../../../../packages/ui/src/components/sidebar.tsx";
 @source "../../../../packages/ui/src/components/table.tsx";
 @source "../../../../packages/ui/src/components/tabs.tsx";
+@source "../../../../packages/ui/src/components/toggle.tsx";
+@source "../../../../packages/ui/src/components/toggle-group.tsx";
 
 /* The light theme of the app, for the editor mockup of the hero. */
 @import "../features/editor-mockup/theme.css";
@@ -28,6 +32,17 @@
 @theme inline {
 	--font-sans: var(--font-sans);
 	--font-mono: var(--font-geist-mono);
+}
+
+/* The header of the product section's component changes color in every card at once. */
+@theme {
+	--animate-component-sync: component-sync 5s ease-in-out infinite;
+	@keyframes component-sync {
+		50%,
+		85% {
+			background-color: #5b3fe0;
+		}
+	}
 }
 
 /* The colors of the landing page. */
