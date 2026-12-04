@@ -1,0 +1,103 @@
+/**
+ * The stored counts of the quotas, in PostgreSQL. Every count reads the live
+ * views, so deleted rows are never counted.
+ *
+ * @module
+ */
+
+import { db } from '@templr/database';
+import { apikey, assets, invitation, member, templates } from '@templr/database/schema';
+import { and, asc, count, eq, gt, inArray, isNull, or, type SQL, sql, sum } from 'drizzle-orm';
+import type { QuotaRepository } from './service';
+
+/** The roles that edit; viewers are never counted. */
+const EDITING_ROLES = sql`array['owner', 'admin', 'editor']`;
+
+/** Whether a role column (Better Auth stores several roles as a comma-separated list) holds an editing role. */
+const hasEditingRole = (role: SQL | typeof member.role) => sql`string_to_array(${role}, ',') && ${EDITING_ROLES}`;
+
+/** Whether a member role column holds the owner role. */
+const isOwnerRole = sql`'owner' = any(string_to_array(${member.role}, ','))`;
+
+/** The first column of a count query, as a number. */
+const first = (rows: readonly { readonly value: number | string | null }[]): number => Number(rows[0]?.value ?? 0);
+
+/** The {@link QuotaRepository} of the app's database. */
+export const databaseQuotaRepository: QuotaRepository = {
+	async countApiKeys(workspaceId, now) {
+		return first(
+			await db
+				.select({ value: count() })
+				.from(apikey)
+				.where(and(eq(apikey.referenceId, workspaceId), or(isNull(apikey.expiresAt), gt(apikey.expiresAt, now))))
+		);
+	},
+
+	async countEditors(workspaceId, now) {
+		const [members, invitations] = await Promise.all([
+			db
+				.select({ value: count() })
+				.from(member)
+				.where(and(eq(member.organizationId, workspaceId), hasEditingRole(member.role))),
+			db
+				.select({ value: count() })
+				.from(invitation)
+				.where(and(eq(invitation.organizationId, workspaceId), eq(invitation.status, 'pending'), gt(invitation.expiresAt, now), hasEditingRole(sql`${invitation.role}`))),
+		]);
+		return first(members) + first(invitations);
+	},
+
+	async countOwnedWorkspaces(userId) {
+		return first(
+			await db
+				.select({ value: count() })
+				.from(member)
+				.where(and(eq(member.userId, userId), isOwnerRole))
+		);
+	},
+
+	async countTemplates(workspaceId) {
+		return first(await db.select({ value: count() }).from(templates).where(eq(templates.workspaceId, workspaceId)));
+	},
+
+	async findWorkspaceOwner(workspaceId) {
+		const [row] = await db
+			.select({ userId: member.userId })
+			.from(member)
+			.where(and(eq(member.organizationId, workspaceId), isOwnerRole))
+			.orderBy(asc(member.createdAt), asc(member.id))
+			.limit(1);
+		return row?.userId;
+	},
+
+	async isEditor(workspaceId, memberId) {
+		const [row] = await db
+			.select({ id: member.id })
+			.from(member)
+			.where(and(eq(member.id, memberId), eq(member.organizationId, workspaceId), hasEditingRole(member.role)))
+			.limit(1);
+		return row !== undefined;
+	},
+
+	async isMember(workspaceId, userId) {
+		const [row] = await db
+			.select({ id: member.id })
+			.from(member)
+			.where(and(eq(member.organizationId, workspaceId), eq(member.userId, userId)))
+			.limit(1);
+		return row !== undefined;
+	},
+
+	async storageBytes(userId) {
+		const owned = db
+			.select({ workspaceId: member.organizationId })
+			.from(member)
+			.where(and(eq(member.userId, userId), isOwnerRole));
+		return first(
+			await db
+				.select({ value: sum(assets.sizeBytes) })
+				.from(assets)
+				.where(and(inArray(assets.workspaceId, owned), eq(assets.status, 'ready')))
+		);
+	},
+};
