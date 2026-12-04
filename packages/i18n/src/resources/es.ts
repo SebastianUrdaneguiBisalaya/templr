@@ -1113,6 +1113,69 @@ export const es: Translation = {
 				billing: 'Gestionar la facturación',
 			},
 		},
+		product: {
+			title: 'Marketing escribe.',
+			titleMuted: 'El código renderiza.',
+			description: 'Un solo lugar para el email, con lo que cada persona necesita y nada que pueda romper.',
+			components: {
+				title: 'Componentes reutilizables',
+				text: 'Diseña el header y el footer una vez y todos los borradores que los usan se actualizan. Las versiones publicadas quedan como las publicaste.',
+				header: 'Header',
+				templates: {
+					welcome: 'Bienvenida',
+					invoice: 'Factura',
+					reset: 'Restablecer',
+				},
+			},
+			variables: {
+				title: 'Variables',
+				text: 'Marcadores con valores por defecto, completados al renderizar.',
+				greeting: 'Hola',
+				fallback: 'a todos',
+			},
+			colorModes: {
+				title: 'Claro y oscuro',
+				text: 'Define los colores del modo oscuro y previsualiza ambos antes de publicar.',
+			},
+			api: {
+				title: 'API REST y SDKs',
+				text: 'Renderiza cualquier plantilla con tus datos desde TypeScript, Python, Go o HTTP. API keys por workspace con permiso de lectura o escritura y expiración fija.',
+			},
+			sections: {
+				title: 'Secciones listas',
+				text: 'Headers, precios, testimonios, e-commerce, footers y más. Añade una y cambia los textos.',
+			},
+			export: {
+				title: 'Vista previa y exportación',
+				text: 'Míralo en escritorio, tablet y móvil con tus propios valores y descarga el HTML.',
+			},
+			more: {
+				import: {
+					title: 'Importa HTML',
+					text: 'Trae un email que ya tienes',
+				},
+				bucket: {
+					title: 'Tu propio bucket',
+					text: 'Imágenes en almacenamiento compatible con S3',
+				},
+				audit: {
+					title: 'Registro de auditoría',
+					text: 'Mira quién cambió qué',
+				},
+				passwords: {
+					title: 'Sin contraseñas',
+					text: 'Código por email o Google',
+				},
+				languages: {
+					title: 'Inglés y español',
+					text: 'Toda la interfaz',
+				},
+				selfHost: {
+					title: 'Self-hosted',
+					text: 'Docker Compose y PostgreSQL',
+				},
+			},
+		},
 		security: {
 			title: 'Aburrido,',
 			titleMuted: 'a propósito.',

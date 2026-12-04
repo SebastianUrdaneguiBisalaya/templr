@@ -1109,6 +1109,69 @@ export const en = {
 				billing: 'Manage billing',
 			},
 		},
+		product: {
+			title: 'Marketing writes.',
+			titleMuted: 'Code renders.',
+			description: 'One place for the email itself, with the parts each person needs and nothing they could break.',
+			components: {
+				title: 'Reusable components',
+				text: 'Design the header and footer once and every draft that uses them follows. Published versions stay as you shipped them.',
+				header: 'Header',
+				templates: {
+					welcome: 'Welcome',
+					invoice: 'Invoice',
+					reset: 'Reset',
+				},
+			},
+			variables: {
+				title: 'Variables',
+				text: 'Placeholders with fallbacks, filled in at render time.',
+				greeting: 'Hi',
+				fallback: 'there',
+			},
+			colorModes: {
+				title: 'Light and dark',
+				text: 'Set dark mode colors and preview both before you publish.',
+			},
+			api: {
+				title: 'REST API and SDKs',
+				text: 'Render any template with your data from TypeScript, Python, Go or plain HTTP. Workspace API keys with read or write scope and a fixed expiration.',
+			},
+			sections: {
+				title: 'Ready-made sections',
+				text: 'Headers, pricing, testimonials, e-commerce, footers and more. Drop one in and change the words.',
+			},
+			export: {
+				title: 'Preview and export',
+				text: 'See it on desktop, tablet and mobile with your own values, then download the HTML.',
+			},
+			more: {
+				import: {
+					title: 'HTML import',
+					text: 'Import an existing email',
+				},
+				bucket: {
+					title: 'Your own bucket',
+					text: 'Images on S3-compatible storage',
+				},
+				audit: {
+					title: 'Audit log',
+					text: 'See who changed what',
+				},
+				passwords: {
+					title: 'No passwords',
+					text: 'Email code or Google',
+				},
+				languages: {
+					title: 'English and Spanish',
+					text: 'The whole interface',
+				},
+				selfHost: {
+					title: 'Self-hostable',
+					text: 'Docker Compose and PostgreSQL',
+				},
+			},
+		},
 		security: {
 			title: 'Boring,',
 			titleMuted: 'on purpose.',
