@@ -31,5 +31,10 @@
 	--color-butter: #ffe97a;
 	/* The background of the closing call to action. */
 	--color-mint: #a8f0c8;
+	/* The other pastel colors of the footer bars. */
+	--color-lilac: #d4c6ff;
+	--color-peach: #ffc2ab;
+	--color-sky: #b0ddff;
+	--color-pink: #ffc8e6;
 	--color-line-strong: #d6d5cc;
 }
