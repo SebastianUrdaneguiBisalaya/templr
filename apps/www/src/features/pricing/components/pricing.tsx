@@ -3,6 +3,7 @@
 import { useLocale, useTranslation } from '@templr/i18n/react';
 import { useState } from 'react';
 import { ButtonLink } from '@/components/button-link';
+import { SectionHeading } from '@/components/section-heading';
 import { SegmentedControl } from '@/components/segmented-control';
 import { docsUrl, SELF_HOSTING_DOCS_PATH, SIGN_UP_URL } from '@/lib/site';
 import { formatNumber } from '../format';
@@ -40,9 +41,9 @@ export function Pricing() {
 
 	return (
 		<>
-			<div className='mb-12 grid items-end gap-10 md:grid-cols-2'>
-				<h2 className='text-[clamp(34px,4.6vw,56px)] leading-[1.02] font-medium tracking-[-0.04em]'>{t('landing.pricing.title')}</h2>
-				<div className='md:justify-self-end'>
+			<SectionHeading
+				title={t('landing.pricing.title')}
+				aside={
 					<SegmentedControl
 						label={t('landing.pricing.billingPeriod')}
 						value={period}
@@ -60,11 +61,12 @@ export function Pricing() {
 							},
 						]}
 					/>
-				</div>
-			</div>
+				}
+			/>
 
 			<div className='overflow-x-auto rounded-[22px] border border-line-strong'>
-				<table className='w-full min-w-[720px] border-collapse text-left text-sm'>
+				{/* Fixed layout: the columns keep their width when the prices and billing notes change with the period. */}
+				<table className='w-full min-w-[720px] table-fixed border-collapse text-left text-sm'>
 					<thead>
 						<tr>
 							<th scope='col' className='w-[28%] border-b border-line-strong p-6 align-top font-normal'>
