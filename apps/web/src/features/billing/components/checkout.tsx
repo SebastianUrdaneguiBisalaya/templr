@@ -400,7 +400,8 @@ export function Checkout({ plansByPeriod, publicKey }: CheckoutProps) {
 				</Button>
 			</form>
 
-			<div className='lg:sticky lg:top-4'>
+			{/* Sticks below the billing header (sticky, h-14), with some space. */}
+			<div className='lg:sticky lg:top-20'>
 				<ReceiptPreview
 					cardBrand={cardBrand}
 					cardholderName={values.cardholderName}
