@@ -22,9 +22,10 @@ const subscription: BillingSubscription = {
 };
 const overview: BillingOverview = { payments: [], plans: [], subscription };
 const usage: UsageOverview = {
+	ownedWorkspaces: [],
 	renders: { limit: 50_000, used: 12 },
+	sharedWorkspaces: [{ id: PLAN_ID, name: 'Client', ownerName: 'Ana' }],
 	storageBytes: { limit: null, used: 0 },
-	workspaceUsage: [],
 	workspaces: { limit: 3, used: 1 },
 };
 

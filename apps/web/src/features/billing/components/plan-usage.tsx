@@ -4,6 +4,8 @@ import { getLocale, getT } from '@/lib/i18n';
 import { formatBytes } from '../format';
 
 interface PlanUsageProps {
+	/** Whether the user has a subscription: without one, their own plan is not shown. */
+	readonly subscribed: boolean;
 	readonly usage: UsageOverview;
 }
 
@@ -45,12 +47,14 @@ function UsageMeter({ format, label, limited, unlimited, usage }: UsageMeterProp
 }
 
 /**
- * How much of each quota of the user's plan is used: workspaces owned, API
- * renders this month and image storage, then editors, templates and API
- * keys for each workspace they own. Unlimited quotas show the usage without
- * a bar.
+ * The plan usage, in two parts that never mix. "Your plan": workspaces owned,
+ * API renders this month and image storage, then editors, templates and API
+ * keys for each workspace the user owns, all against their own plan;
+ * unlimited quotas show the usage without a bar. "Workspaces of others": the
+ * workspaces they belong to without owning them, with whose plan each uses;
+ * nothing of them counts against the user's plan.
  */
-export async function PlanUsage({ usage }: PlanUsageProps) {
+export async function PlanUsage({ subscribed, usage }: PlanUsageProps) {
 	const t = await getT();
 	const locale = await getLocale();
 	const numbers = new Intl.NumberFormat(locale);
@@ -60,26 +64,48 @@ export async function PlanUsage({ usage }: PlanUsageProps) {
 	const unlimited = (used: string) => t('billing.usage.unlimited', { used });
 
 	return (
-		<section className='flex flex-col gap-3'>
-			<div className='flex flex-col gap-1'>
-				<h2 className='text-sm font-medium'>{t('billing.usage.title')}</h2>
-				<p className='text-sm text-muted-foreground'>{t('billing.usage.description')}</p>
-			</div>
-			<div className='grid gap-6 rounded-xl border bg-card p-5 sm:grid-cols-3'>
-				<UsageMeter format={count} label={t('billing.usage.workspaces')} limited={limited} unlimited={unlimited} usage={usage.workspaces} />
-				<UsageMeter format={count} label={t('billing.usage.renders')} limited={limited} unlimited={unlimited} usage={usage.renders} />
-				<UsageMeter format={bytes} label={t('billing.usage.storage')} limited={limited} unlimited={unlimited} usage={usage.storageBytes} />
-			</div>
-			{usage.workspaceUsage.map(workspace => (
-				<div className='flex flex-col gap-4 rounded-xl border bg-card p-5' key={workspace.id}>
-					<h3 className='text-sm font-medium'>{workspace.name}</h3>
-					<div className='grid gap-6 sm:grid-cols-3'>
-						<UsageMeter format={count} label={t('billing.usage.editors')} limited={limited} unlimited={unlimited} usage={workspace.editors} />
-						<UsageMeter format={count} label={t('billing.usage.templates')} limited={limited} unlimited={unlimited} usage={workspace.templates} />
-						<UsageMeter format={count} label={t('billing.usage.apiKeys')} limited={limited} unlimited={unlimited} usage={workspace.apiKeys} />
+		<>
+			{subscribed && (
+				<section className='flex flex-col gap-3'>
+					<div className='flex flex-col gap-1'>
+						<h2 className='text-sm font-medium'>{t('billing.usage.title')}</h2>
+						<p className='text-sm text-muted-foreground'>{t('billing.usage.description')}</p>
 					</div>
-				</div>
-			))}
-		</section>
+					<div className='grid gap-6 rounded-xl border bg-card p-5 sm:grid-cols-3'>
+						<UsageMeter format={count} label={t('billing.usage.workspaces')} limited={limited} unlimited={unlimited} usage={usage.workspaces} />
+						<UsageMeter format={count} label={t('billing.usage.renders')} limited={limited} unlimited={unlimited} usage={usage.renders} />
+						<UsageMeter format={bytes} label={t('billing.usage.storage')} limited={limited} unlimited={unlimited} usage={usage.storageBytes} />
+					</div>
+					{usage.ownedWorkspaces.map(workspace => (
+						<div className='flex flex-col gap-4 rounded-xl border bg-card p-5' key={workspace.id}>
+							<h3 className='text-sm font-medium'>{workspace.name}</h3>
+							<div className='grid gap-6 sm:grid-cols-3'>
+								<UsageMeter format={count} label={t('billing.usage.editors')} limited={limited} unlimited={unlimited} usage={workspace.editors} />
+								<UsageMeter format={count} label={t('billing.usage.templates')} limited={limited} unlimited={unlimited} usage={workspace.templates} />
+								<UsageMeter format={count} label={t('billing.usage.apiKeys')} limited={limited} unlimited={unlimited} usage={workspace.apiKeys} />
+							</div>
+						</div>
+					))}
+				</section>
+			)}
+			{usage.sharedWorkspaces.length > 0 && (
+				<section className='flex flex-col gap-3'>
+					<div className='flex flex-col gap-1'>
+						<h2 className='text-sm font-medium'>{t('billing.usage.shared.title')}</h2>
+						<p className='text-sm text-muted-foreground'>{t('billing.usage.shared.description')}</p>
+					</div>
+					<ul className='divide-y rounded-xl border bg-card'>
+						{usage.sharedWorkspaces.map(workspace => (
+							<li className='flex flex-wrap items-center justify-between gap-2 px-5 py-3' key={workspace.id}>
+								<span className='text-sm font-medium'>{workspace.name}</span>
+								<span className='text-sm text-muted-foreground'>
+									{workspace.ownerName ? t('billing.usage.shared.owner', { name: workspace.ownerName }) : t('billing.usage.shared.ownerUnknown')}
+								</span>
+							</li>
+						))}
+					</ul>
+				</section>
+			)}
+		</>
 	);
 }

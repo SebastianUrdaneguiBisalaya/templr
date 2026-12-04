@@ -70,7 +70,7 @@ export function fakeQuotas(options: { readonly cap?: number | null; readonly exc
 		usage: userId => {
 			calls.push({ check: 'usage', subject: userId });
 			const none = { limit: null, used: 0 };
-			return Promise.resolve({ data: { renders: none, storageBytes: none, workspaceUsage: [], workspaces: none }, ok: true });
+			return Promise.resolve({ data: { ownedWorkspaces: [], renders: none, sharedWorkspaces: [], storageBytes: none, workspaces: none }, ok: true });
 		},
 	};
 	return { calls, quotas };

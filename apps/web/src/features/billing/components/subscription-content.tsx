@@ -12,8 +12,8 @@ import { PlanUsage } from './plan-usage';
 
 /**
  * The Billing page of the dashboard: the current subscription (cancel or
- * change plan) with the usage of its plan, or a way to the checkout, and the
- * payment history. Only
+ * change plan) with the usage of its plan, or a way to the checkout; the
+ * workspaces of others the user belongs to; and the payment history. Only
  * workspace owners use billing; the backend answers `not_found` to anyone
  * else. It reads the request, so the page renders it inside `<Suspense>`.
  */
@@ -34,10 +34,7 @@ export async function SubscriptionContent() {
 				<p className='text-sm text-muted-foreground'>{t('billing.description')}</p>
 			</div>
 			{subscription ? (
-				<>
-					<CurrentSubscription plans={plans} subscription={subscription} />
-					{usage.ok ? <PlanUsage usage={usage.data} /> : <p className='text-sm text-destructive'>{t('billing.usage.loadFailed')}</p>}
-				</>
+				<CurrentSubscription plans={plans} subscription={subscription} />
 			) : (
 				<Empty className='rounded-xl border border-dashed'>
 					<EmptyHeader>
@@ -54,6 +51,7 @@ export async function SubscriptionContent() {
 					</EmptyContent>
 				</Empty>
 			)}
+			{usage.ok ? <PlanUsage subscribed={subscription !== null} usage={usage.data} /> : <p className='text-sm text-destructive'>{t('billing.usage.loadFailed')}</p>}
 			<PaymentHistory payments={payments} />
 		</div>
 	);

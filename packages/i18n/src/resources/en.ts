@@ -984,8 +984,8 @@ export const en = {
 			cancelled: 'Cancelled',
 		},
 		usage: {
-			title: 'Plan usage',
-			description: 'How much of each limit of your plan you are using. Per-workspace limits are shown for each workspace you own.',
+			title: 'Your plan',
+			description: 'Everything in the workspaces you own counts against your plan, and only that.',
 			loadFailed: 'We could not load the usage of your plan. Please try again.',
 			limited: '{{used}} of {{limit}}',
 			unlimited: '{{used}} · Unlimited',
@@ -995,6 +995,12 @@ export const en = {
 			editors: 'Editors',
 			templates: 'Templates',
 			apiKeys: 'API keys',
+			shared: {
+				title: 'Workspaces of others',
+				description: "You are a member of these workspaces. They count against their owner's plan, never yours.",
+				owner: "Uses {{name}}'s plan",
+				ownerUnknown: "Uses its owner's plan",
+			},
 		},
 		payments: {
 			title: 'Payment history',

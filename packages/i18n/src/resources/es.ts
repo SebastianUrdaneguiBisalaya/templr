@@ -988,8 +988,8 @@ export const es: Translation = {
 			cancelled: 'Cancelada',
 		},
 		usage: {
-			title: 'Uso del plan',
-			description: 'Cuánto usas de cada límite de tu plan. Los límites por workspace se muestran para cada workspace del que eres dueño.',
+			title: 'Tu plan',
+			description: 'Todo lo que hay en los workspaces de los que eres dueño cuenta contra tu plan, y solo eso.',
 			loadFailed: 'No pudimos cargar el uso de tu plan. Inténtalo de nuevo.',
 			limited: '{{used}} de {{limit}}',
 			unlimited: '{{used}} · Ilimitado',
@@ -999,6 +999,12 @@ export const es: Translation = {
 			editors: 'Editores',
 			templates: 'Plantillas',
 			apiKeys: 'API keys',
+			shared: {
+				title: 'Workspaces de otros',
+				description: 'Eres miembro de estos workspaces. Cuentan contra el plan de su dueño, nunca contra el tuyo.',
+				owner: 'Usa el plan de {{name}}',
+				ownerUnknown: 'Usa el plan de su dueño',
+			},
 		},
 		payments: {
 			title: 'Historial de pagos',
