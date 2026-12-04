@@ -32,6 +32,7 @@ export type WorkspacesApi = Pick<
 	| 'listWorkspaceMembersPage'
 	| 'removeWorkspaceMember'
 	| 'setActiveWorkspace'
+	| 'transferWorkspaceOwnership'
 	| 'updateMemberRole'
 	| 'updateWorkspace'
 >;
@@ -39,7 +40,7 @@ export type WorkspacesApi = Pick<
 /** What the operations depend on. */
 export interface WorkspaceOperationsDeps extends SessionDeps<WorkspaceCaller> {
 	/** The quotas of the instance; `null` without billing (nothing is limited). */
-	readonly quotas: Pick<QuotaService, 'checkEditor' | 'checkWorkspace'> | null;
+	readonly quotas: Pick<QuotaService, 'checkEditor' | 'checkTransfer' | 'checkWorkspace'> | null;
 	/** The auth package. */
 	readonly workspaces: WorkspacesApi;
 }
@@ -114,6 +115,18 @@ export function workspaceOperations(deps: WorkspaceOperationsDeps) {
 
 		/** Makes a workspace the active one of the caller's session. Any member. */
 		setActive: (workspaceId: string) => write(workspaceArgs, { workspaceId }, (caller, args) => workspaces.setActiveWorkspace(caller, args.workspaceId)),
+
+		/**
+		 * Transfers the workspace to another member: they become the owner and
+		 * the caller an admin. The workspace then counts against the new owner's
+		 * plan, which must allow one more workspace. Only the owner.
+		 */
+		transferOwnership: (workspaceId: string, memberId: string) =>
+			write(memberArgs, { memberId, workspaceId }, (caller, args) =>
+				withinQuota(quotas ? () => quotas.checkTransfer(args.workspaceId, { memberId: args.memberId, userId: caller.userId }) : null, () =>
+					workspaces.transferWorkspaceOwnership(caller, args.workspaceId, args.memberId)
+				)
+			),
 
 		/** Renames the workspace or changes its slug. Owners and admins. */
 		update: (workspaceId: string, input: UpdateWorkspaceInput) => write(workspaceArgs, { workspaceId }, (caller, args) => workspaces.updateWorkspace(caller, args.workspaceId, input)),

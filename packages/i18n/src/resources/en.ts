@@ -746,6 +746,15 @@ export const en = {
 			done: '{{name}} was removed.',
 			failed: 'We could not remove the member. Please try again.',
 		},
+		transfer: {
+			action: 'Transfer ownership',
+			title: 'Transfer this workspace to {{name}}?',
+			description: 'They become the owner and you become an admin. The workspace will count against their plan, and only they can transfer it back.',
+			confirm: 'Transfer ownership',
+			done: '{{name}} is now the owner.',
+			failed: 'We could not transfer the workspace. Please try again.',
+			quotaExceeded: 'Their plan does not allow another workspace.',
+		},
 		invitations: {
 			title: 'Pending invitations',
 			none: 'There are no pending invitations.',
@@ -857,6 +866,7 @@ export const en = {
 					updated: 'Template updated',
 				},
 				workspace: {
+					ownership_transferred: 'Ownership transferred',
 					rate_limit_changed: 'Default rate limit changed',
 				},
 			},

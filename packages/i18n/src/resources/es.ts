@@ -749,6 +749,15 @@ export const es: Translation = {
 			done: '{{name}} ya no es miembro.',
 			failed: 'No pudimos quitar al miembro. Inténtalo de nuevo.',
 		},
+		transfer: {
+			action: 'Transferir propiedad',
+			title: '¿Transferir este workspace a {{name}}?',
+			description: 'Pasa a ser el dueño y tú quedas como admin. El workspace contará contra su plan, y solo esa persona podrá devolvértelo.',
+			confirm: 'Transferir propiedad',
+			done: '{{name}} ahora es el dueño.',
+			failed: 'No pudimos transferir el workspace. Inténtalo de nuevo.',
+			quotaExceeded: 'Su plan no permite otro workspace.',
+		},
 		invitations: {
 			title: 'Invitaciones pendientes',
 			none: 'No hay invitaciones pendientes.',
@@ -860,6 +869,7 @@ export const es: Translation = {
 					updated: 'Plantilla actualizada',
 				},
 				workspace: {
+					ownership_transferred: 'Propiedad transferida',
 					rate_limit_changed: 'Límite de peticiones por defecto cambiado',
 				},
 			},

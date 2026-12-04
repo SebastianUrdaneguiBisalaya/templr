@@ -38,6 +38,7 @@ export async function MembersContent({ searchParams }: MembersContentProps) {
 	if (!workspace || !session.ok) return null;
 
 	const canInvite = can(workspace.roles, { invitation: ['create'] });
+	const isOwner = workspace.roles.includes('owner');
 	const [members, invitations] = await Promise.all([
 		workspacesForRequest.listMembersPage(workspace.id, { cursor: cursor ?? undefined }),
 		canInvite ? workspacesForRequest.listInvitations(workspace.id) : null,
@@ -100,7 +101,13 @@ export async function MembersContent({ searchParams }: MembersContentProps) {
 												<TableCell className='text-muted-foreground'>{dates.format(member.createdAt)}</TableCell>
 												<TableCell>
 													{manageable && (
-														<MemberRowActions memberId={member.id} memberName={member.name || member.email} role={roles[0] ?? 'viewer'} workspaceId={workspace.id} />
+														<MemberRowActions
+															canTransfer={isOwner}
+															memberId={member.id}
+															memberName={member.name || member.email}
+															role={roles[0] ?? 'viewer'}
+															workspaceId={workspace.id}
+														/>
 													)}
 												</TableCell>
 											</TableRow>

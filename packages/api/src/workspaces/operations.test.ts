@@ -94,6 +94,11 @@ function fakeWorkspaces(calls: WorkspaceCaller[], queries: PageQuery[] = []): Wo
 				access(who, workspaceId, true) ?? (memberId === LAST_OWNER_ID ? fail('validation_error', 'You cannot leave the organization as the only owner') : { data: { id: memberId }, ok: true })
 			),
 		setActiveWorkspace: (who, workspaceId) => Promise.resolve(access(who, workspaceId, false) ?? { data: { createdAt: new Date(), id: workspaceId, name: 'Client', slug: 'client' }, ok: true }),
+		transferWorkspaceOwnership: (who, workspaceId, memberId) =>
+			Promise.resolve(
+				access(who, workspaceId, true) ??
+					(memberId === OWN_MEMBER_ID ? fail('forbidden', 'You already own this workspace.') : { data: { memberId, ownerUserId: 'jane', previousOwnerUserId: who.userId }, ok: true })
+			),
 		updateMemberRole: (who, workspaceId, memberId, role) =>
 			Promise.resolve(access(who, workspaceId, true) ?? (memberId === OWN_MEMBER_ID ? fail('forbidden', 'You cannot change your own role.') : { data: role, ok: true })),
 		updateWorkspace: (who, workspaceId, input) =>
@@ -156,6 +161,15 @@ describe('workspace operations', () => {
 		expect(await operations.updateMemberRole(WORKSPACE_ID, OWN_MEMBER_ID, 'admin')).toMatchObject({ error: { code: 'forbidden', message: 'You cannot change your own role.' }, ok: false });
 		expect(await operations.removeMember(WORKSPACE_ID, LAST_OWNER_ID)).toMatchObject({ error: { code: 'validation_error' }, ok: false });
 		expect(await operations.updateMemberRole(WORKSPACE_ID, EDITOR_MEMBER_ID, 'admin')).toEqual({ data: 'admin', ok: true });
+	});
+
+	test('transfer the workspace as the session caller and refresh', async () => {
+		const { operations, refreshes } = setup();
+
+		expect(await operations.transferOwnership(WORKSPACE_ID, EDITOR_MEMBER_ID)).toEqual({ data: { memberId: EDITOR_MEMBER_ID, ownerUserId: 'jane', previousOwnerUserId: caller.userId }, ok: true });
+		expect(await operations.transferOwnership(WORKSPACE_ID, OWN_MEMBER_ID)).toMatchObject({ error: { code: 'forbidden' }, ok: false });
+		expect(await operations.transferOwnership(VIEWER_WORKSPACE_ID, EDITOR_MEMBER_ID)).toMatchObject({ error: { code: 'forbidden' }, ok: false });
+		expect(refreshes()).toBe(1);
 	});
 
 	test('invite, list and cancel invitations', async () => {
@@ -250,6 +264,15 @@ describe('workspace quotas', () => {
 		expect(await operations.invite(WORKSPACE_ID, { email: 'viewer@example.com', role: 'viewer' })).toMatchObject({ ok: true });
 		expect(await operations.invite(WORKSPACE_ID, { email: 'editor@example.com', role: 'editor' })).toMatchObject({ error: { code: 'quota_exceeded' }, ok: false });
 		expect(calls).toEqual([{ caller: { userId: caller.userId }, check: 'checkEditor', subject: WORKSPACE_ID }]);
+	});
+
+	test("transferring the workspace checks the new owner's workspaces quota before transferring", async () => {
+		const { calls, quotas } = fakeQuotas({ exceeded: ['checkTransfer'] });
+		const { calls: packageCalls, operations } = setup(true, quotas);
+
+		expect(await operations.transferOwnership(WORKSPACE_ID, EDITOR_MEMBER_ID)).toMatchObject({ error: { code: 'quota_exceeded' }, ok: false });
+		expect(calls).toEqual([{ caller: { memberId: EDITOR_MEMBER_ID, userId: caller.userId }, check: 'checkTransfer', subject: WORKSPACE_ID }]);
+		expect(packageCalls).toEqual([]);
 	});
 
 	test('giving a member an editing role checks the quota for that member; making them a viewer does not', async () => {
