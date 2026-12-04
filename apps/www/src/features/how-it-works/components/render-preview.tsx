@@ -2,7 +2,7 @@ import { CodeBlock, CodeBlockContent, CodeBlockHeader, CodeBlockTitle } from '@t
 
 /** A call to the render route of the REST API and its answer. */
 const EXAMPLE = `{
-  "values": { "firstName": "Ada" }
+  "values": { "firstName": "John Doe" }
 }
 
 // 200 OK

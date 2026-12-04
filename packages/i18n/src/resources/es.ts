@@ -1061,8 +1061,8 @@ export const es: Translation = {
 			mockup: {
 				label: 'Vista previa del editor de Templr',
 				workspace: 'Lumora Marketing',
-				userName: 'Camila Rojas',
-				userEmail: 'camila@lumora.example',
+				userName: 'John Doe',
+				userEmail: 'john.doe@lumora.example',
 				templateName: 'Campaña de primavera',
 				brand: 'lumora',
 				heading: 'Tu campaña de primavera empieza aquí,',

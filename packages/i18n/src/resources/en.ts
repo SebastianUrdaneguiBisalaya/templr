@@ -1057,8 +1057,8 @@ export const en = {
 			mockup: {
 				label: 'Preview of the Templr editor',
 				workspace: 'Lumora Marketing',
-				userName: 'Camila Rojas',
-				userEmail: 'camila@lumora.example',
+				userName: 'John Doe',
+				userEmail: 'john.doe@lumora.example',
 				templateName: 'Spring campaign',
 				brand: 'lumora',
 				heading: 'Your spring campaign starts here,',
