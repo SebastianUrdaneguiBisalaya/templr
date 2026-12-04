@@ -2,8 +2,8 @@
  * Workspace, member and invitation operations of the web app. They run as
  * the signed-in user through `@templr/auth`, which checks membership first
  * (non-members get `not_found`) and then applies the Better Auth
- * organization rules: role permissions, owner-only changes to the owner
- * role, the last owner always kept, and nobody changing their own role.
+ * organization rules: role permissions, a single owner per workspace (the
+ * owner role is never invited or assigned) and nobody changing their own role.
  *
  * Dependencies are injected so tests run without Next.js or a database.
  *
@@ -11,7 +11,7 @@
  */
 
 import type * as authPackage from '@templr/auth';
-import type { CreateWorkspaceInput, InviteMemberInput, UpdateWorkspaceInput, WorkspaceCaller, WorkspaceRole } from '@templr/auth';
+import type { AssignableRole, CreateWorkspaceInput, InviteMemberInput, UpdateWorkspaceInput, WorkspaceCaller } from '@templr/auth';
 import type { QuotaService } from '@templr/billing';
 import { pageQuerySchema } from '@templr/database/pagination';
 import { z } from 'zod';
@@ -118,8 +118,8 @@ export function workspaceOperations(deps: WorkspaceOperationsDeps) {
 		/** Renames the workspace or changes its slug. Owners and admins. */
 		update: (workspaceId: string, input: UpdateWorkspaceInput) => write(workspaceArgs, { workspaceId }, (caller, args) => workspaces.updateWorkspace(caller, args.workspaceId, input)),
 
-		/** Changes a member's role; never the caller's own. Making a viewer an editor counts towards the editors quota. Owners and admins; only owners touch the owner role. */
-		updateMemberRole: (workspaceId: string, memberId: string, role: WorkspaceRole) =>
+		/** Changes a member's role to admin, editor or viewer; never the caller's own nor the owner's. Making a viewer an editor counts towards the editors quota. Owners and admins. */
+		updateMemberRole: (workspaceId: string, memberId: string, role: AssignableRole) =>
 			write(memberArgs, { memberId, workspaceId }, (caller, args) =>
 				withinQuota(editorQuota(caller, args.workspaceId, role, args.memberId), () => workspaces.updateMemberRole(caller, args.workspaceId, args.memberId, role))
 			),

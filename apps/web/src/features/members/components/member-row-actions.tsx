@@ -1,7 +1,7 @@
 'use client';
 
 import type { WorkspaceRole } from '@templr/auth/permissions';
-import { workspaceRoleSchema } from '@templr/auth/workspaces/schemas';
+import { type AssignableRole, assignableRoleSchema } from '@templr/auth/workspaces/schemas';
 import { useTranslation } from '@templr/i18n/react';
 import {
 	AlertDialog,
@@ -34,8 +34,6 @@ import { useCan } from '@/features/permissions/schema';
 import { removeMemberAction, updateMemberRoleAction } from '@/lib/workspaces/actions';
 
 interface MemberRowActionsProps {
-	/** Whether the user may make others owners: only owners can. */
-	readonly canAssignOwner: boolean;
 	readonly memberId: string;
 	/** The member's name, or their email without one. */
 	readonly memberName: string;
@@ -45,24 +43,25 @@ interface MemberRowActionsProps {
 }
 
 /** A pending confirmation: a new role, or the removal. */
-type Confirmation = { readonly kind: 'remove' } | { readonly kind: 'role'; readonly role: WorkspaceRole } | null;
+type Confirmation = { readonly kind: 'remove' } | { readonly kind: 'role'; readonly role: AssignableRole } | null;
 
 /**
  * The actions of a member row: change the role and remove the member, each
  * after a confirmation. Only roles that can update or delete members see them.
+ * The owner role is never offered: a workspace has a single owner.
  */
-export function MemberRowActions({ canAssignOwner, memberId, memberName, role, workspaceId }: MemberRowActionsProps) {
+export function MemberRowActions({ memberId, memberName, role, workspaceId }: MemberRowActionsProps) {
 	const { t } = useTranslation();
 	const canUpdate = useCan('update', { type: 'member' });
 	const canDelete = useCan('delete', { type: 'member' });
 	const [confirmation, setConfirmation] = useState<Confirmation>(null);
 	const [pending, startTransition] = useTransition();
-	const roles = workspaceRoleSchema.options.filter(option => canAssignOwner || option !== 'owner');
+	const roles = assignableRoleSchema.options;
 
 	if (!canUpdate && !canDelete) return null;
 
 	function onSelectRole(value: string) {
-		const parsed = workspaceRoleSchema.safeParse(value);
+		const parsed = assignableRoleSchema.safeParse(value);
 		if (parsed.success && parsed.data !== role) setConfirmation({ kind: 'role', role: parsed.data });
 	}
 
