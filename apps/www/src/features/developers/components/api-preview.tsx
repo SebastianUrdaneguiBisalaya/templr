@@ -28,7 +28,9 @@ email = client.templates.render(
 		value: 'py',
 	},
 	{
-		code: `client, err := templr.NewClient(apiKey, baseURL)
+		code: `import templr "github.com/SebastianUrdaneguiBisalaya/templr/sdks/go"
+
+client, err := templr.NewClient(apiKey, baseURL)
 email, err := client.Templates.Render(ctx, templateID,
     &templr.RenderParams{
         Values: map[string]string{"firstName": "John Doe"},
