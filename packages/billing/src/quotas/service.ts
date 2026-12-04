@@ -36,6 +36,8 @@ export interface QuotaRepository {
 	readonly countEditors: (workspaceId: string, now: Date) => Promise<number>;
 	/** Workspaces the user is an owner of. */
 	readonly countOwnedWorkspaces: (userId: string) => Promise<number>;
+	/** REST API renders counted for the user in the month (its first day, `2026-12-01`). */
+	readonly countRenders: (userId: string, month: string) => Promise<number>;
 	/** Templates of the workspace. */
 	readonly countTemplates: (workspaceId: string) => Promise<number>;
 	/** The owner whose plan applies to the workspace (its earliest owner), or `undefined`. */
@@ -44,6 +46,8 @@ export interface QuotaRepository {
 	readonly isEditor: (workspaceId: string, memberId: string) => Promise<boolean>;
 	/** Whether the user is a member of the workspace. */
 	readonly isMember: (workspaceId: string, userId: string) => Promise<boolean>;
+	/** The workspaces the user is an owner of, by name. */
+	readonly listOwnedWorkspaces: (userId: string) => Promise<readonly OwnedWorkspace[]>;
 	/**
 	 * Gives back a render reserved with {@link QuotaRepository.reserveRender}
 	 * whose render failed; the count never goes below 0.
@@ -56,6 +60,39 @@ export interface QuotaRepository {
 	readonly reserveRender: (userId: string, month: string, limit: number | null) => Promise<boolean>;
 	/** Bytes of the confirmed images of every workspace the user owns. */
 	readonly storageBytes: (userId: string) => Promise<number>;
+}
+
+/** A workspace the user owns. */
+export interface OwnedWorkspace {
+	readonly id: string;
+	readonly name: string;
+}
+
+/** How much of a quota is used; a `null` limit is unlimited. */
+export interface QuotaUsage {
+	readonly limit: number | null;
+	readonly used: number;
+}
+
+/** The usage of the per-workspace quotas of a workspace the user owns. */
+export interface WorkspaceUsage {
+	readonly apiKeys: QuotaUsage;
+	readonly editors: QuotaUsage;
+	readonly id: string;
+	readonly name: string;
+	readonly templates: QuotaUsage;
+}
+
+/** How much of each quota of their plan a user has used. */
+export interface UsageOverview {
+	/** The REST API renders of this calendar month (UTC), across every workspace they own. */
+	readonly renders: QuotaUsage;
+	/** Bytes of image storage, across every workspace they own. */
+	readonly storageBytes: QuotaUsage;
+	/** The workspaces they own. */
+	readonly workspaces: QuotaUsage;
+	/** The per-workspace quotas of each workspace they own, by name. */
+	readonly workspaceUsage: readonly WorkspaceUsage[];
 }
 
 /** What the quotas depend on. */
@@ -117,6 +154,11 @@ export interface QuotaService {
 	 * reservation when the render fails.
 	 */
 	readonly reserveRender: (workspaceId: string) => Promise<BillingResult<RenderReservation>>;
+	/**
+	 * How much of each quota the user has used: the quotas of their own plan,
+	 * and for each workspace they own, the quotas of its owner's plan.
+	 */
+	readonly usage: (userId: string) => Promise<BillingResult<UsageOverview>>;
 }
 
 /** Whether a value is a UUID; other ids never match a row. */
@@ -208,6 +250,27 @@ export function quotaService(deps: QuotaServiceDeps): QuotaService {
 		return await run();
 	}
 
+	/** The per-workspace quotas of a workspace, from the plan of its owner. */
+	async function usageOf(workspace: OwnedWorkspace): Promise<BillingResult<WorkspaceUsage>> {
+		const owner = await attempt('Could not read the workspace owner.', () => repository.findWorkspaceOwner(workspace.id));
+		if (!owner.ok) return owner;
+		const entitled: BillingResult<Entitlement | null> = owner.data ? await entitlement(owner.data) : success(null);
+		if (!entitled.ok) return entitled;
+		const limit = (quota: keyof TierQuotas) => (entitled.data ? quotaOf(entitled.data, quota) : 0);
+		const counted = await attempt('Could not read the usage.', () =>
+			Promise.all([repository.countApiKeys(workspace.id, now()), repository.countEditors(workspace.id, now()), repository.countTemplates(workspace.id)])
+		);
+		if (!counted.ok) return counted;
+		const [apiKeys, editors, templates] = counted.data;
+		return success({
+			apiKeys: { limit: limit('apiKeysPerWorkspace'), used: apiKeys },
+			editors: { limit: limit('editorsPerWorkspace'), used: editors },
+			id: workspace.id,
+			name: workspace.name,
+			templates: { limit: limit('templatesPerWorkspace'), used: templates },
+		});
+	}
+
 	/** Compares a count with a quota, reading the count only when the quota is limited. */
 	async function check(quota: keyof TierQuotas, limit: BillingResult<number | null>, count: () => Promise<number>, adding = 1): Promise<BillingResult<null>> {
 		if (!limit.ok) return limit;
@@ -278,6 +341,29 @@ export function quotaService(deps: QuotaServiceDeps): QuotaService {
 				return null;
 			};
 			return success({ release: () => attempt('Could not give the render back.', release) });
+		},
+
+		usage: async userId => {
+			const entitled = await entitlement(userId);
+			if (!entitled.ok) return entitled;
+			const limit = (quota: keyof TierQuotas) => quotaOf(entitled.data, quota);
+			const counted = await attempt('Could not read the usage.', async () => {
+				const [owned, renders, storageBytes] = await Promise.all([repository.listOwnedWorkspaces(userId), repository.countRenders(userId, monthOf(now())), repository.storageBytes(userId)]);
+				return { owned, renders, storageBytes };
+			});
+			if (!counted.ok) return counted;
+			const workspaceUsage: WorkspaceUsage[] = [];
+			for (const workspace of counted.data.owned) {
+				const usage = await usageOf(workspace);
+				if (!usage.ok) return usage;
+				workspaceUsage.push(usage.data);
+			}
+			return success({
+				renders: { limit: limit('rendersPerMonth'), used: counted.data.renders },
+				storageBytes: { limit: limit('storageBytes'), used: counted.data.storageBytes },
+				workspaceUsage,
+				workspaces: { limit: limit('workspaces'), used: counted.data.owned.length },
+			});
 		},
 	};
 }

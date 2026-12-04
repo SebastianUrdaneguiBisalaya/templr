@@ -6,7 +6,7 @@
  */
 
 import { db } from '@templr/database';
-import { apikey, assets, billingRenderUsage, invitation, member, templates } from '@templr/database/schema';
+import { apikey, assets, billingRenderUsage, invitation, member, organization, templates } from '@templr/database/schema';
 import { and, asc, count, eq, gt, inArray, isNull, lt, or, type SQL, sql, sum } from 'drizzle-orm';
 import type { QuotaRepository } from './service';
 
@@ -56,6 +56,15 @@ export const databaseQuotaRepository: QuotaRepository = {
 		);
 	},
 
+	async countRenders(userId, month) {
+		const [row] = await db
+			.select({ renders: billingRenderUsage.renders })
+			.from(billingRenderUsage)
+			.where(and(eq(billingRenderUsage.userId, userId), eq(billingRenderUsage.month, month)))
+			.limit(1);
+		return row?.renders ?? 0;
+	},
+
 	async countTemplates(workspaceId) {
 		return first(await db.select({ value: count() }).from(templates).where(eq(templates.workspaceId, workspaceId)));
 	},
@@ -68,6 +77,15 @@ export const databaseQuotaRepository: QuotaRepository = {
 			.orderBy(asc(member.createdAt), asc(member.id))
 			.limit(1);
 		return row?.userId;
+	},
+
+	async listOwnedWorkspaces(userId) {
+		return await db
+			.select({ id: organization.id, name: organization.name })
+			.from(member)
+			.innerJoin(organization, eq(organization.id, member.organizationId))
+			.where(and(eq(member.userId, userId), isOwnerRole))
+			.orderBy(asc(organization.name), asc(organization.id));
 	},
 
 	async isEditor(workspaceId, memberId) {

@@ -31,6 +31,7 @@ function fakeRepository() {
 		apiKeys: 0,
 		editors: new Set<string>([EDITOR_MEMBER]),
 		members: new Set<string>([OWNER, MEMBER]),
+		owned: [{ id: WORKSPACE, name: 'Acme' }],
 		owner: OWNER as string | undefined,
 		ownedWorkspaces: 0,
 		pendingEditorInvitations: 0,
@@ -43,8 +44,10 @@ function fakeRepository() {
 		countApiKeys: () => Promise.resolve(state.apiKeys),
 		countEditors: () => Promise.resolve(state.editors.size + state.pendingEditorInvitations),
 		countOwnedWorkspaces: () => Promise.resolve(state.ownedWorkspaces),
+		countRenders: (userId, month) => Promise.resolve(state.renders.get(`${userId} ${month}`) ?? 0),
 		countTemplates: () => Promise.resolve(state.templates),
 		findWorkspaceOwner: () => Promise.resolve(state.owner),
+		listOwnedWorkspaces: () => Promise.resolve(state.owned),
 		isEditor: (_workspaceId, memberId) => Promise.resolve(state.editors.has(memberId)),
 		isMember: (_workspaceId, userId) => Promise.resolve(state.members.has(userId)),
 		releaseRender: (userId, month) => {
@@ -276,6 +279,49 @@ describe('reserveRender', () => {
 	test('does not count a malformed workspace id', async () => {
 		expect(code(await service.reserveRender('not-a-uuid'))).toBe('ok');
 		expect(store.state.renders.size).toBe(0);
+	});
+});
+
+describe('usage', () => {
+	test('compares every count with the quotas of the plan', async () => {
+		store.state.apiKeys = 4;
+		store.state.pendingEditorInvitations = 1;
+		store.state.storage = 1_200;
+		store.state.templates = 30;
+		store.state.renders.set(`${OWNER} 2026-12-01`, 1_234);
+		store.state.renders.set(`${OWNER} 2026-11-01`, 9_999);
+		expect((await service.usage(OWNER)).data).toEqual({
+			renders: { limit: 50_000, used: 1_234 },
+			storageBytes: { limit: 2_000, used: 1_200 },
+			workspaceUsage: [{ apiKeys: { limit: 10, used: 4 }, editors: { limit: 5, used: 2 }, id: WORKSPACE, name: 'Acme', templates: { limit: 100, used: 30 } }],
+			workspaces: { limit: 3, used: 1 },
+		});
+	});
+
+	test('shows unlimited quotas without a limit', async () => {
+		entitlements.set(OWNER, pro({ apiKeysPerWorkspace: null, rendersPerMonth: null }));
+		const usage = (await service.usage(OWNER)).data;
+		expect(usage?.renders.limit).toBeNull();
+		expect(usage?.workspaceUsage[0]?.apiKeys.limit).toBeNull();
+		entitlements.set(OWNER, UNLIMITED);
+		expect((await service.usage(OWNER)).data?.workspaces.limit).toBeNull();
+	});
+
+	test('takes the per-workspace quotas from the plan of the workspace owner', async () => {
+		store.state.owner = MEMBER;
+		entitlements.set(MEMBER, pro({ templatesPerWorkspace: 7 }));
+		expect((await service.usage(OWNER)).data?.workspaceUsage[0]?.templates.limit).toBe(7);
+		store.state.owner = undefined;
+		expect((await service.usage(OWNER)).data?.workspaceUsage[0]?.templates.limit).toBe(0);
+	});
+
+	test('fails when a count cannot be read', async () => {
+		const broken = quotaService({
+			entitlement: () => Promise.resolve({ data: pro(), ok: true }),
+			now: () => now,
+			repository: { ...store.repository, countEditors: () => Promise.reject(new Error('down')) },
+		});
+		expect(code(await broken.usage(OWNER))).toBe('database_error');
 	});
 });
 
