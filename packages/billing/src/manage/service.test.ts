@@ -14,6 +14,7 @@ import {
 	type WriteOptions,
 } from '@templr/mercadopago';
 import type { NewReceipt } from '../receipts/variables';
+import type { BillingTierRow } from '../tiers/schemas';
 import type { BillingPaymentRow, BillingPlanRow, BillingSubscriptionRow } from './schemas';
 import { type BillingRepository, type BillingService, billingService } from './service';
 
@@ -30,6 +31,7 @@ function memoryRepository() {
 	const events = new Set<string>();
 	const receipts = new Map<string, NewReceipt>();
 	const owners = new Set<string>([OWNER]);
+	const tiers = new Map<string, BillingTierRow>([['pro', tierRow('pro')]]);
 	const stamp = () => ({ createdAt: new Date(), updatedAt: new Date() });
 
 	const repository: BillingRepository = {
@@ -37,6 +39,7 @@ function memoryRepository() {
 		findCurrentSubscription: userId => Promise.resolve([...subscriptions.values()].find(row => row.userId === userId && row.status !== 'cancelled')),
 		findPlan: id => Promise.resolve(plans.get(id)),
 		findPlanByMercadoPagoId: id => Promise.resolve([...plans.values()].find(row => row.mercadopagoPlanId === id)),
+		findTierByKey: key => Promise.resolve(tiers.get(key)),
 		findSubscription: id => Promise.resolve([...subscriptions.values()].find(row => row.id === id)),
 		findSubscriptionByMercadoPagoId: id => Promise.resolve(subscriptions.get(id)),
 		insertReceipt: receipt => {
@@ -86,6 +89,27 @@ function memoryRepository() {
 		},
 	};
 	return { events, owners, payments, plans, receipts, repository, subscriptions };
+}
+
+/** A stored tier with the key `key` and the id `tier-<key>`. */
+function tierRow(key: string): BillingTierRow {
+	return {
+		active: true,
+		auditRetentionDays: 90,
+		createdAt: NOW,
+		id: `tier-${key}`,
+		key,
+		maxApiKeysPerWorkspace: 10,
+		maxEditorsPerWorkspace: 5,
+		maxRateLimitPerMinute: 600,
+		maxRendersPerMonth: 50_000,
+		maxStorageBytes: 2_147_483_648,
+		maxTemplatesPerWorkspace: 100,
+		maxWorkspaces: 3,
+		name: key,
+		position: 0,
+		updatedAt: NOW,
+	};
 }
 
 const ok = <T>(data: T): Promise<MercadoPagoResult<T>> => Promise.resolve({ data, ok: true });
@@ -177,7 +201,7 @@ const mpPlan: Plan = {
 
 /** A scripted Mercado Pago client that records the calls billing makes. */
 function fakeMercadoPago() {
-	const calls = { cancel: [] as string[], create: [] as { input: CreateSubscriptionInput; options?: WriteOptions }[], getPayment: [] as string[] };
+	const calls = { cancel: [] as string[], createPlan: 0, create: [] as { input: CreateSubscriptionInput; options?: WriteOptions }[], getPayment: [] as string[] };
 	const replies = {
 		cancel: (): Promise<MercadoPagoResult<Subscription>> => ok(subscription({ status: 'cancelled', updatedAt: '2026-12-04T00:00:00.000Z' })),
 		create: (): Promise<MercadoPagoResult<Subscription>> => ok(subscription()),
@@ -206,7 +230,15 @@ function fakeMercadoPago() {
 		},
 		listInvoices: unexpected,
 	};
-	const plans: Plans = { create: () => ok(mpPlan), get: unexpected, list: unexpected, update: unexpected };
+	const plans: Plans = {
+		create: () => {
+			calls.createPlan += 1;
+			return ok(mpPlan);
+		},
+		get: unexpected,
+		list: unexpected,
+		update: unexpected,
+	};
 	return { calls, client: { payments, plans, subscriptions }, replies };
 }
 
@@ -219,7 +251,7 @@ beforeEach(async () => {
 	store = memoryRepository();
 	mp = fakeMercadoPago();
 	service = billingService({ mercadoPago: mp.client, now: () => NOW, repository: store.repository });
-	const plan = await service.createPlan({ amount: 10, backUrl: 'https://app.example.com/billing', currency: 'usd', frequency: 1, frequencyType: 'months', name: 'Pro' });
+	const plan = await service.createPlan({ amount: 10, backUrl: 'https://app.example.com/billing', currency: 'usd', frequency: 1, frequencyType: 'months', name: 'Pro', tier: 'pro' });
 	if (!plan.ok) throw plan.error;
 	planId = plan.data.id;
 });
@@ -229,11 +261,19 @@ const subscribeOwner = () => service.subscribe(OWNER, { cardTokenId: CARD_TOKEN,
 describe('createPlan', () => {
 	test('stores the plan created in Mercado Pago', () => {
 		const [row] = [...store.plans.values()];
-		expect(row).toMatchObject({ amount: 10, currency: 'USD', mercadopagoPlanId: 'mp-plan-1', name: 'Pro' });
+		expect(row).toMatchObject({ amount: 10, currency: 'USD', mercadopagoPlanId: 'mp-plan-1', name: 'Pro', tierId: 'tier-pro' });
+	});
+
+	test('rejects an unknown tier without calling Mercado Pago', async () => {
+		const created = mp.calls.createPlan;
+		const result = await service.createPlan({ amount: 10, backUrl: 'https://app.example.com/billing', currency: 'PEN', frequency: 1, frequencyType: 'months', name: 'Team', tier: 'team' });
+		expect(result.error?.code).toBe('not_found');
+		expect(mp.calls.createPlan).toBe(created);
+		expect(store.plans.size).toBe(1);
 	});
 
 	test('rejects an invalid plan without calling Mercado Pago', async () => {
-		const result = await service.createPlan({ amount: -1, backUrl: 'not a url', currency: 'dollars', frequency: 0, frequencyType: 'months', name: '' });
+		const result = await service.createPlan({ amount: -1, backUrl: 'not a url', currency: 'dollars', frequency: 0, frequencyType: 'months', name: '', tier: 'pro' });
 		expect(result.ok).toBe(false);
 		expect(result.error?.code).toBe('invalid_input');
 		expect(store.plans.size).toBe(1);
@@ -300,6 +340,15 @@ describe('cancel', () => {
 		expect(mp.calls.cancel).toEqual(['mp-sub-1']);
 		expect(result.data).toMatchObject({ nextPaymentAt: null, status: 'cancelled' });
 		expect(result.data?.cancelledAt).toEqual(new Date('2026-12-04T00:00:00.000Z'));
+	});
+
+	test('keeps the end of the paid period after cancelling', async () => {
+		await subscribeOwner();
+		const [active] = [...store.subscriptions.values()];
+		expect(active?.paidUntil).toEqual(new Date('2027-01-03T12:00:00.000Z'));
+		await service.cancel(OWNER);
+		const [cancelled] = [...store.subscriptions.values()];
+		expect(cancelled).toMatchObject({ nextPaymentAt: null, paidUntil: new Date('2027-01-03T12:00:00.000Z'), status: 'cancelled' });
 	});
 
 	test('a user can subscribe again once cancelled', async () => {

@@ -6,7 +6,7 @@
  */
 
 import { db } from '@templr/database';
-import { billingPayments, billingPlans, billingReceipts, billingSubscriptions, billingWebhookEvents, member } from '@templr/database/schema';
+import { billingPayments, billingPlans, billingReceipts, billingSubscriptions, billingTiers, billingWebhookEvents, member } from '@templr/database/schema';
 import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
 import type { BillingRepository } from './service';
 
@@ -37,6 +37,11 @@ export const databaseBillingRepository: BillingRepository = {
 
 	async findPlanByMercadoPagoId(mercadopagoPlanId) {
 		const [row] = await db.select().from(billingPlans).where(eq(billingPlans.mercadopagoPlanId, mercadopagoPlanId)).limit(1);
+		return row;
+	},
+
+	async findTierByKey(key) {
+		const [row] = await db.select().from(billingTiers).where(eq(billingTiers.key, key)).limit(1);
 		return row;
 	},
 
@@ -132,6 +137,7 @@ export const databaseBillingRepository: BillingRepository = {
 					frequencyType: values.frequencyType,
 					mercadopagoPlanId: values.mercadopagoPlanId,
 					nextPaymentAt: values.nextPaymentAt,
+					paidUntil: values.paidUntil,
 					status: values.status,
 					updatedAt: new Date(),
 				},

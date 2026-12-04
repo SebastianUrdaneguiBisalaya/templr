@@ -12,6 +12,7 @@
   },
   "scripts": {
     "billing:create-plan": "bun src/scripts/create-plan.ts",
+    "billing:upsert-tier": "bun src/scripts/upsert-tier.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -17,6 +17,7 @@
 import type { Invoice, MercadoPago, MercadoPagoError, Payment, Subscription, WebhookEvent } from '@templr/mercadopago';
 import { attempt, BillingError, type BillingResult, failure, fromZodError, success } from '../errors';
 import { type NewReceipt, receiptFor } from '../receipts/variables';
+import type { BillingTierRow } from '../tiers/schemas';
 import {
 	type BillingOverview,
 	type BillingPaymentRow,
@@ -59,6 +60,8 @@ export interface BillingRepository {
 	readonly findSubscription: (id: string) => Promise<BillingSubscriptionRow | undefined>;
 	/** The subscription with this Mercado Pago id, or `undefined`. */
 	readonly findSubscriptionByMercadoPagoId: (mercadopagoSubscriptionId: string) => Promise<BillingSubscriptionRow | undefined>;
+	/** The tier with this key, active or not, or `undefined`. */
+	readonly findTierByKey: (key: string) => Promise<BillingTierRow | undefined>;
 	/** Inserts a plan and returns its row. */
 	readonly insertPlan: (values: Omit<BillingPlanRow, 'active' | 'createdAt' | 'id' | 'updatedAt'>) => Promise<BillingPlanRow>;
 	/** Queues a receipt unless its payment already has one, and returns whether it was queued. */
@@ -133,9 +136,18 @@ export function billingService(deps: BillingServiceDeps): BillingService {
 		return owner.data ? success(userId) : failure(new BillingError('not_found', 'Billing is not available for this user.'));
 	}
 
-	/** Stores a subscription confirmed by Mercado Pago, keeping the stored user and plan when the subscription has none. */
-	async function storeSubscription(subscription: Subscription, known: { readonly payerEmail?: string | null; readonly planId?: string | null; readonly userId: string | null }) {
+	/**
+	 * Stores a subscription confirmed by Mercado Pago, keeping the stored user and
+	 * plan when the subscription has none. The paid period ends at the next
+	 * charge while it is active; after cancelling, the stored end is kept, so
+	 * the plan lasts until then.
+	 */
+	async function storeSubscription(
+		subscription: Subscription,
+		known: { readonly paidUntil?: Date | null; readonly payerEmail?: string | null; readonly planId?: string | null; readonly userId: string | null }
+	) {
 		const plan = subscription.planId ? await repository.findPlanByMercadoPagoId(subscription.planId) : undefined;
+		const nextPaymentAt = subscription.status === 'cancelled' || !subscription.nextPaymentDate ? null : new Date(subscription.nextPaymentDate);
 		return await repository.upsertSubscription({
 			amount: subscription.amount,
 			cancelledAt: subscription.status === 'cancelled' ? (subscription.updatedAt ? new Date(subscription.updatedAt) : now()) : null,
@@ -144,7 +156,8 @@ export function billingService(deps: BillingServiceDeps): BillingService {
 			frequencyType: subscription.frequencyType,
 			mercadopagoPlanId: subscription.planId,
 			mercadopagoSubscriptionId: subscription.id,
-			nextPaymentAt: subscription.status === 'cancelled' || !subscription.nextPaymentDate ? null : new Date(subscription.nextPaymentDate),
+			nextPaymentAt,
+			paidUntil: subscription.status === 'cancelled' ? (known.paidUntil ?? null) : (nextPaymentAt ?? known.paidUntil ?? null),
 			payerEmail: known.payerEmail ?? null,
 			planId: plan?.id ?? known.planId ?? null,
 			status: subscription.status,
@@ -209,7 +222,7 @@ export function billingService(deps: BillingServiceDeps): BillingService {
 				// A subscription created outside Templr (no stored row, no user reference) is not ours.
 				if (!stored.data && !userId) return success({ applied: false });
 				const saved = await attempt('Could not store the subscription.', () =>
-					storeSubscription(subscription, { payerEmail: stored.data?.payerEmail, planId: stored.data?.planId, userId: userId ?? null })
+					storeSubscription(subscription, { paidUntil: stored.data?.paidUntil, payerEmail: stored.data?.payerEmail, planId: stored.data?.planId, userId: userId ?? null })
 				);
 				return saved.ok ? success({ applied: true }) : saved;
 			}
@@ -270,7 +283,13 @@ export function billingService(deps: BillingServiceDeps): BillingService {
 		async createPlan(input) {
 			const parsed = createBillingPlanInputSchema.safeParse(input);
 			if (!parsed.success) return failure(fromZodError('invalid_input', 'Invalid plan.', parsed.error));
-			const { backUrl, description, name, position, ...recurrence } = parsed.data;
+			const { backUrl, description, name, position, tier: tierKey, ...recurrence } = parsed.data;
+
+			// Checked before Mercado Pago, so a typo does not leave a plan there without its row here.
+			const tier = await attempt('Could not read the tier.', () => repository.findTierByKey(tierKey));
+			if (!tier.ok) return tier;
+			if (!tier.data) return failure(new BillingError('not_found', `The tier "${tierKey}" does not exist.`));
+			const tierId = tier.data.id;
 
 			const created = await mercadoPago.plans.create({ ...recurrence, backUrl, title: name });
 			if (!created.ok) return failure(fromProvider(created.error));
@@ -285,6 +304,7 @@ export function billingService(deps: BillingServiceDeps): BillingService {
 					mercadopagoPlanId: plan.id,
 					name,
 					position,
+					tierId,
 				})
 			);
 			return stored.ok ? success(toBillingPlan(stored.data)) : stored;
