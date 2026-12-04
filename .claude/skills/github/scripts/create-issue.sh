@@ -23,4 +23,11 @@ types="feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert"
 
 "$dir/validate-issue.sh" "$body"
 "$dir/guard-gh.sh" "gh issue create"
-exec gh issue create --title "$title" --body-file "$body"
+# Capture stderr (stdout passes through) to explain sandbox failures.
+rc=0
+{ out="$(gh issue create --title "$title" --body-file "$body" 2>&1 1>&3 3>&-)" || rc=$?; } 3>&1
+[[ -z "$out" ]] || printf '%s\n' "$out" >&2
+if (( rc != 0 )) && [[ "$out" == *config*"operation not permitted"* ]]; then
+  echo "HINT: sandboxed gh; run this script alone by its relative path and see references/sandbox-setup.md" >&2
+fi
+exit "$rc"

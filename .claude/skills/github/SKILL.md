@@ -14,7 +14,17 @@ Follow this workflow for every task. Details are in `references/`; templates in 
 3. **Branch** from an updated `main`: one branch per issue, named `type/<issue-number>-short-title` (e.g. `feat/12-add-installer`). Reuse a branch only if the user explicitly says so, and then update the issues.
 4. **Commit** following `references/commit-conventions.md`.
 5. **Open a PR** to `main` with `templates/pull-request.md`, ending with `Closes #<issue-number>`. Create it only with `scripts/create-pr.sh --title "<title>" --body-file <file>`, which validates the body (`validate-pr.sh`) before calling `gh`.
-6. **Stop and wait.** The user reviews and merges. When they confirm, run `git checkout main && git pull`, then start the next issue.
+6. **Stop and wait.** The user reviews and merges. When they confirm, run `git checkout main`, then `git pull origin main` (local `main` may have no upstream), then start the next issue.
+
+## Sandbox (hard rule)
+
+Sandbox exclusions only apply when the whole Bash call starts with the excluded command. So run every `git push`, `git pull`, `git fetch`, `gh` command and every script in `scripts/`:
+
+- as its own Bash call, from the repo root;
+- with no `cd` prefix, no chaining (`;`, `&&`, `||`), no pipes, no `git -C`;
+- scripts by their relative path, never absolute: `.claude/skills/github/scripts/create-pr.sh --title "<title>" --body-file <file>`.
+
+If one still fails with "operation not permitted", see `references/sandbox-setup.md`.
 
 ## Hard rules
 
