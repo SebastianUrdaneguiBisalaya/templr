@@ -1,5 +1,5 @@
 import type { Locale, Translation } from '@templr/i18n';
-import { REPO_URL } from '@/lib/site';
+import { docsUrl, REPO_URL, SELF_HOSTING_DOCS_PATH } from '@/lib/site';
 
 /** A text of the footer, as a key of `landing.footer`. */
 export type FooterTextKey = keyof Translation['landing']['footer'];
@@ -18,8 +18,7 @@ export interface FooterColumn {
 
 /** The link columns of the footer: Product, Developers and Legal. */
 export function footerColumns(locale: Locale): readonly FooterColumn[] {
-	// The docs URLs always carry the locale (see `proxy.ts`).
-	const docs = `/${locale}/docs`;
+	const docs = docsUrl(locale);
 	return [
 		{
 			heading: 'product',
@@ -37,7 +36,7 @@ export function footerColumns(locale: Locale): readonly FooterColumn[] {
 				// The API reference has no index page; its operations are listed in the docs sidebar.
 				{ label: 'apiReference', href: docs },
 				{ label: 'sdks', href: docs },
-				{ label: 'selfHosting', href: `${docs}/typescript/getting-started/cloud-and-self-hosted` },
+				{ label: 'selfHosting', href: docsUrl(locale, SELF_HOSTING_DOCS_PATH) },
 			],
 		},
 		{

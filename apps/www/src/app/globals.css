@@ -22,5 +22,7 @@
 	--color-line: #e7e6e0;
 	/* The warm gray of hovered items. */
 	--color-wash: #f2f1ec;
+	/* The highlight of the featured plan. */
+	--color-butter: #ffe97a;
 	--color-line-strong: #d6d5cc;
 }

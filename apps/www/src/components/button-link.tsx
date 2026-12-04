@@ -19,15 +19,20 @@ const SIZE_CLASSES: Readonly<Record<ButtonSize, string>> = {
 
 interface ButtonLinkProps {
 	readonly children: ReactNode;
+	/** Stretches the button to the width of its container. */
+	readonly fullWidth?: boolean;
 	readonly href: string;
 	readonly size?: ButtonSize;
 	readonly variant?: ButtonVariant;
 }
 
 /** A link shaped as a pill button, the calls to action of the landing page. On hover only its background changes; it never moves. */
-export function ButtonLink({ href, children, variant = 'primary', size = 'default' }: ButtonLinkProps) {
+export function ButtonLink({ href, children, fullWidth = false, variant = 'primary', size = 'default' }: ButtonLinkProps) {
 	return (
-		<Link href={href} className={`inline-flex items-center gap-2 rounded-full font-medium transition-colors duration-200 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]}`}>
+		<Link
+			href={href}
+			className={`inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors duration-200 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''}`}
+		>
 			{children}
 		</Link>
 	);

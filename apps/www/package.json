@@ -17,6 +17,7 @@
     "fumadocs-mdx": "catalog:",
     "fumadocs-openapi": "catalog:",
     "fumadocs-ui": "catalog:",
+    "gsap": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
