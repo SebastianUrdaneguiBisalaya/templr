@@ -20,7 +20,7 @@ const subscription: BillingSubscription = {
 	planId: PLAN_ID,
 	status: 'authorized',
 };
-const overview: BillingOverview = { payments: [], plans: [], subscription };
+const overview: BillingOverview = { payments: [], plans: [], plansByPeriod: { annual: [], monthly: [] }, subscription };
 const usage: UsageOverview = {
 	ownedWorkspaces: [],
 	renders: { limit: 50_000, used: 12 },

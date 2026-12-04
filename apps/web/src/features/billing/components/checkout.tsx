@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CardNumber, createCardToken, ExpirationDate, getIdentificationTypes, getPaymentMethods, initMercadoPago, SecurityCode } from '@mercadopago/sdk-react';
-import type { BillingPlan } from '@templr/billing';
+import { BILLING_PERIODS, type BillingPeriod, type PlansByPeriod } from '@templr/billing';
 import { useLocale, useTranslation } from '@templr/i18n/react';
 import { Alert, AlertDescription, AlertTitle } from '@templr/ui/components/alert';
 import { Button } from '@templr/ui/components/button';
@@ -12,6 +12,7 @@ import { RadioGroup, RadioGroupItem } from '@templr/ui/components/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@templr/ui/components/select';
 import { Skeleton } from '@templr/ui/components/skeleton';
 import { Spinner } from '@templr/ui/components/spinner';
+import { Tabs, TabsList, TabsTrigger } from '@templr/ui/components/tabs';
 import { toast } from '@templr/ui/components/toast';
 import { cn } from '@templr/ui/lib/utils';
 import { CircleAlertIcon, LockIcon } from 'lucide-react';
@@ -73,8 +74,8 @@ function toRgba(color: string): string {
 }
 
 interface CheckoutProps {
-	/** The plans offered, in page order; at least one. */
-	readonly plans: readonly BillingPlan[];
+	/** The monthly and annual plans offered, one per tier, in page order; at least one in all. */
+	readonly plansByPeriod: PlansByPeriod;
 	/** Mercado Pago's public key, used by the browser to tokenize the card. */
 	readonly publicKey: string;
 }
@@ -117,7 +118,7 @@ function SecureFieldFrame({ children, label, state }: { readonly children: React
  * security code are Mercado Pago's secure fields: they are tokenized in the
  * browser and only the card token is sent to Templr.
  */
-export function Checkout({ plans, publicKey }: CheckoutProps) {
+export function Checkout({ plansByPeriod, publicKey }: CheckoutProps) {
 	const { t } = useTranslation();
 	const locale = useLocale();
 	const user = useCurrentUser();
@@ -130,6 +131,8 @@ export function Checkout({ plans, publicKey }: CheckoutProps) {
 	const [fields, setFields] = useState<Readonly<Record<SecureFieldName, SecureFieldState>>>({ cardNumber: IDLE_FIELD, expirationDate: IDLE_FIELD, securityCode: IDLE_FIELD });
 	const [cardBrand, setCardBrand] = useState<string | null>(null);
 	const [outcome, setOutcome] = useState<CheckoutOutcome | null>(null);
+	const [period, setPeriod] = useState<BillingPeriod>(plansByPeriod.monthly.length > 0 ? 'monthly' : 'annual');
+	const plans = plansByPeriod[period];
 
 	const schema = useMemo(() => checkoutSchema(t), [t]);
 	const form = useForm<CheckoutValues>({
@@ -138,6 +141,16 @@ export function Checkout({ plans, publicKey }: CheckoutProps) {
 	});
 	const values = form.watch();
 	const plan = plans.find(candidate => candidate.id === values.planId);
+
+	/** Shows the plans of another period, keeping the same tier selected when it is sold in that period. */
+	function changePeriod(value: string) {
+		const next = BILLING_PERIODS.find(candidate => candidate === value);
+		if (!next || next === period) return;
+		const offered = plansByPeriod[next];
+		const sameTier = plan?.tierId ? offered.find(candidate => candidate.tierId === plan.tierId) : undefined;
+		setPeriod(next);
+		form.setValue('planId', (sameTier ?? offered[0])?.id ?? '', { shouldValidate: form.formState.isSubmitted });
+	}
 	// Mercado Pago names Peru's document types by their acronyms (DNI, C.E, RUC), except "Otro", which is translated.
 	const documentItems = useMemo(
 		() => documentTypes.map(type => ({ label: type.id === OTHER_DOCUMENT_TYPE ? t('billing.checkout.documentTypeOther') : type.name, value: type.id })),
@@ -230,6 +243,15 @@ export function Checkout({ plans, publicKey }: CheckoutProps) {
 			<span aria-hidden className='hidden text-foreground' ref={probe} />
 			<form className='flex flex-col gap-8' noValidate onSubmit={form.handleSubmit(onSubmit)}>
 				<Step index={1} title={t('billing.checkout.plan')}>
+					<Tabs onValueChange={value => typeof value === 'string' && changePeriod(value)} value={period}>
+						<TabsList>
+							{BILLING_PERIODS.map(option => (
+								<TabsTrigger disabled={plansByPeriod[option].length === 0} key={option} value={option}>
+									{t(`billing.checkout.period.${option}`)}
+								</TabsTrigger>
+							))}
+						</TabsList>
+					</Tabs>
 					<Controller
 						control={form.control}
 						name='planId'

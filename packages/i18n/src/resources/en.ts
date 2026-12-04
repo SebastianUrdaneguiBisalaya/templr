@@ -914,6 +914,10 @@ export const en = {
 			title: 'Subscribe to Templr',
 			description: 'Choose a plan and pay with your card. Charged by Mercado Pago.',
 			plan: 'Plan',
+			period: {
+				monthly: 'Monthly',
+				annual: 'Annual',
+			},
 			payer: 'Payer',
 			email: 'Email',
 			emailHint: 'Mercado Pago sends the payment receipts here.',

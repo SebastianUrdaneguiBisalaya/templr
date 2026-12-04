@@ -6,6 +6,7 @@
 
 import type { billingPayments, billingPlans, billingSubscriptions } from '@templr/database/schema';
 import { z } from 'zod';
+import { type BillingPeriod, periodOf } from '../tiers/schemas';
 
 /** A stored plan. */
 export type BillingPlanRow = typeof billingPlans.$inferSelect;
@@ -17,7 +18,28 @@ export type BillingSubscriptionRow = typeof billingSubscriptions.$inferSelect;
 export type BillingPaymentRow = typeof billingPayments.$inferSelect;
 
 /** A plan offered on the billing page. */
-export type BillingPlan = Pick<BillingPlanRow, 'amount' | 'currency' | 'description' | 'frequency' | 'frequencyType' | 'id' | 'name'>;
+export type BillingPlan = Pick<BillingPlanRow, 'amount' | 'currency' | 'description' | 'frequency' | 'frequencyType' | 'id' | 'name' | 'tierId'>;
+
+/** The active plans of each period, one per tier, in page order. */
+export type PlansByPeriod = Readonly<Record<BillingPeriod, readonly BillingPlan[]>>;
+
+/**
+ * Groups the plans by period, keeping their order. Each tier keeps its first
+ * plan of a period, so switching period finds the same tier; plans of another
+ * frequency are left out.
+ *
+ * @param plans - The active plans, in page order.
+ */
+export function groupPlansByPeriod(plans: readonly BillingPlan[]): PlansByPeriod {
+	const grouped: Record<BillingPeriod, BillingPlan[]> = { annual: [], monthly: [] };
+	for (const plan of plans) {
+		const period = periodOf(plan);
+		if (!period) continue;
+		if (plan.tierId && grouped[period].some(other => other.tierId === plan.tierId)) continue;
+		grouped[period].push(plan);
+	}
+	return grouped;
+}
 
 /** A subscription of the user. */
 export type BillingSubscription = Pick<
@@ -34,6 +56,8 @@ export interface BillingOverview {
 	readonly payments: readonly BillingPayment[];
 	/** The active plans, in page order. */
 	readonly plans: readonly BillingPlan[];
+	/** The active monthly and annual plans, one per tier, in page order: what the checkout offers. */
+	readonly plansByPeriod: PlansByPeriod;
 	/** The subscription whose plan still applies: the one not cancelled, or a cancelled one until its paid period ends. */
 	readonly subscription: BillingSubscription | null;
 }
@@ -75,7 +99,7 @@ export type CreateBillingPlanInput = z.input<typeof createBillingPlanInputSchema
 
 /** Picks the public fields of a plan row. */
 export function toBillingPlan(row: BillingPlanRow): BillingPlan {
-	return { amount: row.amount, currency: row.currency, description: row.description, frequency: row.frequency, frequencyType: row.frequencyType, id: row.id, name: row.name };
+	return { amount: row.amount, currency: row.currency, description: row.description, frequency: row.frequency, frequencyType: row.frequencyType, id: row.id, name: row.name, tierId: row.tierId };
 }
 
 /** Picks the public fields of a subscription row. */
