@@ -1,4 +1,18 @@
-/** The landing page of Templr. Empty for now: the content will be added later. */
+import { Navbar } from '@/features/navbar/components/navbar';
+
+/**
+ * The landing page of Templr. Only the navbar for now: the sections will be added later.
+ *
+ * The landing page is always light, whatever the user's color scheme: it
+ * paints its own paper background and uses only the light landing colors, so
+ * neither the system preference nor the docs theme (the `dark` class next-themes
+ * leaves on `<html>` after visiting the docs) changes it.
+ */
 export default function LandingPage() {
-	return <main className='flex-1' />;
+	return (
+		<div className='flex flex-1 flex-col bg-paper text-ink scheme-light'>
+			<Navbar />
+			<main className='flex-1' />
+		</div>
+	);
 }

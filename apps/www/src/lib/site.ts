@@ -8,5 +8,8 @@
 /** The URL the site is served at, with no trailing slash. */
 export const SITE_URL = 'https://templr.sebastianurdanegui.com';
 
+/** The URL of the Templr app (Templr Cloud), where people sign in and sign up. */
+export const APP_URL = 'https://app-templr.sebastianurdanegui.com';
+
 /** The name of the site, in titles and link previews. */
 export const SITE_NAME = 'Templr';

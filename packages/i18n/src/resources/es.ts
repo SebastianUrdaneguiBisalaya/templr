@@ -1040,6 +1040,19 @@ export const es: Translation = {
 		terms: { title: 'Términos y condiciones' },
 		privacy: { title: 'Política de privacidad' },
 	},
+	landing: {
+		navbar: {
+			label: 'Principal',
+			home: 'Inicio de Templr',
+			product: 'Producto',
+			selfHosted: 'Self-hosted',
+			pricing: 'Precios',
+			developers: 'Desarrolladores',
+			docs: 'Docs',
+			signIn: 'Iniciar sesión',
+			startFree: 'Empieza gratis',
+		},
+	},
 	metadata: {
 		description: 'Editor de plantillas de email self-hosted construido sobre React Email.',
 	},

@@ -1,0 +1,34 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+
+/** The look of a button: filled in ink, or outlined. */
+export type ButtonVariant = 'primary' | 'ghost';
+
+/** The height of a button. */
+export type ButtonSize = 'default' | 'sm';
+
+const VARIANT_CLASSES: Readonly<Record<ButtonVariant, string>> = {
+	primary: 'bg-ink text-white hover:bg-ink-soft',
+	ghost: 'bg-transparent text-ink ring-1 ring-inset ring-line-strong hover:bg-wash',
+};
+
+const SIZE_CLASSES: Readonly<Record<ButtonSize, string>> = {
+	default: 'h-10 px-[18px] text-sm',
+	sm: 'h-[34px] px-3.5 text-[13px]',
+};
+
+interface ButtonLinkProps {
+	readonly children: ReactNode;
+	readonly href: string;
+	readonly size?: ButtonSize;
+	readonly variant?: ButtonVariant;
+}
+
+/** A link shaped as a pill button, the calls to action of the landing page. On hover only its background changes; it never moves. */
+export function ButtonLink({ href, children, variant = 'primary', size = 'default' }: ButtonLinkProps) {
+	return (
+		<Link href={href} className={`inline-flex items-center gap-2 rounded-full font-medium transition-colors duration-200 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]}`}>
+			{children}
+		</Link>
+	);
+}

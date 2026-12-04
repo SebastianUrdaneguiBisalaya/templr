@@ -1036,6 +1036,19 @@ export const en = {
 		terms: { title: 'Terms and Conditions' },
 		privacy: { title: 'Privacy Policy' },
 	},
+	landing: {
+		navbar: {
+			label: 'Main',
+			home: 'Templr home',
+			product: 'Product',
+			selfHosted: 'Self-hosted',
+			pricing: 'Pricing',
+			developers: 'Developers',
+			docs: 'Docs',
+			signIn: 'Sign in',
+			startFree: 'Start free',
+		},
+	},
 	metadata: {
 		description: 'Self-hosted email template editor built on React Email.',
 	},
