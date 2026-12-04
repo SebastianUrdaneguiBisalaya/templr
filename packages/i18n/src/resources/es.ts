@@ -1114,7 +1114,7 @@ export const es: Translation = {
 			},
 		},
 		product: {
-			title: 'Marketing escribe. Diseño aprueba.',
+			title: 'Marketing escribe.',
 			titleMuted: 'El código renderiza.',
 			description: 'Un solo lugar para el email, con lo que cada persona necesita y nada que pueda romper.',
 			components: {
@@ -1140,14 +1140,6 @@ export const es: Translation = {
 			api: {
 				title: 'API REST y SDKs',
 				text: 'Renderiza cualquier plantilla con tus datos desde TypeScript, Python, Go o HTTP. API keys por workspace con permiso de lectura o escritura y expiración fija.',
-			},
-			versions: {
-				title: 'Versiones',
-				text: 'Publica una versión, sigue editando el borrador y renderiza exactamente lo que publicaste.',
-			},
-			roles: {
-				title: 'Workspaces y roles',
-				text: 'Un workspace por cliente. Owners, admins, editores y lectores tienen solo el acceso que necesitan.',
 			},
 			more: {
 				sections: {

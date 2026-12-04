@@ -1,12 +1,10 @@
 import { Container } from '@/components/container';
 import { SectionHeading } from '@/components/section-heading';
-import { PublishPreview } from '@/features/how-it-works/components/publish-preview';
 import { getT } from '@/lib/i18n';
 import { ApiPreview } from './api-preview';
 import { ColorModePreview } from './color-mode-preview';
 import { ComponentsPreview } from './components-preview';
 import { FeatureTile } from './feature-tile';
-import { MembersPreview } from './members-preview';
 import { VariablesPreview } from './variables-preview';
 
 /** The smaller features, listed under the tiles. */
@@ -39,14 +37,6 @@ export async function ProductSection() {
 					</FeatureTile>
 					<FeatureTile className='bg-sky lg:col-span-4' number='04' text={t('landing.product.api.text')} title={t('landing.product.api.title')}>
 						<ApiPreview />
-					</FeatureTile>
-					<FeatureTile className='bg-peach lg:col-span-3' number='05' text={t('landing.product.versions.text')} title={t('landing.product.versions.title')}>
-						<div inert>
-							<PublishPreview />
-						</div>
-					</FeatureTile>
-					<FeatureTile className='bg-pink lg:col-span-3' number='06' text={t('landing.product.roles.text')} title={t('landing.product.roles.title')}>
-						<MembersPreview />
 					</FeatureTile>
 				</div>
 				<ul className='mt-3.5 grid gap-px overflow-hidden rounded-[22px] border border-line-strong bg-line-strong sm:grid-cols-2 lg:grid-cols-4'>

@@ -1110,7 +1110,7 @@ export const en = {
 			},
 		},
 		product: {
-			title: 'Marketing writes. Design approves.',
+			title: 'Marketing writes.',
 			titleMuted: 'Code renders.',
 			description: 'One place for the email itself, with the parts each person needs and nothing they could break.',
 			components: {
@@ -1136,14 +1136,6 @@ export const en = {
 			api: {
 				title: 'REST API and SDKs',
 				text: 'Render any template with your data from TypeScript, Python, Go or plain HTTP. Workspace API keys with read or write scope and a fixed expiration.',
-			},
-			versions: {
-				title: 'Versions',
-				text: 'Publish a version, keep editing the draft, and render exactly what you shipped.',
-			},
-			roles: {
-				title: 'Workspaces and roles',
-				text: 'One workspace per client. Owners, admins, editors and viewers get only the access they need.',
 			},
 			more: {
 				sections: {
