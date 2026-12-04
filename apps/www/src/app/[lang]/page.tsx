@@ -1,6 +1,7 @@
 import { CtaSection } from '@/features/cta/components/cta-section';
 import { FaqSection } from '@/features/faq/components/faq-section';
 import { Footer } from '@/features/footer/components/footer';
+import { HeroSection } from '@/features/hero/components/hero-section';
 import { Navbar } from '@/features/navbar/components/navbar';
 import { PricingSection } from '@/features/pricing/components/pricing-section';
 import { SecuritySection } from '@/features/security/components/security-section';
@@ -18,6 +19,7 @@ export default function LandingPage() {
 		<div className='flex flex-1 flex-col bg-paper text-ink scheme-light'>
 			<Navbar />
 			<main className='flex-1'>
+				<HeroSection />
 				<SecuritySection />
 				<PricingSection />
 				<FaqSection />

@@ -1052,6 +1052,13 @@ export const es: Translation = {
 			signIn: 'Iniciar sesión',
 			getStarted: 'Comenzar',
 		},
+		hero: {
+			title: 'Diseña emails.',
+			titleSecond: 'Renderiza HTML.',
+			description: 'Un editor visual para quienes escriben los emails y una API REST para el código que los completa. Templr renderiza; tú envías con el proveedor que ya usas.',
+			start: 'Empieza ya',
+			api: 'Ver la API',
+		},
 		security: {
 			title: 'Aburrido,',
 			titleMuted: 'a propósito.',

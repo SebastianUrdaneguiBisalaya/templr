@@ -5,18 +5,19 @@ import { TextLink } from '@/components/text-link';
 import { getLocale, getT } from '@/lib/i18n';
 import { AUTHOR_URL } from '@/lib/site';
 import { footerColumns } from '../links';
+import { ColorBars } from './color-bars';
 import { LanguageSwitch } from './language-switch';
 
 /**
  * The footer of the landing page: the logo and description, the Product,
- * Developers and Legal link columns, and a bottom bar with the copyright,
+ * Developers and Legal link columns, a row of color bars and a bottom bar with the copyright,
  * the author credit and the language switch.
  */
 export async function Footer() {
 	const [locale, t] = await Promise.all([getLocale(), getT()]);
 
 	return (
-		<footer className='mt-24 border-t border-line'>
+		<footer className='border-t border-line'>
 			<Container>
 				<div className='grid gap-8 py-14 md:grid-cols-[1.6fr_repeat(3,1fr)]'>
 					<div>
@@ -38,6 +39,7 @@ export async function Footer() {
 						</div>
 					))}
 				</div>
+				<ColorBars />
 				<div className='flex flex-wrap justify-between gap-5 pt-[18px] pb-10 font-mono text-[11.5px] text-muted'>
 					<span>{t('landing.footer.copyright', { year: new Date().getFullYear() })}</span>
 					<span className='inline-flex flex-wrap items-center gap-5'>
