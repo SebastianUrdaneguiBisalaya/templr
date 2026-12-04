@@ -1062,7 +1062,6 @@ export const es: Translation = {
 			perMonth: '/ mes',
 			billedMonthly: 'Facturado mensualmente',
 			billedYearly: '{{amount}} facturado anualmente',
-			note: 'Precios en PEN · Pago con Mercado Pago · Los planes no se prorratean: cambia cuando termine tu periodo.',
 			plans: {
 				selfHosted: { name: 'Self-hosted', description: 'Uso personal, no comercial', cta: 'Guía de self-hosting' },
 				pro: { name: 'Pro', cta: 'Empezar con Pro' },

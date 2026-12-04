@@ -14,7 +14,7 @@ const FEATURED_PRICES: PlanPrices | null = PLANS.find(plan => plan.highlighted)?
 
 /**
  * The body of the pricing section: the title with the monthly / yearly switch,
- * the table of plans and quotas, and the billing note.
+ * and the table of plans and quotas.
  */
 export function Pricing() {
 	const { t } = useTranslation();
@@ -106,8 +106,6 @@ export function Pricing() {
 					</tbody>
 				</table>
 			</div>
-
-			<p className='mt-[18px] text-center font-mono text-[11.5px] text-muted'>{t('landing.pricing.note')}</p>
 		</>
 	);
 }

@@ -1058,7 +1058,6 @@ export const en = {
 			perMonth: '/ month',
 			billedMonthly: 'Billed monthly',
 			billedYearly: '{{amount}} billed yearly',
-			note: 'Prices in PEN · Paid with Mercado Pago · Plans are not prorated: switch when your period ends.',
 			plans: {
 				selfHosted: { name: 'Self-hosted', description: 'Personal, non-commercial use', cta: 'Self-hosting guide' },
 				pro: { name: 'Pro', cta: 'Start with Pro' },
