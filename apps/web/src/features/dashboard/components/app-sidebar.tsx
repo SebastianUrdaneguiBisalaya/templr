@@ -33,7 +33,7 @@ export function AppSidebar({ activeWorkspaceId, billingEnabled, workspaces }: Ap
 	});
 
 	return (
-		<Sidebar collapsible='icon'>
+		<Sidebar collapsible='icon' variant='inset'>
 			<SidebarHeader>
 				{/* Left padding only: the toggle's icon lines up with the icons at the right end of the menu buttons below. */}
 				<div className='flex h-8 items-center justify-between gap-2 pl-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:pl-0'>
