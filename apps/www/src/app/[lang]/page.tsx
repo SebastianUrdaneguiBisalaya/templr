@@ -1,7 +1,8 @@
+import { Footer } from '@/features/footer/components/footer';
 import { Navbar } from '@/features/navbar/components/navbar';
 
 /**
- * The landing page of Templr. Only the navbar for now: the sections will be added later.
+ * The landing page of Templr. Only the navbar and the footer for now: the sections will be added later.
  *
  * The landing page is always light, whatever the user's color scheme: it
  * paints its own paper background and uses only the light landing colors, so
@@ -13,6 +14,7 @@ export default function LandingPage() {
 		<div className='flex flex-1 flex-col bg-paper text-ink scheme-light'>
 			<Navbar />
 			<main className='flex-1' />
+			<Footer />
 		</div>
 	);
 }
