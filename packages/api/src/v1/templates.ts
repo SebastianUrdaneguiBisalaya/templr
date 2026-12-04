@@ -6,6 +6,7 @@
 
 import { apiKeyActor } from '@templr/audit';
 import { requireApiKey } from '@templr/auth';
+import { configuredQuotas } from '@templr/billing';
 import {
 	listTemplateVariables as listDocumentVariables,
 	readPublishedTemplates,
@@ -19,7 +20,7 @@ import {
 } from '@templr/templates';
 import { MAX_BODY_BYTES, readJsonBody } from '../http/body';
 import { searchParamsOf } from '../http/draft';
-import { errorResponse, httpErrorResponse, invalidInputResponse } from '../http/responses';
+import { errorResponse, httpErrorResponse, invalidInputResponse, quotaErrorResponse } from '../http/responses';
 import { apiRoute } from '../http/route';
 import type { IdKeyRouteContext, IdRouteContext, StaticRouteContext } from './context';
 import { renderBody, templateListQuery, templateQuery, updateVariableBody } from './schemas';
@@ -95,6 +96,8 @@ export const listTemplateVariables = apiRoute('/api/v1/templates/[id]/variables'
  * key's workspace with `{ values }` and returns `{ html, text }`. By default
  * the latest published version (404 when never published); with
  * `draft=true`, the draft. Rendering only reads, so a `read` key is enough.
+ * In the cloud, each successful render counts against the monthly renders
+ * of the workspace owner's plan: 402 `quota_exceeded` once they are used up.
  */
 export const renderTemplate = apiRoute('/api/v1/templates/[id]/render', async (request: Request, context: IdRouteContext, log) => {
 	const access = await requireApiKey(request.headers, { template: ['read'] });
@@ -109,10 +112,16 @@ export const renderTemplate = apiRoute('/api/v1/templates/[id]/render', async (r
 	const body = renderBody.safeParse(json.ok ? json.data : null);
 	if (!body.success) return invalidInputResponse(body.error);
 
+	const reservation = configuredQuotas ? await configuredQuotas.reserveRender(access.data.workspaceId) : null;
+	if (reservation && !reservation.ok) return quotaErrorResponse(reservation.error);
+
 	const { id } = await context.params;
 	const render = query.data.draft ? renderDraftTemplate : renderPublishedTemplate;
 	const rendered = await render(access.data.workspaceId, id, body.data.values);
-	return rendered.ok ? Response.json(rendered.data) : errorResponse(rendered.error);
+	if (rendered.ok) return Response.json(rendered.data);
+	// Only successful renders count. If giving it back fails, the month counts one render too many.
+	await reservation?.data.release();
+	return errorResponse(rendered.error);
 });
 
 /**

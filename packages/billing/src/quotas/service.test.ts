@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { BillingError, type BillingResult } from '../errors';
 import type { TierQuotas } from '../tiers/schemas';
 import { type Entitlement, UNLIMITED } from '../tiers/service';
-import { type QuotaRepository, type QuotaService, quotaOf, quotaService, withinQuota } from './service';
+import { monthOf, type QuotaRepository, type QuotaService, quotaOf, quotaService, withinQuota } from './service';
 
 const OWNER = '0b6f7c1e-2d3f-4a5b-8c6d-7e8f9a0b1c2d';
 const MEMBER = '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
@@ -10,7 +10,7 @@ const STRANGER = '2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a';
 const WORKSPACE = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
 const EDITOR_MEMBER = '3e4f5a6b-7c8d-4e9f-8a0b-1c2d3e4f5a6b';
 const VIEWER_MEMBER = '4f5a6b7c-8d9e-4f0a-9b1c-2d3e4f5a6b7c';
-const NOW = new Date('2026-12-03T12:00:00.000Z');
+let now = new Date('2026-12-03T12:00:00.000Z');
 
 const PRO: TierQuotas = {
 	apiKeysPerWorkspace: 10,
@@ -34,6 +34,8 @@ function fakeRepository() {
 		owner: OWNER as string | undefined,
 		ownedWorkspaces: 0,
 		pendingEditorInvitations: 0,
+		/** Renders per `userId month`. */
+		renders: new Map<string, number>(),
 		storage: 0,
 		templates: 0,
 	};
@@ -45,6 +47,18 @@ function fakeRepository() {
 		findWorkspaceOwner: () => Promise.resolve(state.owner),
 		isEditor: (_workspaceId, memberId) => Promise.resolve(state.editors.has(memberId)),
 		isMember: (_workspaceId, userId) => Promise.resolve(state.members.has(userId)),
+		releaseRender: (userId, month) => {
+			const key = `${userId} ${month}`;
+			state.renders.set(key, Math.max((state.renders.get(key) ?? 0) - 1, 0));
+			return Promise.resolve();
+		},
+		reserveRender: (userId, month, limit) => {
+			const key = `${userId} ${month}`;
+			const used = state.renders.get(key) ?? 0;
+			if (limit !== null && used >= limit) return Promise.resolve(false);
+			state.renders.set(key, used + 1);
+			return Promise.resolve(true);
+		},
 		storageBytes: () => Promise.resolve(state.storage),
 	};
 	return { repository, state };
@@ -55,11 +69,12 @@ let entitlements: Map<string, Entitlement>;
 let service: QuotaService;
 
 beforeEach(() => {
+	now = new Date('2026-12-03T12:00:00.000Z');
 	store = fakeRepository();
 	entitlements = new Map([[OWNER, pro()]]);
 	service = quotaService({
 		entitlement: userId => Promise.resolve({ data: entitlements.get(userId) ?? { limited: true, tier: null }, ok: true }),
-		now: () => NOW,
+		now: () => now,
 		repository: store.repository,
 	});
 });
@@ -178,17 +193,83 @@ describe('rateLimitCap', () => {
 	});
 });
 
+describe('reserveRender', () => {
+	const rendersOf = (month: string) => store.state.renders.get(`${OWNER} ${month}`) ?? 0;
+
+	test('counts each render for the workspace owner and the current month', async () => {
+		expect(code(await service.reserveRender(WORKSPACE))).toBe('ok');
+		expect(code(await service.reserveRender(WORKSPACE))).toBe('ok');
+		expect(rendersOf('2026-12-01')).toBe(2);
+	});
+
+	test('answers quota_exceeded once the month is used up, without counting', async () => {
+		entitlements.set(OWNER, pro({ rendersPerMonth: 2 }));
+		await service.reserveRender(WORKSPACE);
+		await service.reserveRender(WORKSPACE);
+		const result = await service.reserveRender(WORKSPACE);
+		expect(code(result)).toBe('quota_exceeded');
+		expect(result.error?.message).toBe('The plan allows 2 renders per month.');
+		expect(rendersOf('2026-12-01')).toBe(2);
+	});
+
+	test('starts again each calendar month (UTC)', async () => {
+		entitlements.set(OWNER, pro({ rendersPerMonth: 1 }));
+		now = new Date('2026-12-31T23:59:59.999Z');
+		expect(code(await service.reserveRender(WORKSPACE))).toBe('ok');
+		expect(code(await service.reserveRender(WORKSPACE))).toBe('quota_exceeded');
+		now = new Date('2027-01-01T00:00:00.000Z');
+		expect(code(await service.reserveRender(WORKSPACE))).toBe('ok');
+		expect(rendersOf('2026-12-01')).toBe(1);
+		expect(rendersOf('2027-01-01')).toBe(1);
+	});
+
+	test('gives the render back when released', async () => {
+		entitlements.set(OWNER, pro({ rendersPerMonth: 1 }));
+		const reserved = await service.reserveRender(WORKSPACE);
+		expect(code(await (reserved.ok ? reserved.data.release() : Promise.resolve(reserved)))).toBe('ok');
+		expect(rendersOf('2026-12-01')).toBe(0);
+		expect(code(await service.reserveRender(WORKSPACE))).toBe('ok');
+	});
+
+	test('counts without a limit for unlimited plans', async () => {
+		entitlements.set(OWNER, pro({ rendersPerMonth: null }));
+		store.state.renders.set(`${OWNER} 2026-12-01`, 1_000_000);
+		expect(code(await service.reserveRender(WORKSPACE))).toBe('ok');
+		expect(rendersOf('2026-12-01')).toBe(1_000_001);
+	});
+
+	test('answers quota_exceeded without a plan or an owner', async () => {
+		entitlements.delete(OWNER);
+		expect(code(await service.reserveRender(WORKSPACE))).toBe('quota_exceeded');
+		store.state.owner = undefined;
+		expect(code(await service.reserveRender(WORKSPACE))).toBe('quota_exceeded');
+		expect(store.state.renders.size).toBe(0);
+	});
+
+	test('does not count a malformed workspace id', async () => {
+		expect(code(await service.reserveRender('not-a-uuid'))).toBe('ok');
+		expect(store.state.renders.size).toBe(0);
+	});
+});
+
+describe('monthOf', () => {
+	test('is the first day of the UTC month', () => {
+		expect(monthOf(new Date('2026-02-28T23:30:00.000-05:00'))).toBe('2026-03-01');
+		expect(monthOf(new Date('2026-12-31T23:59:59.999Z'))).toBe('2026-12-01');
+	});
+});
+
 describe('failures', () => {
 	test('a database failure is a database_error, never a pass', async () => {
 		const failing = quotaService({
 			entitlement: () => Promise.resolve({ error: new BillingError('database_error', 'down'), ok: false }),
-			now: () => NOW,
+			now: () => now,
 			repository: store.repository,
 		});
 		expect(code(await failing.checkWorkspace(OWNER))).toBe('database_error');
 		const broken = quotaService({
 			entitlement: () => Promise.resolve({ data: pro(), ok: true }),
-			now: () => NOW,
+			now: () => now,
 			repository: { ...store.repository, countTemplates: () => Promise.reject(new Error('down')) },
 		});
 		expect(code(await broken.checkTemplate(WORKSPACE, { userId: OWNER }))).toBe('database_error');

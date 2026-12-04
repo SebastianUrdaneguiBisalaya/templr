@@ -1,8 +1,8 @@
 /**
  * Billing: the plans offered, the subscriptions of each user, their payments,
- * charged through Mercado Pago, and the receipts emailed for them. The tables
- * exist on every instance; without Mercado Pago configured (self-hosted) they
- * stay empty.
+ * charged through Mercado Pago, the receipts emailed for them and the REST API
+ * renders counted against the plans' quotas. The tables exist on every
+ * instance; without Mercado Pago configured (self-hosted) they stay empty.
  *
  * A subscription belongs to a user, not to a workspace. Subscriptions and
  * payments are an accounting record: users are soft-deleted, so their rows
@@ -12,7 +12,7 @@
  */
 
 import { sql } from 'drizzle-orm';
-import { bigint, boolean, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, date, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { userRecords } from './auth';
 
 /** The unit of a billing frequency. */
@@ -211,4 +211,27 @@ export const billingReceipts = pgTable(
 			.$onUpdate(() => new Date()),
 	},
 	table => [index('billing_receipts_status_next_attempt_at_idx').on(table.status, table.nextAttemptAt)]
+);
+
+/**
+ * The REST API renders of each workspace owner per calendar month (UTC),
+ * across every workspace they own, counted against their tier's
+ * `max_renders_per_month`. A new month starts a new row, so the count resets.
+ * Only counted when billing is enabled.
+ */
+export const billingRenderUsage = pgTable(
+	'billing_render_usage',
+	{
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => userRecords.id, { onDelete: 'cascade' }),
+		/** The first day of the month (UTC), e.g. `2026-12-01`. */
+		month: date('month', { mode: 'string' }).notNull(),
+		renders: integer('renders').notNull().default(0),
+		updatedAt: timestamp('updated_at', { withTimezone: true })
+			.defaultNow()
+			.notNull()
+			.$onUpdate(() => new Date()),
+	},
+	table => [primaryKey({ columns: [table.userId, table.month] })]
 );

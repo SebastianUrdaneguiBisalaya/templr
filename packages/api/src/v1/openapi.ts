@@ -71,8 +71,9 @@ export const OPERATIONS: readonly OperationSpec[] = [
 	{
 		access: 'read',
 		body: renderBody,
-		description: 'Renders the latest published version (404 when never published), or the draft with `draft=true`, to email HTML and plain text. Placeholders without a value use their fallback.',
-		errors: [400, 404, 413],
+		description:
+			"Renders the latest published version (404 when never published), or the draft with `draft=true`, to email HTML and plain text. Placeholders without a value use their fallback. On Templr Cloud each successful render counts against the monthly renders of the workspace owner's plan, reset each calendar month (UTC); once they are used up the render answers 402 `quota_exceeded`.",
+		errors: [400, 402, 404, 413],
 		method: 'post',
 		operationId: 'renderTemplate',
 		path: '/api/v1/templates/{id}/render',
@@ -179,7 +180,7 @@ const AUTH_ERRORS = [401, 403, 429, 500] as const;
 const STATUS_DESCRIPTIONS: Readonly<Record<number, string>> = {
 	400: 'Invalid request (`invalid_input`, `validation_error`).',
 	401: 'Missing, unknown or expired API key (`unauthorized`).',
-	402: 'The plan of the workspace owner does not allow more (`quota_exceeded`). Only on Templr Cloud.',
+	402: 'The plan of the workspace owner does not allow more, or its renders of this month are used up (`quota_exceeded`). Only on Templr Cloud.',
 	403: 'The API key scope does not allow this (`forbidden`).',
 	404: 'Not found, or it belongs to another workspace (`not_found`).',
 	409: 'The file is not in the bucket yet (`upload_missing`), or the change clashes with what exists (`conflict`).',

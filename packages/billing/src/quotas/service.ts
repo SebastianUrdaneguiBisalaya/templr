@@ -12,6 +12,10 @@
  *   called next answers `not_found` and nothing about the workspace leaks.
  * - Only new creation is checked: what already exists over a quota stays
  *   usable, nothing is deleted or locked.
+ * - REST API renders are counted per workspace owner and calendar month
+ *   (UTC), across every workspace they own: each render reserves one unit of
+ *   the month's quota atomically before rendering and gives it back when the
+ *   render fails, so concurrent renders never go over it.
  * - The service only exists when billing is enabled: without billing
  *   (self-hosted) there is no quota service and nothing is checked.
  *
@@ -38,6 +42,16 @@ export interface QuotaRepository {
 	readonly isEditor: (workspaceId: string, memberId: string) => Promise<boolean>;
 	/** Whether the user is a member of the workspace. */
 	readonly isMember: (workspaceId: string, userId: string) => Promise<boolean>;
+	/**
+	 * Gives back a render reserved with {@link QuotaRepository.reserveRender}
+	 * whose render failed; the count never goes below 0.
+	 */
+	readonly releaseRender: (userId: string, month: string) => Promise<void>;
+	/**
+	 * Adds one render to the user's count for the month, atomically, only while
+	 * the count is below `limit` (`null` is unlimited). Whether it was added.
+	 */
+	readonly reserveRender: (userId: string, month: string, limit: number | null) => Promise<boolean>;
 	/** Bytes of the confirmed images of every workspace the user owns. */
 	readonly storageBytes: (userId: string) => Promise<number>;
 }
@@ -60,6 +74,12 @@ export interface QuotaCaller {
 	readonly userId?: string;
 }
 
+/** A render counted against the monthly quota, given back with `release` when the render fails. */
+export interface RenderReservation {
+	/** Gives the render back to the month's quota. */
+	readonly release: () => Promise<BillingResult<null>>;
+}
+
 /** The checks run before creating something. Each answers `quota_exceeded` when the plan does not allow it. */
 export interface QuotaService {
 	/** Before creating an API key in the workspace. */
@@ -74,6 +94,13 @@ export interface QuotaService {
 	readonly checkWorkspace: (userId: string) => Promise<BillingResult<null>>;
 	/** The highest rate limit, in requests per minute, the workspace's API keys may have; `null` is unlimited (or not checked, see {@link QuotaCaller}). */
 	readonly rateLimitCap: (workspaceId: string, caller: QuotaCaller) => Promise<BillingResult<number | null>>;
+	/**
+	 * Before rendering a template of the workspace through the REST API:
+	 * counts the render for the workspace owner's current month, or answers
+	 * `quota_exceeded` when the month's renders are used up. Release the
+	 * reservation when the render fails.
+	 */
+	readonly reserveRender: (workspaceId: string) => Promise<BillingResult<RenderReservation>>;
 }
 
 /** Whether a value is a UUID; other ids never match a row. */
@@ -113,6 +140,18 @@ export function quotaOf(entitlement: Entitlement, quota: keyof TierQuotas): numb
 export function withinQuota(used: number, adding: number, limit: number | null): boolean {
 	return limit === null || used + adding <= limit;
 }
+
+/**
+ * The calendar month (UTC) of a date, as its first day: `2026-12-01`.
+ *
+ * @param date - The date.
+ */
+export function monthOf(date: Date): string {
+	return `${date.getUTCFullYear().toString().padStart(4, '0')}-${(date.getUTCMonth() + 1).toString().padStart(2, '0')}-01`;
+}
+
+/** A reservation with nothing to give back: the render was not counted. */
+const NOT_COUNTED: RenderReservation = { release: () => Promise.resolve(success(null)) };
 
 /**
  * Creates the quota checks.
@@ -192,5 +231,27 @@ export function quotaService(deps: QuotaServiceDeps): QuotaService {
 		checkWorkspace: async userId => await check('workspaces', await userQuota(userId, 'workspaces'), () => repository.countOwnedWorkspaces(userId)),
 
 		rateLimitCap: (workspaceId, caller) => scoped(workspaceId, caller, () => workspaceQuota(workspaceId, 'rateLimitPerMinute')),
+
+		reserveRender: async workspaceId => {
+			// A malformed id never matches a template; the package answers `not_found`.
+			if (!UUID.test(workspaceId)) return success(NOT_COUNTED);
+			const owner = await attempt('Could not read the workspace owner.', () => repository.findWorkspaceOwner(workspaceId));
+			if (!owner.ok) return owner;
+			const ownerId = owner.data;
+			const limit = ownerId ? await userQuota(ownerId, 'rendersPerMonth') : success(0);
+			if (!limit.ok) return limit;
+			const quota = limit.data;
+			const exceeded = failure(new BillingError('quota_exceeded', `The plan allows ${quota} ${QUOTA_LABELS.rendersPerMonth}.`));
+			if (!ownerId || (quota !== null && quota <= 0)) return exceeded;
+			const month = monthOf(now());
+			const reserved = await attempt('Could not count the render.', () => repository.reserveRender(ownerId, month, quota));
+			if (!reserved.ok) return reserved;
+			if (!reserved.data) return exceeded;
+			const release = async () => {
+				await repository.releaseRender(ownerId, month);
+				return null;
+			};
+			return success({ release: () => attempt('Could not give the render back.', release) });
+		},
 	};
 }

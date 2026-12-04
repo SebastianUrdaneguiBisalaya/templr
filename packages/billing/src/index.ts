@@ -41,7 +41,7 @@ export {
 } from './manage/schemas';
 export { type AppliedEvent, type BillingMercadoPago, type BillingRepository, type BillingService, type BillingServiceDeps, billingService, OVERVIEW_PAYMENT_LIMIT } from './manage/service';
 export { configuredQuotas, createQuotas } from './quotas/configured';
-export { type QuotaCaller, type QuotaRepository, type QuotaService, type QuotaServiceDeps, quotaOf, quotaService, withinQuota } from './quotas/service';
+export { monthOf, type QuotaCaller, type QuotaRepository, type QuotaService, type QuotaServiceDeps, quotaOf, quotaService, type RenderReservation, withinQuota } from './quotas/service';
 export {
 	type BillingReceiptRow,
 	MAX_RECEIPT_ATTEMPTS,

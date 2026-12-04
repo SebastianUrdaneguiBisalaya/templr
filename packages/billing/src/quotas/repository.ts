@@ -1,13 +1,13 @@
 /**
- * The stored counts of the quotas, in PostgreSQL. Every count reads the live
- * views, so deleted rows are never counted.
+ * The stored counts of the quotas, in PostgreSQL, and the monthly render
+ * counter. Every count reads the live views, so deleted rows are never counted.
  *
  * @module
  */
 
 import { db } from '@templr/database';
-import { apikey, assets, invitation, member, templates } from '@templr/database/schema';
-import { and, asc, count, eq, gt, inArray, isNull, or, type SQL, sql, sum } from 'drizzle-orm';
+import { apikey, assets, billingRenderUsage, invitation, member, templates } from '@templr/database/schema';
+import { and, asc, count, eq, gt, inArray, isNull, lt, or, type SQL, sql, sum } from 'drizzle-orm';
 import type { QuotaRepository } from './service';
 
 /** The roles that edit; viewers are never counted. */
@@ -86,6 +86,27 @@ export const databaseQuotaRepository: QuotaRepository = {
 			.where(and(eq(member.organizationId, workspaceId), eq(member.userId, userId)))
 			.limit(1);
 		return row !== undefined;
+	},
+
+	async releaseRender(userId, month) {
+		await db
+			.update(billingRenderUsage)
+			.set({ renders: sql`greatest(${billingRenderUsage.renders} - 1, 0)` })
+			.where(and(eq(billingRenderUsage.userId, userId), eq(billingRenderUsage.month, month)));
+	},
+
+	async reserveRender(userId, month, limit) {
+		// One statement, so concurrent renders never count past the limit.
+		const rows = await db
+			.insert(billingRenderUsage)
+			.values({ month, renders: 1, userId })
+			.onConflictDoUpdate({
+				set: { renders: sql`${billingRenderUsage.renders} + 1`, updatedAt: new Date() },
+				target: [billingRenderUsage.userId, billingRenderUsage.month],
+				...(limit === null ? {} : { setWhere: lt(billingRenderUsage.renders, limit) }),
+			})
+			.returning({ renders: billingRenderUsage.renders });
+		return rows.length > 0;
 	},
 
 	async storageBytes(userId) {
