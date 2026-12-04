@@ -1048,6 +1048,13 @@ export const en = {
 			signIn: 'Sign in',
 			getStarted: 'Get started',
 		},
+		hero: {
+			title: 'Design emails.',
+			titleSecond: 'Render HTML.',
+			description: 'A visual editor for the people who write the emails, and a REST API for the code that fills them in. Templr renders; you send with the provider you already use.',
+			start: 'Get started',
+			api: 'Read the API',
+		},
 		security: {
 			title: 'Boring,',
 			titleMuted: 'on purpose.',
