@@ -8,16 +8,18 @@ import { CHECKOUT_PATH } from '../paths';
 import { BillingForbidden } from './billing-forbidden';
 import { CurrentSubscription } from './current-subscription';
 import { PaymentHistory } from './payment-history';
+import { PlanUsage } from './plan-usage';
 
 /**
  * The Billing page of the dashboard: the current subscription (cancel or
- * change plan) or a way to the checkout, and the payment history. Only
+ * change plan) with the usage of its plan, or a way to the checkout, and the
+ * payment history. Only
  * workspace owners use billing; the backend answers `not_found` to anyone
  * else. It reads the request, so the page renders it inside `<Suspense>`.
  */
 export async function SubscriptionContent() {
 	const t = await getT();
-	const overview = await billingForRequest.overview();
+	const [overview, usage] = await Promise.all([billingForRequest.overview(), billingForRequest.usage()]);
 
 	if (!overview.ok) {
 		return overview.error.code === 'not_found' ? <BillingForbidden /> : <p className='p-4 text-sm text-destructive'>{t('billing.loadFailed')}</p>;
@@ -32,7 +34,10 @@ export async function SubscriptionContent() {
 				<p className='text-sm text-muted-foreground'>{t('billing.description')}</p>
 			</div>
 			{subscription ? (
-				<CurrentSubscription plans={plans} subscription={subscription} />
+				<>
+					<CurrentSubscription plans={plans} subscription={subscription} />
+					{usage.ok ? <PlanUsage usage={usage.data} /> : <p className='text-sm text-destructive'>{t('billing.usage.loadFailed')}</p>}
+				</>
 			) : (
 				<Empty className='rounded-xl border border-dashed'>
 					<EmptyHeader>

@@ -9,7 +9,7 @@
  */
 
 import { billingOperations, requireAccess } from '@templr/api';
-import { accessFor, createBilling } from '@templr/billing';
+import { accessFor, configuredQuotas, createBilling } from '@templr/billing';
 import { logger } from '@templr/logging';
 import { refresh } from 'next/cache';
 import { cache } from 'react';
@@ -28,6 +28,7 @@ export const billingEnabled = billing !== null;
 export const billingForRequest = billingOperations({
 	billing: billing?.service ?? null,
 	currentUser: currentUserId,
+	quotas: configuredQuotas,
 	refresh,
 });
 
