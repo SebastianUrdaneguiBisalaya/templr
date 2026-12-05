@@ -59,4 +59,12 @@ describe('requireApiKey', () => {
 		verifyResult = { key: { id: 'k1', permissions: { auditLog: ['read'], template: ['read'] }, referenceId: 'w1' }, valid: true };
 		expect(await requireApiKey(withKey, { auditLog: ['read'] })).toEqual({ data: { grants: ['audit'], keyId: 'k1', scope: 'read', workspaceId: 'w1' }, ok: true });
 	});
+
+	test('allows reading payments only to keys with the billing grant', async () => {
+		verifyResult = { key: { id: 'k1', permissions: { auditLog: ['read'], template: ['read'] }, referenceId: 'w1' }, valid: true };
+		expect((await requireApiKey(withKey, { billing: ['read'] })).error?.code).toBe('forbidden');
+
+		verifyResult = { key: { id: 'k1', permissions: { billing: ['read'], template: ['read'] }, referenceId: 'w1' }, valid: true };
+		expect(await requireApiKey(withKey, { billing: ['read'] })).toEqual({ data: { grants: ['billing'], keyId: 'k1', scope: 'read', workspaceId: 'w1' }, ok: true });
+	});
 });

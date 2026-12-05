@@ -29,8 +29,12 @@ describe('ROLE_PERMISSIONS', () => {
 		expect(ROLE_PERMISSIONS.admin).toContain('apiKey:create');
 	});
 
-	test('lets only owners manage billing', () => {
+	test('lets only owners manage billing and read its payments', () => {
 		expect(ROLE_PERMISSIONS.owner).toContain('billing:manage');
-		for (const role of ROLES.filter(role => role !== 'owner')) expect(ROLE_PERMISSIONS[role]).not.toContain('billing:manage');
+		expect(ROLE_PERMISSIONS.owner).toContain('billing:read');
+		for (const role of ROLES.filter(role => role !== 'owner')) {
+			expect(ROLE_PERMISSIONS[role]).not.toContain('billing:manage');
+			expect(ROLE_PERMISSIONS[role]).not.toContain('billing:read');
+		}
 	});
 });

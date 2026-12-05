@@ -21,8 +21,8 @@ export const WORKSPACE_STATEMENTS = {
 	/** Managing the workspace API keys (checked by the Better Auth API key plugin). */
 	apiKey: ['create', 'read', 'update', 'delete'],
 	auditLog: ['read'],
-	/** Managing the user's own Templr subscription; only workspace owners. The billing package checks it again. */
-	billing: ['manage'],
+	/** Managing the user's own Templr subscription and reading its payments; only workspace owners. The billing package checks it again. */
+	billing: ['manage', 'read'],
 } as const;
 
 /** The Better Auth access controller of workspaces. */
@@ -35,7 +35,7 @@ const API_KEY_ACTIONS = [...WORKSPACE_STATEMENTS.apiKey];
 export const WORKSPACE_ROLES = {
 	admin: accessControl.newRole({ ...adminAc.statements, apiKey: API_KEY_ACTIONS, auditLog: ['read'], template: TEMPLATE_ACTIONS }),
 	editor: accessControl.newRole({ template: TEMPLATE_ACTIONS }),
-	owner: accessControl.newRole({ ...ownerAc.statements, apiKey: API_KEY_ACTIONS, auditLog: ['read'], billing: ['manage'], template: TEMPLATE_ACTIONS }),
+	owner: accessControl.newRole({ ...ownerAc.statements, apiKey: API_KEY_ACTIONS, auditLog: ['read'], billing: ['manage', 'read'], template: TEMPLATE_ACTIONS }),
 	viewer: accessControl.newRole({ template: ['read'] }),
 };
 

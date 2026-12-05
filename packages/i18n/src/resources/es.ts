@@ -638,6 +638,8 @@ export const es: Translation = {
 		grant: {
 			audit: 'Registro de auditoría',
 			auditDescription: 'También lista el registro de auditoría del workspace.',
+			billing: 'Pagos',
+			billingDescription: 'También lista los pagos de tu suscripción y sus recibos.',
 		},
 		status: {
 			active: 'Activa',
