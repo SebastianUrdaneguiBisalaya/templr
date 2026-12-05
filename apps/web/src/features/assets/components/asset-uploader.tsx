@@ -5,25 +5,25 @@ import { useTranslation } from '@templr/i18n/react';
 import { Button } from '@templr/ui/components/button';
 import { useUploadActions } from '@upflowi/react';
 import { UploadIcon } from 'lucide-react';
-import { type ChangeEvent, type ReactNode, useRef } from 'react';
+import { type ChangeEvent, useRef } from 'react';
 import type { UploadContext, UploadMeta } from '../uploads';
 
 /** The image types the bucket accepts, for the file picker. */
 const ACCEPT = Object.keys(IMAGE_TYPES).join(',');
 
 interface AssetUploaderProps {
-	/** The page heading, shown next to the "Upload images" button. */
-	readonly children: ReactNode;
+	/** The folder the images go to; `null` for the root of the gallery. */
+	readonly folderId: string | null;
 	/** The active workspace. */
 	readonly workspaceId: string;
 }
 
 /**
  * The "Upload images" button. The picked images go to the dashboard's uploads
- * (`uploads`), which show their progress as toasts and keep running when
- * the user leaves the page.
+ * (`uploads`), into the current folder, which show their progress as toasts
+ * and keep running when the user leaves the page.
  */
-export function AssetUploader({ children, workspaceId }: AssetUploaderProps) {
+export function AssetUploader({ folderId, workspaceId }: AssetUploaderProps) {
 	const { t } = useTranslation();
 	const input = useRef<HTMLInputElement>(null);
 	const { add } = useUploadActions<UploadContext, UploadMeta>();
@@ -32,17 +32,16 @@ export function AssetUploader({ children, workspaceId }: AssetUploaderProps) {
 		const files = [...(event.target.files ?? [])];
 		// Reset so picking the same files again starts new uploads.
 		event.target.value = '';
-		if (files.length > 0) add(files, { kind: 'asset', workspaceId });
+		if (files.length > 0) add(files, { folderId, kind: 'asset', workspaceId });
 	}
 
 	return (
-		<div className='flex items-center justify-between gap-4'>
-			{children}
+		<>
 			<Button onClick={() => input.current?.click()}>
 				<UploadIcon />
 				{t('assets.upload.action')}
 			</Button>
 			<input accept={ACCEPT} className='hidden' multiple onChange={onChange} ref={input} type='file' />
-		</div>
+		</>
 	);
 }
