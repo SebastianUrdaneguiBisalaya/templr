@@ -20,6 +20,20 @@ type CreateUploadParams struct {
 	ContentType ImageContentType `json:"contentType"`
 	// SizeBytes is the exact size of the file, in bytes (at most 5 MiB).
 	SizeBytes int64 `json:"sizeBytes"`
+	// Name is the file name shown in the workspace audit log, e.g. "logo.png"
+	// (at most 255 characters). Empty sends none.
+	Name string `json:"name,omitempty"`
+}
+
+// UploadOption configures [AssetsService.Upload].
+type UploadOption func(*CreateUploadParams)
+
+// WithFileName sets the file name shown in the workspace audit log, e.g.
+// "logo.png".
+func WithFileName(name string) UploadOption {
+	return func(params *CreateUploadParams) {
+		params.Name = name
+	}
 }
 
 type assetPage struct{ Page[Asset] }
@@ -40,12 +54,17 @@ func (s *AssetsService) List(ctx context.Context, params *ListParams) (*Page[Ass
 
 // Upload uploads an image: it starts the upload, sends the file to the
 // storage bucket and confirms it, then returns the image with its public URL.
-// content is the image, at most 5 MiB. It requires a write API key.
+// content is the image, at most 5 MiB; [WithFileName] sends its file name.
+// It requires a write API key.
 //
 // It returns an error matching [ErrPayloadTooLarge] when the file is larger
 // than 5 MiB, and an [*UploadError] when the storage bucket rejects the file.
-func (s *AssetsService) Upload(ctx context.Context, content []byte, contentType ImageContentType) (*Asset, error) {
-	upload, err := s.CreateUpload(ctx, CreateUploadParams{ContentType: contentType, SizeBytes: int64(len(content))})
+func (s *AssetsService) Upload(ctx context.Context, content []byte, contentType ImageContentType, options ...UploadOption) (*Asset, error) {
+	params := CreateUploadParams{ContentType: contentType, SizeBytes: int64(len(content))}
+	for _, option := range options {
+		option(&params)
+	}
+	upload, err := s.CreateUpload(ctx, params)
 	if err != nil {
 		return nil, err
 	}

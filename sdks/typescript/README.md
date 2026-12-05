@@ -122,12 +122,13 @@ do {
 
 `upload` starts the upload, sends the file straight to the storage bucket and confirms it. It requires a
 `write` key; accepted types are gif, jpeg, png and webp, up to 5 MiB. The file can be a `Uint8Array`
-(such as a Node.js `Buffer`) or a `Blob`.
+(such as a Node.js `Buffer`) or a `Blob`. The optional `name` is the file name shown in the workspace audit
+log; a `File` sends its own name.
 
 ```ts
 import { readFile } from 'node:fs/promises';
 
-const asset = await templr.assets.upload(await readFile('logo.png'), { contentType: 'image/png' });
+const asset = await templr.assets.upload(await readFile('logo.png'), { contentType: 'image/png', name: 'logo.png' });
 console.log(asset.url);
 ```
 

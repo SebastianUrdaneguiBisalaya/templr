@@ -118,12 +118,13 @@ while True:
 ### Images
 
 `upload` starts the upload, sends the file straight to the storage bucket and confirms it. It requires a
-`write` key; accepted types are gif, jpeg, png and webp, up to 5 MiB.
+`write` key; accepted types are gif, jpeg, png and webp, up to 5 MiB. The optional `name` is the file name shown
+in the workspace audit log.
 
 ```python
 from pathlib import Path
 
-asset = client.assets.upload(Path("logo.png").read_bytes(), content_type="image/png")
+asset = client.assets.upload(Path("logo.png").read_bytes(), content_type="image/png", name="logo.png")
 print(asset.url)
 ```
 

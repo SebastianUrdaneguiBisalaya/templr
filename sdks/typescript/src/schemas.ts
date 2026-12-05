@@ -91,7 +91,18 @@ export const templateVariableSchema = z.object({ fallback: z.string().nullable()
 export const templateVariableListSchema = z.object({ items: z.array(templateVariableSchema).readonly() }).readonly();
 
 /** An uploaded image with its public URL. */
-export const assetSchema = z.object({ contentType: z.string(), createdAt: timestamp, id: z.string(), sizeBytes: z.number().int(), url: z.string(), workspaceId: z.string() }).readonly();
+export const assetSchema = z
+	.object({
+		contentType: z.string(),
+		createdAt: timestamp,
+		id: z.string(),
+		// Instances older than the file name return no `name`.
+		name: z.string().nullable().default(null),
+		sizeBytes: z.number().int(),
+		url: z.string(),
+		workspaceId: z.string(),
+	})
+	.readonly();
 
 /** Where and how to upload the file of a pending image upload. */
 export const presignedUploadSchema = z.object({ fields: z.record(z.string(), z.string()).readonly(), url: z.string() }).readonly();

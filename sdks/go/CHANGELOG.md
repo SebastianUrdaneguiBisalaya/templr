@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `Name` field in `CreateUploadParams` and the `WithFileName` option of `Assets.Upload`: the file name shown in
+  the workspace audit log.
+- `Name` field in `Asset` (nil when the image was uploaded without one, or by an instance that does not return
+  it).
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

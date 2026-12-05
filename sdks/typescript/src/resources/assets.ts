@@ -12,12 +12,16 @@ import type { ListOptions } from './templates.js';
 export interface UploadOptions {
 	/** The image type. */
 	readonly contentType: ImageContentType;
+	/** The file name shown in the audit log, e.g. `logo.png`. Defaults to the name of a `File`. */
+	readonly name?: string;
 }
 
 /** Options of {@link Assets.createUpload}. */
 export interface CreateUploadOptions {
 	/** The image type. */
 	readonly contentType: ImageContentType;
+	/** The file name shown in the audit log, e.g. `logo.png` (at most 255 characters). */
+	readonly name?: string;
 	/** The exact size of the file, in bytes (at most 5 MiB). */
 	readonly sizeBytes: number;
 }
@@ -55,7 +59,8 @@ export class Assets {
 	 */
 	async upload(file: Blob | Uint8Array<ArrayBuffer>, options: UploadOptions): Promise<Asset> {
 		const sizeBytes = file instanceof Blob ? file.size : file.byteLength;
-		const upload = await this.createUpload({ contentType: options.contentType, sizeBytes });
+		const name = options.name ?? (file instanceof File ? file.name : undefined);
+		const upload = await this.createUpload({ contentType: options.contentType, sizeBytes, ...(name === undefined ? {} : { name }) });
 		await this.#transport.upload({ contentType: options.contentType, fields: upload.upload.fields, file, url: upload.upload.url });
 		return this.confirm(upload.assetId);
 	}
@@ -68,7 +73,10 @@ export class Assets {
 	 * {@link Assets.confirm}.
 	 */
 	createUpload(options: CreateUploadOptions): Promise<AssetUpload> {
-		return this.#transport.send({ body: { contentType: options.contentType, sizeBytes: options.sizeBytes }, method: 'POST', path: '/api/v1/assets' }, assetUploadSchema);
+		return this.#transport.send(
+			{ body: { contentType: options.contentType, sizeBytes: options.sizeBytes, ...(options.name === undefined ? {} : { name: options.name }) }, method: 'POST', path: '/api/v1/assets' },
+			assetUploadSchema
+		);
 	}
 
 	/**

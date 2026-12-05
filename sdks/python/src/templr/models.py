@@ -135,6 +135,8 @@ class Asset(TemplrModel):
     id: str
     workspace_id: str
     content_type: str
+    name: str | None = None
+    """The uploaded file's name; ``None`` when it was uploaded without one or the instance does not return it."""
     size_bytes: int
     url: str
     created_at: datetime

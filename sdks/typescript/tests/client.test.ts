@@ -223,6 +223,27 @@ describe('assets', () => {
 		expect(requests[0]?.body).toBe('{"contentType":"image/gif","sizeBytes":6}');
 	});
 
+	test('sends the file name of a File, or the one given', async () => {
+		const { client, requests } = clientWith(
+			json(201, payloads.ASSET_UPLOAD),
+			new Response(null, { status: 204 }),
+			json(200, payloads.ASSET),
+			json(201, payloads.ASSET_UPLOAD),
+			new Response(null, { status: 204 }),
+			json(200, payloads.ASSET)
+		);
+		await client.assets.upload(new File(['GIF89a'], 'logo.gif'), { contentType: 'image/gif' });
+		await client.assets.upload(new Uint8Array([1]), { contentType: 'image/png', name: 'banner.png' });
+		expect(requests[0]?.body).toBe('{"contentType":"image/gif","sizeBytes":6,"name":"logo.gif"}');
+		expect(requests[3]?.body).toBe('{"contentType":"image/png","sizeBytes":1,"name":"banner.png"}');
+	});
+
+	test('reads assets of instances without file names', async () => {
+		const { name: _, ...older } = payloads.ASSET;
+		const { client } = clientWith(json(200, older));
+		expect((await client.assets.confirm(payloads.ASSET_ID)).name).toBeNull();
+	});
+
 	test('upload throws when the bucket rejects the file', async () => {
 		const { client, requests } = clientWith(json(201, payloads.ASSET_UPLOAD), new Response('<Error><Code>AccessDenied</Code></Error>', { status: 403 }));
 		const error = await failure(client.assets.upload(new Uint8Array([1]), { contentType: 'image/png' }));
@@ -251,6 +272,7 @@ describe('assets', () => {
 		expect(upload.upload.fields['key']).toBe('assets/logo.png');
 		expect(upload.expiresAt).toEqual(new Date('2026-11-04T09:10:00.000Z'));
 		expect(asset.sizeBytes).toBe(2048);
+		expect(asset.name).toBe('logo.png');
 	});
 
 	test('lists and deletes', async () => {

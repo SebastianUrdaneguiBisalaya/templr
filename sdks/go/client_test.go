@@ -369,8 +369,31 @@ func TestUploadFlow(t *testing.T) {
 	if upload.Upload.Fields["key"] != "assets/logo.png" || !upload.ExpiresAt.Equal(time.Date(2026, 11, 4, 9, 10, 0, 0, time.UTC)) {
 		t.Errorf("upload %+v", upload)
 	}
-	if asset.SizeBytes != 2048 {
+	if asset.SizeBytes != 2048 || asset.Name == nil || *asset.Name != "logo.png" {
 		t.Errorf("asset %+v", asset)
+	}
+}
+
+func TestSendsTheFileName(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(201, assetUploadPayload()), reply{status: 204}, jsonReply(200, assetPayload()))
+	if _, err := client.Assets.Upload(ctx, []byte("\x89PNG"), templr.ImagePNG, templr.WithFileName("logo.png")); err != nil {
+		t.Fatal(err)
+	}
+	if body := transport.requests[0].Body; body != `{"contentType":"image/png","sizeBytes":4,"name":"logo.png"}` {
+		t.Errorf("create body %s", body)
+	}
+}
+
+func TestReadsAssetsWithoutAFileName(t *testing.T) {
+	older := assetPayload()
+	delete(older, "name")
+	client, _ := clientWith(t, jsonReply(200, older))
+	asset, err := client.Assets.Confirm(ctx, assetID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if asset.Name != nil {
+		t.Errorf("name %q", *asset.Name)
 	}
 }
 
