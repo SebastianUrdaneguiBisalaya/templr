@@ -72,10 +72,8 @@ export async function SettingsContent() {
 						</div>
 					</PageSection>
 				)}
-				<PageSection description={t('settings.deleteAccount.description')} destructive title={t('settings.deleteAccount.title')}>
-					<div className='flex max-w-xl justify-end'>
-						<DeleteAccountButton />
-					</div>
+				<PageSection description={t('settings.deleteAccount.description')} destructive inline title={t('settings.deleteAccount.title')}>
+					<DeleteAccountButton />
 				</PageSection>
 			</div>
 		</div>
