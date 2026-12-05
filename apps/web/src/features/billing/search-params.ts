@@ -10,5 +10,5 @@ import { parseAsString } from 'nuqs';
 /** The id of the payment whose receipt dialog is open; absent while it is closed. */
 export const receiptParam = parseAsString;
 
-/** The name of the receipt search param. */
-export const RECEIPT_PARAM = 'receipt';
+/** The name of the receipt search param, shared with the receipt links of the REST API. */
+export { RECEIPT_PARAM } from '@templr/billing/payments/receipt-url';

@@ -46,6 +46,7 @@ export {
 } from './manage/schemas';
 export { type AppliedEvent, type BillingMercadoPago, type BillingRepository, type BillingService, type BillingServiceDeps, billingService, OVERVIEW_PAYMENT_LIMIT } from './manage/service';
 export { readWorkspacePayments } from './payments/read';
+export { paymentReceiptUrl, RECEIPT_PARAM, SUBSCRIPTION_PATH } from './payments/receipt-url';
 export { configuredQuotas, createQuotas } from './quotas/configured';
 export {
 	type AuditRetention,
