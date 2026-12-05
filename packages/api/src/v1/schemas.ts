@@ -10,7 +10,7 @@
  * @module
  */
 
-import { createUploadInputSchema } from '@templr/assets/schemas';
+import { assetSearchSchema, createUploadInputSchema, importAssetInputSchema, updateAssetInputSchema } from '@templr/assets/schemas';
 import { pageQuerySchema } from '@templr/database/pagination';
 import { BILLING_PAYMENT_STATUSES } from '@templr/database/schema';
 import {
@@ -48,8 +48,14 @@ export const updateTemplateBody = writeTemplateChangesSchema;
 /** `PATCH /api/v1/templates/:id/variables/:key`: the new key, the new fallback (`null` for nothing) or both. */
 export const updateVariableBody = templateVariableChangeSchema;
 
-/** `GET /api/v1/assets`: `cursor` and `limit`. */
-export const assetListQuery = pageQuerySchema;
+/** `GET /api/v1/assets`: `cursor`, `limit`, the folder (`root` for the images outside every folder) and a search. */
+export const assetListQuery = pageQuerySchema.extend({
+	folder: z
+		.union([z.literal('root'), z.uuid()], { error: 'The folder must be `root` or a folder id.' })
+		.optional()
+		.meta({ description: 'Only the images of this folder: its id, or `root` for the images outside every folder. Every image when left out.' }),
+	search: assetSearchSchema.optional().meta({ description: 'Only the images whose file name or description contains this text, whatever its case.' }),
+});
 
 /** `GET /api/v1/audit-events`: `cursor` and `limit`. */
 export const auditEventListQuery = pageQuerySchema;
@@ -57,8 +63,14 @@ export const auditEventListQuery = pageQuerySchema;
 /** `GET /api/v1/payments`: `cursor` and `limit`. */
 export const paymentListQuery = pageQuerySchema;
 
-/** `POST /api/v1/assets`: the image about to be uploaded, with an optional file name. */
+/** `POST /api/v1/assets`: the image about to be uploaded, with an optional file name and folder. */
 export const createUploadBody = createUploadInputSchema;
+
+/** `POST /api/v1/assets/import`: the public URL of an image, with an optional file name, folder and description. */
+export const importAssetBody = importAssetInputSchema;
+
+/** `PATCH /api/v1/assets/:id`: the description (`null` or empty to clear it), the folder (`null` for the root) or both. */
+export const updateAssetBody = updateAssetInputSchema;
 
 /* Responses (dates are ISO 8601 strings in JSON) */
 
@@ -106,14 +118,30 @@ export const asset = z.strictObject({
 	createdAt: timestamp,
 	description: z.string().nullable().meta({ description: 'What the image shows, used as its alt text; `null` until someone describes it.' }),
 	folderId: z.uuid().nullable().meta({ description: 'The folder the image is in; `null` at the root of the gallery.' }),
-	height: z.int().min(1).nullable().meta({ description: 'The height in pixels; `null` when it is not known.' }),
+	height: z.int().min(1).nullable().meta({ description: 'The height in pixels, read from the image by the server; `null` for images uploaded before it was read.' }),
 	id: z.uuid(),
 	name: z.string().nullable(),
+	previewUrl: z.url().meta({
+		description: 'The public URL of a small WebP preview, at most 256 pixels on its longest side; the image URL itself for images uploaded before previews existed.',
+	}),
 	sizeBytes: z.int().min(1),
 	url: z.url(),
-	width: z.int().min(1).nullable().meta({ description: 'The width in pixels; `null` when it is not known.' }),
+	width: z.int().min(1).nullable().meta({ description: 'The width in pixels, read from the image by the server; `null` for images uploaded before it was read.' }),
 	workspaceId: z.uuid(),
 });
+
+/** A folder of images. */
+export const assetFolder = z.strictObject({
+	assetCount: z.int().min(0).meta({ description: 'How many uploaded images it holds.' }),
+	createdAt: timestamp,
+	id: z.uuid(),
+	name: z.string(),
+	updatedAt: timestamp,
+	workspaceId: z.uuid(),
+});
+
+/** Every folder of the workspace, by name; not paginated. */
+export const assetFolderList = z.strictObject({ items: z.array(assetFolder) });
 
 /** A pending upload: send `upload.fields`, then the file, as `multipart/form-data` to `upload.url`. */
 export const assetUpload = z.strictObject({
@@ -177,6 +205,8 @@ export const paymentPage = page(payment);
 /** The reusable response schemas, by their name in `components.schemas`. */
 export const COMPONENT_SCHEMAS = {
 	Asset: asset,
+	AssetFolder: assetFolder,
+	AssetFolderList: assetFolderList,
 	AssetPage: assetPage,
 	AssetUpload: assetUpload,
 	AuditEvent: auditEvent,

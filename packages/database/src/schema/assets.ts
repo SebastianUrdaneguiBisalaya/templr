@@ -58,9 +58,11 @@ export const assetColumns = () => ({
 	folderId: uuid('folder_id').references(() => assetFolderRecords.id, { onDelete: 'set null' }),
 	/** What the image shows, used as its alt text; `null` until someone describes it. */
 	description: text('description'),
-	/** The image's size in pixels, as the browser read it; `null` when it is not known. */
+	/** The image's size in pixels, read by the server from the image itself; `null` when it is not known (images confirmed before it was read). */
 	width: integer('width'),
 	height: integer('height'),
+	/** The object key of the small WebP preview of the image; `null` until the upload is confirmed, and for images confirmed before previews existed. */
+	previewKey: text('preview_key'),
 	contentType: text('content_type').notNull(),
 	/** The size in bytes: the declared size while `pending`, the stored size once `ready`. */
 	sizeBytes: integer('size_bytes').notNull(),

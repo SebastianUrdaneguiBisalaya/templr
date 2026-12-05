@@ -81,6 +81,7 @@ ASSET: JsonValue = {
     "name": "logo.png",
     "sizeBytes": 2048,
     "url": "https://cdn.example.com/assets/logo.png",
+    "previewUrl": "https://cdn.example.com/assets/logo.preview.webp",
     "createdAt": "2026-11-04T09:00:00.000Z",
     "folderId": None,
     "description": None,
@@ -89,6 +90,19 @@ ASSET: JsonValue = {
 }
 
 ASSET_PAGE: JsonValue = {"items": [ASSET], "nextCursor": None, "total": 1}
+
+ASSET_FOLDER_ID = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+
+ASSET_FOLDER: JsonValue = {
+    "id": ASSET_FOLDER_ID,
+    "workspaceId": WORKSPACE_ID,
+    "name": "Summer sale",
+    "assetCount": 3,
+    "createdAt": "2026-11-04T09:00:00.000Z",
+    "updatedAt": "2026-11-04T09:00:00.000Z",
+}
+
+ASSET_FOLDER_LIST: JsonValue = {"items": [ASSET_FOLDER]}
 
 ASSET_UPLOAD: JsonValue = {
     "assetId": ASSET_ID,
@@ -135,6 +149,8 @@ def error_body(code: str, message: str, issues: list[str] | None = None) -> Json
 
 SAMPLES: dict[str, JsonValue] = {
     "Asset": ASSET,
+    "AssetFolder": ASSET_FOLDER,
+    "AssetFolderList": ASSET_FOLDER_LIST,
     "AssetPage": ASSET_PAGE,
     "AssetUpload": ASSET_UPLOAD,
     "AuditEvent": AUDIT_EVENT,

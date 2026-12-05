@@ -19,6 +19,7 @@ function memoryStorage() {
 			objects.delete(key);
 			return Promise.resolve();
 		},
+		get: () => Promise.reject(new Error('not used')),
 		head: key => Promise.resolve(objects.get(key) ?? null),
 		presignUpload: policy => {
 			policies.push(policy);

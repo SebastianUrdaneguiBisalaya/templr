@@ -171,8 +171,24 @@ response.raise_for_status()
 asset = client.assets.confirm(upload.asset_id)
 ```
 
+The server reads the `width` and `height` of every confirmed image from the image itself, and stores a
+small WebP preview (`preview_url`, at most 256 pixels on its longest side).
+
+An image can also be uploaded from a public URL: the server downloads it (PNG, JPEG, GIF or WebP, up to
+5 MiB) and stores it. URLs that point to private addresses are refused with a `BadRequestError`.
+
 ```python
-images = client.assets.list()
+hero = client.assets.import_from_url("https://images.example.com/hero.png", description="Summer hero")
+```
+
+Images can be grouped in folders, searched by file name or description, described and moved:
+
+```python
+folders = client.asset_folders.list()  # [AssetFolder(id=..., name=..., asset_count=...)]
+in_folder = client.assets.list(folder=folders[0].id, search="logo")
+at_root = client.assets.list(folder="root")
+
+client.assets.update(asset.id, description="Company logo", folder_id=None)  # None moves it to the root
 client.assets.delete(asset.id)  # Templates that use it will show a broken image
 ```
 

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import builtins
 from collections.abc import Mapping
-from enum import Enum
-from typing import Final, Literal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import JsonValue, TypeAdapter
 
 from .._transport import ApiRequest, AsyncTransport, SyncTransport, path_id, query
+from .._unset import UNSET as _UNSET
+from .._unset import Unset as _Unset
 from ..models import (
     Page,
     RenderedTemplate,
@@ -23,15 +24,6 @@ from ..models import (
     TemplateVersionSummary,
     TemplrModel,
 )
-
-
-class _Unset(Enum):
-    """Marks an argument that was not given, where ``None`` is a value of its own."""
-
-    UNSET = "UNSET"
-
-
-_UNSET: Final = _Unset.UNSET
 
 
 class _TemplateVariableList(TemplrModel):

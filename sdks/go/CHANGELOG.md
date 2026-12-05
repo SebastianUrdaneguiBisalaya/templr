@@ -16,6 +16,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (`invalid_document`), with every problem in `APIError.Issues`.
 - `BrandKitID` field in `Template` (nil for the workspace default brand kit, or when the instance does not
   return it).
+- `AssetFolders.List` to list the image folders of the workspace, with `AssetFolder`.
+- `Folder` and `Search` fields in `ListParams`, used by `Assets.List`: the images of one folder (`"root"` for
+  those outside every folder) and those whose file name or description contains a text.
+- `Assets.ImportFromURL` to upload an image from a public URL (`ImportAssetParams`), and `Assets.Update` to
+  change its description and folder (`UpdateAssetParams`). Both require a `write` key.
+- `Description`, `FolderID`, `Width`, `Height` and `PreviewURL` fields in `Asset`. Sizes in pixels are read
+  by the server from the image; `PreviewURL` is the image `URL` with instances that do not return previews.
 
 ## [0.3.0] - 2026-12-04
 

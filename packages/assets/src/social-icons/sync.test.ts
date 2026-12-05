@@ -10,6 +10,7 @@ function memoryStorage(options: { readonly failPut?: boolean } = {}) {
 			objects.delete(key);
 			return Promise.resolve();
 		},
+		get: () => Promise.reject(new Error('not used')),
 		head: key => {
 			const object = objects.get(key);
 			return Promise.resolve(object ? { contentType: object.contentType, sizeBytes: object.body.byteLength } : null);

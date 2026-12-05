@@ -9,6 +9,7 @@ import { recordAuditEvent, userActor } from '@templr/audit';
 import type { PageQuery } from '@templr/database/pagination';
 import { authorize, READ, WRITE } from '../access';
 import type { AssetsResult } from '../errors';
+import { downloadImage } from '../remote/download';
 import { configuredStorage } from '../storage/configured';
 import { type AssetScope, databaseAssetRepository } from './repository';
 import type { CreateUploadInput, UpdateAssetInput } from './schemas';
@@ -18,7 +19,7 @@ import { type Asset, type AssetPage, type AssetUpload, assetService } from './se
  * The assets service for callers that already authorized the workspace,
  * e.g. with `requireApiKey`. Filter by the authorized workspace id only.
  */
-export const workspaceAssets = assetService({ record: recordAuditEvent, repository: databaseAssetRepository, storage: configuredStorage });
+export const workspaceAssets = assetService({ download: downloadImage, record: recordAuditEvent, repository: databaseAssetRepository, storage: configuredStorage });
 
 /**
  * Starts an image upload. Requires `template:update` (owners, admins and editors).
@@ -51,10 +52,11 @@ export async function confirmAssetUpload(userId: string, workspaceId: string, as
  * @param workspaceId - The workspace.
  * @param query - The parsed `cursor` and `limit`.
  * @param scope - Every image (`'all'`, the default) or one folder (`null` for the root).
+ * @param search - A text the name or the description must contain, whatever its case; every image without one.
  */
-export async function listAssets(userId: string, workspaceId: string, query: PageQuery, scope: AssetScope = 'all'): Promise<AssetsResult<AssetPage>> {
+export async function listAssets(userId: string, workspaceId: string, query: PageQuery, scope: AssetScope = 'all', search?: string): Promise<AssetsResult<AssetPage>> {
 	const workspace = await authorize(userId, workspaceId, READ);
-	return workspace.ok ? await workspaceAssets.list(workspace.data, query, scope) : workspace;
+	return workspace.ok ? await workspaceAssets.list(workspace.data, query, scope, search) : workspace;
 }
 
 /**

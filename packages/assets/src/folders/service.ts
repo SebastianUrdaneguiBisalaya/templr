@@ -165,7 +165,8 @@ export function assetFolderService(deps: AssetFolderServiceDeps) {
 
 			// Files first: if the bucket fails, nothing is deleted from the database and the user can try again.
 			const bucket = storage.data;
-			const files = await attempt('storage_error', 'Could not delete the images.', () => Promise.all(images.data.map(image => bucket.delete(image.key))));
+			const keys = images.data.flatMap(image => (image.previewKey === null ? [image.key] : [image.key, image.previewKey]));
+			const files = await attempt('storage_error', 'Could not delete the images.', () => Promise.all(keys.map(key => bucket.delete(key))));
 			if (!files.ok) return files;
 			const removed = await attempt('database_error', 'Could not delete the folder.', () => repository.remove(workspaceId, folderId));
 			if (!removed.ok) return removed;

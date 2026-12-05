@@ -204,8 +204,26 @@ res, err := http.Post(upload.Upload.URL, form.FormDataContentType(), &body)
 confirmed, err := client.Assets.Confirm(ctx, upload.AssetID)
 ```
 
+The server reads the `Width` and `Height` of every confirmed image from the image itself, and stores a
+small WebP preview (`PreviewURL`, at most 256 pixels on its longest side).
+
+An image can also be uploaded from a public URL: the server downloads it (PNG, JPEG, GIF or WebP, up to
+5 MiB) and stores it. URLs that point to private addresses are refused with an error matching
+`ErrBadRequest`.
+
 ```go
-images, err := client.Assets.List(ctx, nil)
+hero, err := client.Assets.ImportFromURL(ctx, templr.ImportAssetParams{URL: "https://images.example.com/hero.png", Description: "Summer hero"})
+```
+
+Images can be grouped in folders, searched by file name or description, described and moved:
+
+```go
+folders, err := client.AssetFolders.List(ctx) // []AssetFolder{{ID, Name, AssetCount, ...}}
+inFolder, err := client.Assets.List(ctx, &templr.ListParams{Folder: folders[0].ID, Search: "logo"})
+atRoot, err := client.Assets.List(ctx, &templr.ListParams{Folder: "root"})
+
+description := "Company logo"
+_, err = client.Assets.Update(ctx, asset.ID, templr.UpdateAssetParams{Description: &description, MoveToRoot: true})
 _, err = client.Assets.Delete(ctx, asset.ID) // Templates that use it will show a broken image
 ```
 

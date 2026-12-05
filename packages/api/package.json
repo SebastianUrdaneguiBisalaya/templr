@@ -28,6 +28,7 @@
   "devDependencies": {
     "@seriousme/openapi-schema-validator": "catalog:",
     "@types/react": "catalog:",
+    "sharp": "catalog:",
     "typescript": "catalog:"
   }
 }

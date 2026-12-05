@@ -78,6 +78,7 @@ export const ASSET = {
 	height: 64,
 	id: ASSET_ID,
 	name: 'logo.png',
+	previewUrl: 'https://cdn.example.com/assets/logo.preview.webp',
 	sizeBytes: 2048,
 	url: 'https://cdn.example.com/assets/logo.png',
 	width: 128,
@@ -85,6 +86,19 @@ export const ASSET = {
 } satisfies JsonValue;
 
 export const ASSET_PAGE = { items: [ASSET], nextCursor: null, total: 1 } satisfies JsonValue;
+
+export const ASSET_FOLDER_ID = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
+
+export const ASSET_FOLDER = {
+	assetCount: 3,
+	createdAt: '2026-11-04T09:00:00.000Z',
+	id: ASSET_FOLDER_ID,
+	name: 'Summer sale',
+	updatedAt: '2026-11-04T09:00:00.000Z',
+	workspaceId: WORKSPACE_ID,
+} satisfies JsonValue;
+
+export const ASSET_FOLDER_LIST = { items: [ASSET_FOLDER] } satisfies JsonValue;
 
 export const ASSET_UPLOAD = {
 	assetId: ASSET_ID,
@@ -131,6 +145,8 @@ export function errorBody(code: string, message: string, issues: readonly string
 /** One sample per component schema of the OpenAPI document, by component name. */
 export const SAMPLES: Readonly<Record<string, JsonValue>> = {
 	Asset: ASSET,
+	AssetFolder: ASSET_FOLDER,
+	AssetFolderList: ASSET_FOLDER_LIST,
 	AssetPage: ASSET_PAGE,
 	AssetUpload: ASSET_UPLOAD,
 	AuditEvent: AUDIT_EVENT,

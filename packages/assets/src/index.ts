@@ -23,15 +23,21 @@
  */
 
 export { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets, updateAsset, workspaceAssets } from './assets/manage';
-export type { AssetChanges, AssetRecord, AssetRepository, AssetScope, NewAsset } from './assets/repository';
+export type { AssetChanges, AssetRecord, AssetRepository, AssetScope, NewAsset, ReadyAsset } from './assets/repository';
 export {
 	assetKey,
+	assetSearchSchema,
 	type CreateUploadInput,
 	createUploadInputSchema,
 	IMAGE_TYPES,
 	type ImageContentType,
+	type ImportAssetInput,
+	importAssetInputSchema,
 	MAX_ASSET_BYTES,
 	MAX_ASSET_DESCRIPTION_LENGTH,
+	MAX_ASSET_DIMENSION,
+	MAX_ASSET_SEARCH_LENGTH,
+	MAX_ASSET_URL_LENGTH,
 	UPLOAD_EXPIRES_IN_SECONDS,
 	type UpdateAssetInput,
 	updateAssetInputSchema,
@@ -45,6 +51,9 @@ export { createAssetFolder, deleteAssetFolder, getAssetFolder, listAssetFolders,
 export type { AssetFolderRecord, AssetFolderRepository } from './folders/repository';
 export { type FolderInput, folderInputSchema, MAX_FOLDER_NAME_LENGTH } from './folders/schemas';
 export { type AssetFolder, type AssetFolderService, type AssetFolderServiceDeps, assetFolderService, type DeletedAssetFolder } from './folders/service';
+export { type InspectedImage, inspectImage } from './images/inspect';
+export { createPreview, PREVIEW_CONTENT_TYPE, PREVIEW_SIZE, previewKey } from './images/preview';
+export { DOWNLOAD_TIMEOUT_MS, type DownloadDeps, downloadImage, MAX_REDIRECTS, networkDownloadDeps, type RemoteImage } from './remote/download';
 export { SOCIAL_ICONS_FOLDER, type SocialIconFile, type SocialIconsSync, socialIconsPublicUrl, syncConfiguredSocialIcons, syncSocialIcons } from './social-icons/sync';
 export { readStorageConfig, type StorageConfig, type StorageEnvironment } from './storage/env';
-export { createS3Storage, type ObjectStorage, type PresignedUpload, type PutObject, type StoredObject, type UploadPolicy } from './storage/storage';
+export { createS3Storage, type ObjectContent, type ObjectStorage, type PresignedUpload, type PutObject, type StoredObject, type UploadPolicy } from './storage/storage';

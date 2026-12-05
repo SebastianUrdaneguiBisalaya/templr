@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import type { Asset, AssetUpload } from '@templr/assets';
+import type { Asset, AssetFolder, AssetUpload } from '@templr/assets';
 import type { RenderedTemplate, Template, TemplateVariable, TemplateVersion } from '@templr/templates';
 import type { z } from 'zod';
 import type { ApiPayment } from './payments';
-import { API_ERROR_CODES, apiError, asset, assetUpload, page, payment, renderedTemplate, template, templateVariableList, templateVersion } from './schemas';
+import { API_ERROR_CODES, apiError, asset, assetFolderList, assetUpload, page, payment, renderedTemplate, template, templateVariableList, templateVersion } from './schemas';
 
 /** What a client receives: the value serialized to JSON, as `Response.json` does. */
 const overTheWire = <T>(value: T) => JSON.parse(JSON.stringify(value));
@@ -63,6 +63,7 @@ describe('response schemas match the package types', () => {
 			height: 64,
 			id: '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70',
 			name: 'logo.png',
+			previewUrl: 'https://cdn.example.com/w/a.preview.webp',
 			sizeBytes: 2048,
 			url: 'https://cdn.example.com/w/a.png',
 			width: 128,
@@ -72,6 +73,20 @@ describe('response schemas match the package types', () => {
 
 		expectMatches(asset, image);
 		expectMatches(assetUpload, upload);
+		expectMatches(asset, { ...image, description: null, folderId: null, height: null, previewUrl: image.url, width: null });
+	});
+
+	test('asset folders', () => {
+		const folder: AssetFolder = {
+			assetCount: 3,
+			createdAt: at,
+			id: '3a4b5c6d-7e8f-4a9b-8c0d-1e2f3a4b5c6d',
+			name: 'Summer sale',
+			updatedAt: at,
+			workspaceId: '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f',
+		};
+
+		expectMatches(assetFolderList, { items: [folder] });
 	});
 
 	test('payments', () => {

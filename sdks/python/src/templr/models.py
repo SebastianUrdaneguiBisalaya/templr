@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Generic, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, JsonValue
+from pydantic import BaseModel, ConfigDict, JsonValue, model_validator
 from pydantic.alias_generators import to_camel
 
 ImageContentType = Literal["image/gif", "image/jpeg", "image/png", "image/webp"]
@@ -153,7 +153,46 @@ class Asset(TemplrModel):
     """The uploaded file's name; ``None`` when it was uploaded without one or the instance does not return it."""
     size_bytes: int
     url: str
+    preview_url: str
+    """A small WebP preview, at most 256 pixels on its longest side; the image ``url`` for images uploaded before
+    previews existed, or when the instance does not return previews."""
+    folder_id: str | None = None
+    """The folder the image is in; ``None`` at the root."""
+    description: str | None = None
+    """What the image shows, used as its alt text; ``None`` until someone describes it."""
+    width: int | None = None
+    """The width in pixels, read from the image by the server; ``None`` when it is not known."""
+    height: int | None = None
+    """The height in pixels, read from the image by the server; ``None`` when it is not known."""
     created_at: datetime
+
+    @model_validator(mode="before")
+    @classmethod
+    def _default_preview(cls, data: object) -> object:
+        """Instances older than previews do not return ``previewUrl``: the image itself is its preview."""
+        if isinstance(data, dict) and "previewUrl" not in data and "preview_url" not in data and "url" in data:
+            return {**data, "previewUrl": data["url"]}
+        return data
+
+
+class AssetFolder(TemplrModel):
+    """A folder of images.
+
+    Attributes:
+        id: The folder id.
+        workspace_id: The workspace it belongs to.
+        name: Its name, unique in the workspace whatever its case.
+        asset_count: How many uploaded images it holds.
+        created_at: When it was created.
+        updated_at: When it was last renamed.
+    """
+
+    id: str
+    workspace_id: str
+    name: str
+    asset_count: int
+    created_at: datetime
+    updated_at: datetime
 
 
 class AuditActor(TemplrModel):

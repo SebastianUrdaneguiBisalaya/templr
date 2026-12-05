@@ -4,6 +4,7 @@
  * @module
  */
 
+import { AssetFolders } from './resources/asset-folders.js';
 import { Assets } from './resources/assets.js';
 import { AuditEvents } from './resources/audit-events.js';
 import { Payments } from './resources/payments.js';
@@ -38,8 +39,10 @@ export interface TemplrOptions {
 export class Templr {
 	/** List, get and render templates. */
 	readonly templates: Templates;
-	/** Upload, list and delete images. */
+	/** Upload, list, search, organize and delete images. */
 	readonly assets: Assets;
+	/** Folders of images. */
+	readonly assetFolders: AssetFolders;
 	/** Read the audit log; requires a key with the `audit` grant. */
 	readonly auditEvents: AuditEvents;
 	/** Read the payments of the workspace owner's subscription; requires a key with the `billing` grant. */
@@ -60,6 +63,7 @@ export class Templr {
 		});
 		this.templates = new Templates(this.#transport);
 		this.assets = new Assets(this.#transport);
+		this.assetFolders = new AssetFolders(this.#transport);
 		this.auditEvents = new AuditEvents(this.#transport);
 		this.payments = new Payments(this.#transport);
 	}
