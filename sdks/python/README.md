@@ -42,6 +42,7 @@ Templr under the workspace settings.
 
 - A `read` key can list, get and render templates, and list images.
 - A `write` key can also upload and delete images.
+- A key with the `audit` grant (given by an owner or admin when creating it) can also list the audit log.
 
 Keys have a fixed expiration and are never renewed automatically. Keep them secret: use them only on
 your server, never in a browser or mobile app. Read the key from the environment instead of hard-coding
@@ -153,6 +154,17 @@ asset = client.assets.confirm(upload.asset_id)
 ```python
 images = client.assets.list()
 client.assets.delete(asset.id)  # Templates that use it will show a broken image
+```
+
+### Audit log
+
+With a key that has the `audit` grant, `audit_events.list` returns one page of the workspace audit log,
+newest first, and `audit_events.list_all` iterates over every event, page by page. In the cloud only the
+events within the audit history of the workspace owner's plan are listed.
+
+```python
+for event in client.audit_events.list_all(limit=100):
+    print(event.created_at, event.actor.type, event.action, event.resource_type, event.metadata)
 ```
 
 ### Async

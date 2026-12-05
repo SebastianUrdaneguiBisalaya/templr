@@ -269,6 +269,38 @@ class TestAssets:
         assert client.assets.delete(payloads.ASSET_ID).id == payloads.ASSET_ID
 
 
+class TestAuditEvents:
+    @respx.mock(base_url=BASE_URL)
+    def test_lists_a_page(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        route = respx_mock.get("/api/v1/audit-events").respond(200, json=payloads.AUDIT_EVENT_PAGE)
+
+        page = client.audit_events.list(limit=10)
+
+        assert route.calls.last.request.url.params["limit"] == "10"
+        event = page.items[0]
+        assert event.action == "template.updated"
+        assert event.actor.type == "user"
+        assert event.resource_exists is True
+        assert event.metadata == {"documentChanged": True, "name": "Welcome"}
+        assert event.created_at == datetime(2026, 12, 1, 10, tzinfo=UTC)
+
+    @respx.mock(base_url=BASE_URL)
+    def test_iterates_over_every_page(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        assert isinstance(payloads.AUDIT_EVENT, dict)
+        second = {"items": [{**payloads.AUDIT_EVENT, "id": "second"}], "nextCursor": None, "total": 2}
+        route = respx_mock.get("/api/v1/audit-events").mock(
+            side_effect=[
+                httpx.Response(200, json={"items": [payloads.AUDIT_EVENT], "nextCursor": "next", "total": 2}),
+                httpx.Response(200, json=second),
+            ]
+        )
+
+        ids = [event.id for event in client.audit_events.list_all(limit=1)]
+
+        assert ids == ["8f7e6d5c-4b3a-4291-8f7e-6d5c4b3a2918", "second"]
+        assert [call.request.url.params.get("cursor") for call in route.calls] == [None, "next"]
+
+
 class TestErrors:
     @pytest.mark.parametrize(
         ("status", "code", "error_class"),

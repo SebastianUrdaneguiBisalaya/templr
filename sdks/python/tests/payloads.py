@@ -74,6 +74,19 @@ ASSET_UPLOAD: JsonValue = {
 
 DELETED: JsonValue = {"id": ASSET_ID}
 
+AUDIT_EVENT: JsonValue = {
+    "id": "8f7e6d5c-4b3a-4291-8f7e-6d5c4b3a2918",
+    "action": "template.updated",
+    "actor": {"id": "user-1", "type": "user"},
+    "resourceType": "template",
+    "resourceId": TEMPLATE_ID,
+    "resourceExists": True,
+    "metadata": {"documentChanged": True, "name": "Welcome"},
+    "createdAt": "2026-12-01T10:00:00.000Z",
+}
+
+AUDIT_EVENT_PAGE: JsonValue = {"items": [AUDIT_EVENT], "nextCursor": None, "total": 1}
+
 
 def error_body(code: str, message: str, issues: list[str] | None = None) -> JsonValue:
     """An error response body."""
@@ -84,6 +97,8 @@ SAMPLES: dict[str, JsonValue] = {
     "Asset": ASSET,
     "AssetPage": ASSET_PAGE,
     "AssetUpload": ASSET_UPLOAD,
+    "AuditEvent": AUDIT_EVENT,
+    "AuditEventPage": AUDIT_EVENT_PAGE,
     "Deleted": DELETED,
     "Error": error_body("validation_error", "Invalid body.", ["values.name: expected string"]),
     "RenderedTemplate": RENDERED_TEMPLATE,

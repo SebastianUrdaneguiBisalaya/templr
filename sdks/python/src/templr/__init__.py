@@ -29,6 +29,8 @@ from .errors import (
 from .models import (
     Asset,
     AssetUpload,
+    AuditActor,
+    AuditEvent,
     Deleted,
     ImageContentType,
     Page,
@@ -54,6 +56,8 @@ __all__ = [
     "Asset",
     "AssetUpload",
     "AsyncTemplr",
+    "AuditActor",
+    "AuditEvent",
     "AuthenticationError",
     "BadRequestError",
     "ConflictError",

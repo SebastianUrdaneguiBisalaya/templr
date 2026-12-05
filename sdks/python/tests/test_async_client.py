@@ -83,6 +83,25 @@ async def test_assets(respx_mock: respx.MockRouter, async_client: AsyncTemplr) -
 
 
 @respx.mock(base_url=BASE_URL)
+async def test_audit_events(respx_mock: respx.MockRouter, async_client: AsyncTemplr) -> None:
+    assert isinstance(payloads.AUDIT_EVENT, dict)
+    second = {"items": [{**payloads.AUDIT_EVENT, "id": "second"}], "nextCursor": None, "total": 2}
+    respx_mock.get("/api/v1/audit-events").mock(
+        side_effect=[
+            httpx.Response(200, json=payloads.AUDIT_EVENT_PAGE),
+            httpx.Response(200, json={"items": [payloads.AUDIT_EVENT], "nextCursor": "next", "total": 2}),
+            httpx.Response(200, json=second),
+        ]
+    )
+
+    assert (await async_client.audit_events.list()).total == 1
+    assert [event.id async for event in async_client.audit_events.list_all()] == [
+        "8f7e6d5c-4b3a-4291-8f7e-6d5c4b3a2918",
+        "second",
+    ]
+
+
+@respx.mock(base_url=BASE_URL)
 async def test_openapi_document(respx_mock: respx.MockRouter, async_client: AsyncTemplr) -> None:
     respx_mock.get("/api/v1/openapi.json").respond(200, json={"openapi": "3.1.0"})
     assert (await async_client.get_openapi_document())["openapi"] == "3.1.0"

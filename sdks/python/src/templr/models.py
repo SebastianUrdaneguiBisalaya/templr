@@ -142,6 +142,42 @@ class Asset(TemplrModel):
     created_at: datetime
 
 
+class AuditActor(TemplrModel):
+    """Who did an audited action.
+
+    Attributes:
+        id: The user id of a member (``user``) or the id of an API key (``api_key``).
+        type: ``user`` or ``api_key``.
+    """
+
+    id: str
+    type: Literal["user", "api_key"]
+
+
+class AuditEvent(TemplrModel):
+    """A recorded event of the workspace audit log.
+
+    Attributes:
+        id: The event id.
+        action: What happened, e.g. ``template.published``.
+        actor: Who did it.
+        resource_type: What it happened to, e.g. ``template``.
+        resource_id: The id of that resource.
+        resource_exists: Whether the template or component still exists; always ``False`` for other resources.
+        metadata: Non-secret details, which depend on the action.
+        created_at: When it happened.
+    """
+
+    id: str
+    action: str
+    actor: AuditActor
+    resource_type: str
+    resource_id: str
+    resource_exists: bool
+    metadata: dict[str, str | bool | int | float | None]
+    created_at: datetime
+
+
 class PresignedUpload(TemplrModel):
     """Where and how to upload the file of a pending image upload.
 

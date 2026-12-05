@@ -8,7 +8,7 @@ import httpx
 from pydantic import JsonValue, TypeAdapter
 
 from ._transport import DEFAULT_TIMEOUT, ApiRequest, AsyncTransport, SyncTransport
-from .resources import Assets, AsyncAssets, AsyncTemplates, Templates
+from .resources import Assets, AsyncAssets, AsyncAuditEvents, AsyncTemplates, AuditEvents, Templates
 
 _DOCUMENT = TypeAdapter(dict[str, JsonValue])
 _OPENAPI_DOCUMENT = ApiRequest("GET", "/api/v1/openapi.json")
@@ -28,10 +28,12 @@ class Templr:
     Attributes:
         templates: List, get and render templates.
         assets: Upload, list and delete images.
+        audit_events: Read the audit log; requires a key with the ``audit`` grant.
     """
 
     templates: Templates
     assets: Assets
+    audit_events: AuditEvents
 
     def __init__(
         self,
@@ -56,6 +58,7 @@ class Templr:
         self._transport = SyncTransport(api_key=api_key, base_url=base_url, timeout=timeout, http_client=http_client)
         self.templates = Templates(self._transport)
         self.assets = Assets(self._transport)
+        self.audit_events = AuditEvents(self._transport)
 
     def get_openapi_document(self) -> dict[str, JsonValue]:
         """Gets the OpenAPI 3.1 document of the API served by this instance."""
@@ -90,10 +93,12 @@ class AsyncTemplr:
     Attributes:
         templates: List, get and render templates.
         assets: Upload, list and delete images.
+        audit_events: Read the audit log; requires a key with the ``audit`` grant.
     """
 
     templates: AsyncTemplates
     assets: AsyncAssets
+    audit_events: AsyncAuditEvents
 
     def __init__(
         self,
@@ -111,6 +116,7 @@ class AsyncTemplr:
         self._transport = AsyncTransport(api_key=api_key, base_url=base_url, timeout=timeout, http_client=http_client)
         self.templates = AsyncTemplates(self._transport)
         self.assets = AsyncAssets(self._transport)
+        self.audit_events = AsyncAuditEvents(self._transport)
 
     async def get_openapi_document(self) -> dict[str, JsonValue]:
         """Gets the OpenAPI 3.1 document of the API served by this instance."""
