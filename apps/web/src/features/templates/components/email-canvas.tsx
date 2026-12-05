@@ -4,11 +4,13 @@ import './email-canvas.css';
 import './variable-chip.css';
 import { offset } from '@floating-ui/dom';
 import { BubbleMenu, SlashCommand, type SlashCommandItem } from '@react-email/editor/ui';
+import { brandTokenProperties } from '@templr/render/brand';
 import type { Content, Editor, Extensions } from '@tiptap/core';
 import { DragHandle, type DragHandleProps } from '@tiptap/extension-drag-handle-react';
 import { EditorContent, EditorContext, useEditor } from '@tiptap/react';
 import { GripHorizontalIcon, GripVerticalIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { useTemplateBrand } from './brand-context';
 import { columnDragRules, type DragTargetKind, dragTargetKind, type Pointer } from './drag-targets';
 
 interface EmailCanvasProps {
@@ -57,6 +59,9 @@ export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate,
 		[extensions]
 	);
 	const context = useMemo(() => ({ editor }), [editor]);
+	const { brand } = useTemplateBrand();
+	// The brand tokens as CSS custom properties, so the styles that reference them show their values.
+	const brandProperties = useMemo(() => brandTokenProperties(brand.tokens), [brand.tokens]);
 	const pointer = useRef<Pointer | null>(null);
 	// Read by the handle's position while it moves; the state only switches its icon.
 	const targetKind = useRef<DragTargetKind>('block');
@@ -103,9 +108,9 @@ export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate,
 					 * theme styles `.ProseMirror` as the email body (and resets its padding), so the card's
 					 * padding and corners live on this wrapper; the body only grows to fill it. Its content is
 					 * as wide as the rendered email (600px, the React Email container), so lines break like in
-					 * the inbox; narrower screens scroll sideways.
+					 * the inbox; narrower screens scroll sideways. It defines the brand tokens for the styles inside.
 					 */}
-					<div className='email-canvas relative mx-auto flex w-[calc(600px+5rem)] shrink-0 grow flex-col overflow-hidden border bg-white px-10 py-8 shadow-xs'>
+					<div className='email-canvas relative mx-auto flex w-[calc(600px+5rem)] shrink-0 grow flex-col overflow-hidden border bg-white px-10 py-8 shadow-xs' style={brandProperties}>
 						<EditorContent className='flex flex-1 flex-col [&>.ProseMirror]:flex-1' editor={editor} />
 					</div>
 				</div>

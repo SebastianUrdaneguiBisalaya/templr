@@ -23,6 +23,7 @@ import { ToggleGroup, ToggleGroupItem } from '@templr/ui/components/toggle-group
 import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { socialIconsInBucketAction } from '@/lib/assets/actions';
+import { useTemplateBrand } from './brand-context';
 
 /** The monochrome sets, in the order they are offered. */
 const MONO_STYLES = ['black', 'gray', 'white'] as const;
@@ -142,7 +143,7 @@ function LinkRow({ index, link, links, onLinksChange }: LinkRowProps) {
 
 /**
  * The Properties tab of a selected social block: its networks and links
- * (added, removed and reordered), the icon style (color logos, or monochrome
+ * (added, removed and reordered) or those of the template's brand kit, the icon style (color logos, or monochrome
  * icons in black, gray or white), the icon size and the alignment. When the
  * instance has no bucket, it warns that emails load the icons from the
  * instance, which must then be reachable from the internet.
@@ -150,7 +151,8 @@ function LinkRow({ index, link, links, onLinksChange }: LinkRowProps) {
 export function SocialProperties({ attributes, onChange }: SocialPropertiesProps) {
 	const { t } = useTranslation();
 	const sizeId = useId();
-	const { alignment, links, size, style } = attributes;
+	const { alignment, brandLinks, links, size, style } = attributes;
+	const { brand } = useTemplateBrand();
 	const [inBucket, setInBucket] = useState(true);
 
 	useEffect(() => {
@@ -181,19 +183,30 @@ export function SocialProperties({ attributes, onChange }: SocialPropertiesProps
 			)}
 			<section className='flex flex-col gap-2'>
 				<h3 className='text-xs font-medium text-muted-foreground'>{t('templates.editor.social.networks')}</h3>
-				{links.length > 0 && (
-					<ul className='flex flex-col gap-2'>
-						{links.map((link, index) => (
-							// biome-ignore lint/suspicious/noArrayIndexKey: links may repeat a network; with its content in the key, a row is remounted when it changes or moves.
-							<LinkRow index={index} key={`${index}-${link.network}-${link.url}`} link={link} links={links} onLinksChange={next => onChange('links', next)} />
-						))}
-					</ul>
+				<Field orientation='horizontal'>
+					<Switch checked={brandLinks} id={`${sizeId}-brand`} onCheckedChange={checked => onChange('brandLinks', checked)} />
+					<FieldLabel htmlFor={`${sizeId}-brand`}>{t('templates.editor.social.brandLinks')}</FieldLabel>
+				</Field>
+				{brandLinks && (
+					<FieldDescription>{brand.socialLinks.length === 0 ? t('templates.editor.social.brandLinksEmpty') : t('templates.editor.social.brandLinksDescription')}</FieldDescription>
 				)}
-				<Button disabled={links.length >= MAX_SOCIAL_LINKS} onClick={() => onChange('links', [...links, { network: nextNetwork, url: '' }])} size='sm' variant='outline'>
-					<PlusIcon />
-					{t('templates.editor.social.add')}
-				</Button>
 			</section>
+			{!brandLinks && (
+				<section className='flex flex-col gap-2'>
+					{links.length > 0 && (
+						<ul className='flex flex-col gap-2'>
+							{links.map((link, index) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: links may repeat a network; with its content in the key, a row is remounted when it changes or moves.
+								<LinkRow index={index} key={`${index}-${link.network}-${link.url}`} link={link} links={links} onLinksChange={next => onChange('links', next)} />
+							))}
+						</ul>
+					)}
+					<Button disabled={links.length >= MAX_SOCIAL_LINKS} onClick={() => onChange('links', [...links, { network: nextNetwork, url: '' }])} size='sm' variant='outline'>
+						<PlusIcon />
+						{t('templates.editor.social.add')}
+					</Button>
+				</section>
+			)}
 
 			<section className='flex flex-col gap-2'>
 				<h3 className='text-xs font-medium text-muted-foreground'>{t('templates.editor.social.icons')}</h3>

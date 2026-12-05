@@ -2,14 +2,16 @@
 
 import type { PreviewValues } from '@templr/api';
 import { useTranslation } from '@templr/i18n/react';
+import type { TemplateBrand } from '@templr/render/brand';
 import type { TemplateDocument, TemplateVariable } from '@templr/templates/schemas';
 import { Badge } from '@templr/ui/components/badge';
 import { toast } from '@templr/ui/components/toast';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { BreadcrumbLabels } from '@/features/dashboard/components/breadcrumb-labels';
 import { PageActions } from '@/features/dashboard/components/page-actions';
 import { useCan } from '@/features/permissions/schema';
 import { listTemplateVariablesAction, previewTemplateAction, updateTemplateAction } from '@/lib/templates/actions';
+import { type BrandKitOption, TemplateBrandContext, type TemplateBrandState } from './brand-context';
 import { DocumentCanvas, SaveControls, useDocumentEditor } from './document-editor';
 import { PublishButton } from './publish-button';
 import { TemplateName } from './template-name';
@@ -17,6 +19,12 @@ import { TemplatePreview } from './template-preview';
 import { VersionHistory, type VersionItem } from './version-history';
 
 interface TemplateEditorProps {
+	/** The brand kit linked to the template; `null` for the workspace default. */
+	readonly brandKitId: string | null;
+	/** Every brand kit of the workspace, the default first. */
+	readonly brandKits: readonly BrandKitOption[];
+	/** The brand of a workspace without brand kits. */
+	readonly defaultBrand: TemplateBrand;
 	/** The saved draft. */
 	readonly document: TemplateDocument;
 	readonly name: string;
@@ -31,13 +39,33 @@ interface TemplateEditorProps {
 /**
  * Edits a template's draft visually ({@link DocumentCanvas}). Changes are
  * saved only with the Save button or `⌘S` / `Ctrl+S` ({@link useDocumentEditor}).
- * Roles that cannot update templates see it read-only. Its actions (preview,
+ * Roles that cannot update templates see it read-only. The canvas shows the
+ * tokens of the template's brand kit, which is changed (and saved right away)
+ * in the Properties tab. Its actions (preview,
  * versions, save and publish) sit on the breadcrumb row and the email canvas
  * fills the rest of the page.
  */
-export function TemplateEditor({ document, name, templateId, totalVersions, versions, workspaceId }: TemplateEditorProps) {
+export function TemplateEditor({ brandKitId: savedBrandKitId, brandKits, defaultBrand, document, name, templateId, totalVersions, versions, workspaceId }: TemplateEditorProps) {
 	const { t } = useTranslation();
 	const canEdit = useCan('update', { id: templateId, type: 'template' });
+	const [brandKitId, setBrandKitId] = useState(savedBrandKitId);
+
+	const changeBrandKit = useCallback(
+		async (next: string | null) => {
+			const previous = brandKitId;
+			setBrandKitId(next);
+			const updated = await updateTemplateAction(workspaceId, templateId, { brandKitId: next });
+			if (updated.ok) return;
+			setBrandKitId(previous);
+			toast.add({ title: t('templates.editor.brand.changeFailed'), type: 'error' });
+		},
+		[brandKitId, t, templateId, workspaceId]
+	);
+
+	const brand = useMemo<TemplateBrandState>(() => {
+		const kit = brandKits.find(option => option.id === brandKitId) ?? brandKits.find(option => option.isDefault);
+		return { brand: kit?.brand ?? defaultBrand, brandKitId, brandKits, ...(canEdit ? { onBrandKitChange: (next: string | null) => void changeBrandKit(next) } : {}) };
+	}, [brandKitId, brandKits, canEdit, changeBrandKit, defaultBrand]);
 	const saveDocument = useCallback((draft: TemplateDocument) => updateTemplateAction(workspaceId, templateId, { document: draft }), [templateId, workspaceId]);
 	const editor = useDocumentEditor({
 		editable: canEdit,
@@ -86,7 +114,9 @@ export function TemplateEditor({ document, name, templateId, totalVersions, vers
 					)}
 				</div>
 			</PageActions>
-			<DocumentCanvas components document={document} editable={canEdit} editor={editor} workspaceId={workspaceId} />
+			<TemplateBrandContext value={brand}>
+				<DocumentCanvas components document={document} editable={canEdit} editor={editor} workspaceId={workspaceId} />
+			</TemplateBrandContext>
 		</div>
 	);
 }

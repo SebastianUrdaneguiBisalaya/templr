@@ -3,9 +3,11 @@
 import '@react-email/editor/styles/inspector.css';
 import { EditorFocusScope, Inspector, type SlashCommandItem } from '@react-email/editor/ui';
 import { useTranslation } from '@templr/i18n/react';
-import { DEFAULT_SPACER_HEIGHT, SOCIAL_NODE_TYPE, SPACER_NODE_TYPE, socialAttributesSchema } from '@templr/templates/schemas';
+import { COMPONENT_NODE_TYPE, DEFAULT_SPACER_HEIGHT, HTML_NODE_TYPE, SOCIAL_NODE_TYPE, SPACER_NODE_TYPE, socialAttributesSchema } from '@templr/templates/schemas';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@templr/ui/components/tabs';
 import { useCurrentEditor } from '@tiptap/react';
+import { BlockBrandProperties } from './block-brand-properties';
+import { BrandProperties } from './brand-properties';
 import { DarkColorsProperties } from './dark-colors-properties';
 import { SocialProperties } from './social-properties';
 import { SpacerProperties } from './spacer-properties';
@@ -23,7 +25,8 @@ interface EditorSidebarProps {
  * blocks as the `/` menu); "Properties" edits the selected block with the
  * `@react-email/editor` inspector (a spacer, its height; a social block, its
  * networks and icons), or the email's
- * styles and dark mode colors when nothing is selected; "Variables" lists the variables of the
+ * styles, brand kit and dark mode colors when nothing is selected (with the
+ * brand tokens of the selected block); "Variables" lists the variables of the
  * email ({@link VariablesPanel}). Roles that cannot edit see only the
  * variables. The panel is a focus scope of the editor, so using it keeps the
  * selection.
@@ -90,6 +93,7 @@ export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 								{() => (
 									<>
 										<Inspector.Document />
+										<BrandProperties />
 										<DarkColorsProperties />
 									</>
 								)}
@@ -99,6 +103,7 @@ export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 									if (context.nodeType === SOCIAL_NODE_TYPE) {
 										const attributes = socialAttributesSchema.safeParse({
 											alignment: context.getAttr('alignment'),
+											brandLinks: context.getAttr('brandLinks'),
 											links: context.getAttr('links'),
 											size: context.getAttr('size'),
 											style: context.getAttr('style'),
@@ -110,7 +115,16 @@ export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 											/>
 										);
 									}
-									if (context.nodeType !== SPACER_NODE_TYPE) return <Inspector.Node />;
+									if (context.nodeType === COMPONENT_NODE_TYPE || context.nodeType === HTML_NODE_TYPE) return <Inspector.Node />;
+									if (context.nodeType !== SPACER_NODE_TYPE) {
+										const style = context.getAttr('style');
+										return (
+											<>
+												<Inspector.Node />
+												<BlockBrandProperties onStyleChange={next => context.setAttr('style', next)} style={typeof style === 'string' ? style : ''} />
+											</>
+										);
+									}
 									const height = context.getAttr('height');
 									const value = typeof height === 'number' ? height : DEFAULT_SPACER_HEIGHT;
 									return <SpacerProperties height={value} key={value} onHeightChange={next => context.setAttr('height', next)} />;
