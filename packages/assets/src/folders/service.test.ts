@@ -111,8 +111,8 @@ function setup(configured: AssetsResult<true> = success(true)) {
 describe('create, list and rename', () => {
 	test('create a folder with a trimmed name and list folders by name with their image count', async () => {
 		const context = setup();
-		const sales = await context.service.create(WORKSPACE_ID, { name: '  Sales ' });
-		await context.service.create(WORKSPACE_ID, { name: 'black friday' });
+		const sales = await context.service.create(WORKSPACE_ID, { name: '  Sales ' }, ACTOR);
+		await context.service.create(WORKSPACE_ID, { name: 'black friday' }, ACTOR);
 		context.addImage(sales.data?.id ?? '');
 		context.addImage(sales.data?.id ?? '', 'pending');
 
@@ -128,29 +128,44 @@ describe('create, list and rename', () => {
 
 	test('reject empty, long and repeated names, whatever their case', async () => {
 		const { service } = setup();
-		await service.create(WORKSPACE_ID, { name: 'Sales' });
+		await service.create(WORKSPACE_ID, { name: 'Sales' }, ACTOR);
 
-		expect((await service.create(WORKSPACE_ID, { name: '   ' })).error?.code).toBe('invalid_input');
-		expect((await service.create(WORKSPACE_ID, { name: 'x'.repeat(81) })).error?.code).toBe('invalid_input');
-		expect((await service.create(WORKSPACE_ID, { name: 'SALES' })).error?.code).toBe('conflict');
-		expect((await service.create(OTHER_WORKSPACE_ID, { name: 'Sales' })).ok).toBe(true);
+		expect((await service.create(WORKSPACE_ID, { name: '   ' }, ACTOR)).error?.code).toBe('invalid_input');
+		expect((await service.create(WORKSPACE_ID, { name: 'x'.repeat(81) }, ACTOR)).error?.code).toBe('invalid_input');
+		expect((await service.create(WORKSPACE_ID, { name: 'SALES' }, ACTOR)).error?.code).toBe('conflict');
+		expect((await service.create(OTHER_WORKSPACE_ID, { name: 'Sales' }, ACTOR)).ok).toBe(true);
 	});
 
 	test('rename a folder, keeping its own name free and others taken', async () => {
 		const { service } = setup();
-		const sales = await service.create(WORKSPACE_ID, { name: 'Sales' });
-		await service.create(WORKSPACE_ID, { name: 'Logos' });
+		const sales = await service.create(WORKSPACE_ID, { name: 'Sales' }, ACTOR);
+		await service.create(WORKSPACE_ID, { name: 'Logos' }, ACTOR);
 		const id = sales.data?.id ?? '';
 
-		expect((await service.rename(WORKSPACE_ID, id, { name: 'sales' })).data?.name).toBe('sales');
-		expect((await service.rename(WORKSPACE_ID, id, { name: 'logos' })).error?.code).toBe('conflict');
-		expect((await service.rename(OTHER_WORKSPACE_ID, id, { name: 'Mine' })).error?.code).toBe('not_found');
-		expect((await service.rename(WORKSPACE_ID, 'nope', { name: 'Mine' })).error?.code).toBe('not_found');
+		expect((await service.rename(WORKSPACE_ID, id, { name: 'sales' }, ACTOR)).data?.name).toBe('sales');
+		expect((await service.rename(WORKSPACE_ID, id, { name: 'logos' }, ACTOR)).error?.code).toBe('conflict');
+		expect((await service.rename(OTHER_WORKSPACE_ID, id, { name: 'Mine' }, ACTOR)).error?.code).toBe('not_found');
+		expect((await service.rename(WORKSPACE_ID, 'nope', { name: 'Mine' }, ACTOR)).error?.code).toBe('not_found');
+	});
+
+	test('record creating and renaming a folder, but not renaming it to the same name', async () => {
+		const context = setup();
+		const sales = await context.service.create(WORKSPACE_ID, { name: 'Sales' }, ACTOR);
+		const id = sales.data?.id ?? '';
+
+		await context.service.rename(WORKSPACE_ID, id, { name: 'Sales' }, ACTOR);
+		await context.service.rename(WORKSPACE_ID, id, { name: 'Black Friday' }, ACTOR);
+		await context.service.create(WORKSPACE_ID, { name: 'black friday' }, ACTOR);
+
+		expect(context.events).toEqual([
+			{ action: 'asset_folder.created', actor: ACTOR, metadata: { name: 'Sales' }, resourceId: id, workspaceId: WORKSPACE_ID },
+			{ action: 'asset_folder.renamed', actor: ACTOR, metadata: { name: 'Black Friday', previousName: 'Sales' }, resourceId: id, workspaceId: WORKSPACE_ID },
+		]);
 	});
 
 	test('get reads a folder of the workspace only', async () => {
 		const { service } = setup();
-		const sales = await service.create(WORKSPACE_ID, { name: 'Sales' });
+		const sales = await service.create(WORKSPACE_ID, { name: 'Sales' }, ACTOR);
 		const id = sales.data?.id ?? '';
 
 		expect((await service.get(WORKSPACE_ID, id)).data?.name).toBe('Sales');
@@ -162,7 +177,7 @@ describe('create, list and rename', () => {
 describe('remove', () => {
 	test('deletes the folder with its images and their files, recording each uploaded image', async () => {
 		const context = setup();
-		const sales = await context.service.create(WORKSPACE_ID, { name: 'Sales' });
+		const sales = await context.service.create(WORKSPACE_ID, { name: 'Sales' }, ACTOR);
 		const id = sales.data?.id ?? '';
 		const photo = context.addImage(id);
 		context.addImage(id, 'pending');
@@ -171,12 +186,15 @@ describe('remove', () => {
 		expect(context.memory.folders.size).toBe(0);
 		expect(context.memory.assets.size).toBe(0);
 		expect(context.bucket.objects.size).toBe(0);
-		expect(context.events).toEqual([{ action: 'asset.deleted', actor: ACTOR, metadata: { name: 'photo.png' }, resourceId: photo, workspaceId: WORKSPACE_ID }]);
+		expect(context.events.slice(1)).toEqual([
+			{ action: 'asset.deleted', actor: ACTOR, metadata: { name: 'photo.png' }, resourceId: photo, workspaceId: WORKSPACE_ID },
+			{ action: 'asset_folder.deleted', actor: ACTOR, metadata: { deletedImages: 1, name: 'Sales' }, resourceId: id, workspaceId: WORKSPACE_ID },
+		]);
 	});
 
 	test('keeps everything when the bucket fails', async () => {
 		const context = setup();
-		const sales = await context.service.create(WORKSPACE_ID, { name: 'Sales' });
+		const sales = await context.service.create(WORKSPACE_ID, { name: 'Sales' }, ACTOR);
 		const id = sales.data?.id ?? '';
 		context.addImage(id);
 		context.bucket.fail();
@@ -184,12 +202,12 @@ describe('remove', () => {
 		expect((await context.service.remove(WORKSPACE_ID, id, ACTOR)).error?.code).toBe('storage_error');
 		expect(context.memory.folders.size).toBe(1);
 		expect(context.memory.assets.size).toBe(1);
-		expect(context.events).toEqual([]);
+		expect(context.events.map(event => event.action)).toEqual(['asset_folder.created']);
 	});
 
 	test('returns not_found for folders of other workspaces and malformed ids', async () => {
 		const context = setup();
-		const sales = await context.service.create(WORKSPACE_ID, { name: 'Sales' });
+		const sales = await context.service.create(WORKSPACE_ID, { name: 'Sales' }, ACTOR);
 
 		expect((await context.service.remove(OTHER_WORKSPACE_ID, sales.data?.id ?? '', ACTOR)).error?.code).toBe('not_found');
 		expect((await context.service.remove(WORKSPACE_ID, 'nope', ACTOR)).error?.code).toBe('not_found');

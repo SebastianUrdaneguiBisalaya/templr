@@ -405,6 +405,8 @@ export const en = {
 				loadMore: 'Load more',
 			},
 			gallery: {
+				allImages: 'All images',
+				folder: 'Folder',
 				title: 'Insert an image',
 				description: 'Pick one of the images of this workspace.',
 				empty: 'Upload images in Assets, or use “Upload image” in the / menu.',
@@ -933,6 +935,11 @@ export const en = {
 				deleted: 'Image deleted',
 				uploaded: 'Image uploaded',
 			},
+			asset_folder: {
+				created: 'Folder created',
+				deleted: 'Folder deleted',
+				renamed: 'Folder renamed',
+			},
 			component: {
 				created: 'Component created',
 				deleted: 'Component deleted',
@@ -968,6 +975,7 @@ export const en = {
 		resource: {
 			api_key: 'API key',
 			asset: 'Image',
+			asset_folder: 'Folder',
 			component: 'Component',
 			invitation: 'Invitation',
 			member: 'Member',
@@ -985,6 +993,8 @@ export const en = {
 			rateLimit_one: '{{count}} request every {{seconds}} s',
 			rateLimit_other: '{{count}} requests every {{seconds}} s',
 			noLimit: 'no limit',
+			imagesDeleted_one: '{{count}} image deleted with it',
+			imagesDeleted_other: '{{count}} images deleted with it',
 			newRole: 'now {{role}}',
 			ownershipFrom: 'from {{previous}}',
 		},

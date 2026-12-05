@@ -51,7 +51,7 @@ export async function getAssetFolder(userId: string, workspaceId: string, folder
  */
 export async function createAssetFolder(userId: string, workspaceId: string, input: FolderInput): Promise<AssetsResult<AssetFolder>> {
 	const workspace = await authorize(userId, workspaceId, WRITE);
-	return workspace.ok ? await workspaceAssetFolders.create(workspace.data, input) : workspace;
+	return workspace.ok ? await workspaceAssetFolders.create(workspace.data, input, userActor(userId)) : workspace;
 }
 
 /**
@@ -64,7 +64,7 @@ export async function createAssetFolder(userId: string, workspaceId: string, inp
  */
 export async function renameAssetFolder(userId: string, workspaceId: string, folderId: string, input: FolderInput): Promise<AssetsResult<AssetFolder>> {
 	const workspace = await authorize(userId, workspaceId, WRITE);
-	return workspace.ok ? await workspaceAssetFolders.rename(workspace.data, folderId, input) : workspace;
+	return workspace.ok ? await workspaceAssetFolders.rename(workspace.data, folderId, input, userActor(userId)) : workspace;
 }
 
 /**

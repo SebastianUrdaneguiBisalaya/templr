@@ -2,7 +2,8 @@
  * The asset folders logic for an already authorized workspace. Folders are
  * one level deep and group the images of the gallery, so a user (or the AI
  * through the MCP) can work with the images of one folder. Deleting a
- * folder deletes its images too.
+ * folder deletes its images too. Creating, renaming and deleting a folder
+ * are recorded in the audit log.
  *
  * @module
  */
@@ -84,12 +85,15 @@ export function assetFolderService(deps: AssetFolderServiceDeps) {
 		 *
 		 * @param workspaceId - An authorized workspace.
 		 * @param input - The folder's name.
+		 * @param actor - Who created it, for the audit log.
 		 */
-		async create(workspaceId: string, input: FolderInput): Promise<AssetsResult<AssetFolder>> {
+		async create(workspaceId: string, input: FolderInput, actor: AuditActor): Promise<AssetsResult<AssetFolder>> {
 			const name = await freeName(workspaceId, input);
 			if (!name.ok) return name;
 			const created = await attempt('database_error', 'Could not create the folder.', () => repository.insert(workspaceId, name.data));
-			return created.ok ? success(toFolder(created.data)) : created;
+			if (!created.ok) return created;
+			await deps.record({ action: 'asset_folder.created', actor, metadata: { name: created.data.name }, resourceId: created.data.id, workspaceId });
+			return success(toFolder(created.data));
 		},
 
 		/**
@@ -121,14 +125,22 @@ export function assetFolderService(deps: AssetFolderServiceDeps) {
 		 * @param workspaceId - An authorized workspace.
 		 * @param folderId - The folder.
 		 * @param input - The new name.
+		 * @param actor - Who renamed it, for the audit log; nothing is recorded when the name stays the same.
 		 */
-		async rename(workspaceId: string, folderId: string, input: FolderInput): Promise<AssetsResult<AssetFolder>> {
+		async rename(workspaceId: string, folderId: string, input: FolderInput, actor: AuditActor): Promise<AssetsResult<AssetFolder>> {
 			if (!idSchema.safeParse(folderId).success) return notFound();
+			const previous = await attempt('database_error', 'Could not read the folder.', () => repository.find(workspaceId, folderId));
+			if (!previous.ok) return previous;
+			if (!previous.data) return notFound();
 			const name = await freeName(workspaceId, input, folderId);
 			if (!name.ok) return name;
 			const renamed = await attempt('database_error', 'Could not rename the folder.', () => repository.rename(workspaceId, folderId, name.data));
 			if (!renamed.ok) return renamed;
-			return renamed.data ? success(toFolder(renamed.data)) : notFound();
+			if (!renamed.data) return notFound();
+			if (renamed.data.name !== previous.data.name) {
+				await deps.record({ action: 'asset_folder.renamed', actor, metadata: { name: renamed.data.name, previousName: previous.data.name }, resourceId: folderId, workspaceId });
+			}
+			return success(toFolder(renamed.data));
 		},
 
 		/**
@@ -161,6 +173,7 @@ export function assetFolderService(deps: AssetFolderServiceDeps) {
 
 			const ready = images.data.filter(image => image.status === 'ready');
 			for (const image of ready) await deps.record({ action: 'asset.deleted', actor, metadata: nameDetail(image), resourceId: image.id, workspaceId });
+			await deps.record({ action: 'asset_folder.deleted', actor, metadata: { deletedImages: ready.length, name: folder.data.name }, resourceId: folderId, workspaceId });
 			return success({ deletedAssets: ready.length, id: folderId });
 		},
 	};

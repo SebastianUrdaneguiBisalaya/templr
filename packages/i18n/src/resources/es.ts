@@ -407,6 +407,8 @@ export const es: Translation = {
 				loadMore: 'Cargar más',
 			},
 			gallery: {
+				allImages: 'Todas las imágenes',
+				folder: 'Carpeta',
 				title: 'Insertar una imagen',
 				description: 'Elige una de las imágenes de este workspace.',
 				empty: 'Sube imágenes en Assets, o usa “Subir imagen” en el menú /.',
@@ -936,6 +938,11 @@ export const es: Translation = {
 				deleted: 'Imagen eliminada',
 				uploaded: 'Imagen subida',
 			},
+			asset_folder: {
+				created: 'Carpeta creada',
+				deleted: 'Carpeta eliminada',
+				renamed: 'Carpeta renombrada',
+			},
 			component: {
 				created: 'Componente creado',
 				deleted: 'Componente eliminado',
@@ -971,6 +978,7 @@ export const es: Translation = {
 		resource: {
 			api_key: 'API key',
 			asset: 'Imagen',
+			asset_folder: 'Carpeta',
 			component: 'Componente',
 			invitation: 'Invitación',
 			member: 'Miembro',
@@ -988,6 +996,8 @@ export const es: Translation = {
 			rateLimit_one: '{{count}} petición cada {{seconds}} s',
 			rateLimit_other: '{{count}} peticiones cada {{seconds}} s',
 			noLimit: 'sin límite',
+			imagesDeleted_one: '{{count}} imagen eliminada con ella',
+			imagesDeleted_other: '{{count}} imágenes eliminadas con ella',
 			newRole: 'ahora {{role}}',
 			ownershipFrom: 'antes de {{previous}}',
 		},

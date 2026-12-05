@@ -64,6 +64,8 @@ function resourceLabel(t: Translator, resourceType: string): string {
 			return t('audit.resource.api_key');
 		case 'asset':
 			return t('audit.resource.asset');
+		case 'asset_folder':
+			return t('audit.resource.asset_folder');
 		case 'component':
 			return t('audit.resource.component');
 		case 'invitation':
@@ -145,6 +147,14 @@ export function describeAuditEvent(t: Translator, event: AuditEvent, names: Audi
 		case 'workspace.rate_limit_changed':
 			change = rateLimitText(t, metadata);
 			break;
+		case 'asset_folder.renamed':
+			change = updateChange(t, metadata);
+			break;
+		case 'asset_folder.deleted': {
+			const deletedImages = numeric(metadata, 'deletedImages');
+			change = deletedImages === null || deletedImages === 0 ? null : t('audit.change.imagesDeleted', { count: deletedImages });
+			break;
+		}
 		case 'asset.uploaded': {
 			const sizeBytes = numeric(metadata, 'sizeBytes');
 			change = [text(metadata, 'contentType'), sizeBytes === null ? null : formatBytes(names.locale, sizeBytes)].filter(Boolean).join(' · ') || null;
