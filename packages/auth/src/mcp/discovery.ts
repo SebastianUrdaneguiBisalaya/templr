@@ -16,6 +16,11 @@
 
 import { oauthProviderOpenIdConfigMetadata } from '@better-auth/oauth-provider';
 import { auth } from '../authentication/auth';
+import { env } from '../authentication/env';
+import { mcpResourceMetadataUrlOf } from './oauth';
+
+/** The URL of the MCP server's protected resource metadata, for the `WWW-Authenticate` header of a `401`. */
+export const MCP_RESOURCE_METADATA_URL: string = mcpResourceMetadataUrlOf(env.BETTER_AUTH_URL);
 
 /**
  * Serves the protected resource metadata (RFC 9728) and the authorization
