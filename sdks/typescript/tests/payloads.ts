@@ -57,6 +57,7 @@ export const ASSET = {
 	contentType: 'image/png',
 	createdAt: '2026-11-04T09:00:00.000Z',
 	id: ASSET_ID,
+	name: 'logo.png',
 	sizeBytes: 2048,
 	url: 'https://cdn.example.com/assets/logo.png',
 	workspaceId: WORKSPACE_ID,
