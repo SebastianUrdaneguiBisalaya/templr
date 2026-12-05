@@ -6,6 +6,7 @@ import { type BillingApi, billingOperations } from './operations';
 
 const USER_ID = 'user-from-session';
 const PLAN_ID = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
+const PAYMENT_ID = '2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a';
 
 const subscription: BillingSubscription = {
 	amount: 10,
@@ -61,6 +62,17 @@ function setup(options: { readonly configured?: boolean; readonly signedIn?: boo
 							return Promise.resolve({ data: usage, ok: true });
 						},
 					},
+		receipts:
+			options.configured === false
+				? null
+				: {
+						forPayment: (userId, paymentId) => {
+							calls.push(userId);
+							return Promise.resolve(
+								paymentId === PAYMENT_ID ? { data: { html: '<p>Receipt</p>' }, ok: true } : { error: new BillingError('not_found', 'The payment has no receipt.'), ok: false }
+							);
+						},
+					},
 		currentUser: () => Promise.resolve(options.signedIn === false ? { error: new AuthError('unauthorized', 'You must be signed in.'), ok: false } : { data: USER_ID, ok: true }),
 		refresh: () => {
 			refreshes += 1;
@@ -79,6 +91,27 @@ describe('billing operations', () => {
 
 	test('answer not_found for the usage without billing', async () => {
 		expect(await setup({ configured: false }).operations.usage()).toMatchObject({ error: { code: 'not_found' }, ok: false });
+	});
+
+	test('read the receipt of a payment of the session user without refreshing', async () => {
+		const { calls, operations, refreshes } = setup();
+		expect(await operations.receipt(PAYMENT_ID)).toEqual({ data: { html: '<p>Receipt</p>' }, ok: true });
+		expect(calls).toEqual([USER_ID]);
+		expect(refreshes()).toBe(0);
+	});
+
+	test('answer not_found for a payment without a receipt', async () => {
+		expect(await setup().operations.receipt(PLAN_ID)).toMatchObject({ error: { code: 'not_found' }, ok: false });
+	});
+
+	test('reject a payment id that is not a UUID before reading the session', async () => {
+		const { calls, operations } = setup();
+		expect(await operations.receipt('not-a-uuid')).toMatchObject({ ok: false });
+		expect(calls).toEqual([]);
+	});
+
+	test('answer not_found for a receipt without billing', async () => {
+		expect(await setup({ configured: false }).operations.receipt(PAYMENT_ID)).toMatchObject({ error: { code: 'not_found' }, ok: false });
 	});
 
 	test('read the overview of the session user without refreshing', async () => {

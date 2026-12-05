@@ -11,7 +11,8 @@
  * access (`accessFor`): with it, a user has access through their own plan or
  * the plan of the owner of a workspace they belong to. Every approved payment
  * queues one receipt email; `receipts.sendDue` sends the queued ones, right
- * after the webhook and on a schedule for retries.
+ * after the webhook and on a schedule for retries, and
+ * `receiptDocuments.forPayment` renders a receipt for the user to view and print.
  *
  * @example
  * ```ts
@@ -32,6 +33,7 @@ export { type Billing, createBilling } from './manage/manage';
 export {
 	type BillingOverview,
 	type BillingPayment,
+	type BillingPaymentListRow,
 	type BillingPlan,
 	type BillingSubscription,
 	type CreateBillingPlanInput,
@@ -60,6 +62,14 @@ export {
 	type WorkspaceUsage,
 	withinQuota,
 } from './quotas/service';
+export {
+	type ReceiptDocument,
+	type ReceiptDocumentRepository,
+	type ReceiptDocuments,
+	type ReceiptDocumentsDeps,
+	receiptDocuments,
+	receiptFallbackHtml,
+} from './receipts/document';
 export {
 	type BillingReceiptRow,
 	MAX_RECEIPT_ATTEMPTS,

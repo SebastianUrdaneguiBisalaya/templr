@@ -56,7 +56,13 @@ function memoryRepository() {
 		},
 		isEventProcessed: id => Promise.resolve(events.has(id)),
 		listActivePlans: () => Promise.resolve([...plans.values()].filter(row => row.active).sort((a, b) => a.position - b.position)),
-		listPayments: (userId, limit) => Promise.resolve([...payments.values()].filter(row => row.userId === userId).slice(0, limit)),
+		listPayments: (userId, limit) =>
+			Promise.resolve(
+				[...payments.values()]
+					.filter(row => row.userId === userId)
+					.slice(0, limit)
+					.map(row => ({ ...row, hasReceipt: receipts.has(row.mercadopagoPaymentId) }))
+			),
 		markEventProcessed: id => {
 			events.add(id);
 			return Promise.resolve();
@@ -399,7 +405,7 @@ describe('overview', () => {
 		expect(result.data?.plansByPeriod.annual).toEqual([]);
 		expect(result.data?.subscription?.status).toBe('authorized');
 		expect(result.data?.payments).toHaveLength(1);
-		expect(result.data?.payments[0]).toMatchObject({ cardLastFourDigits: '4242', paymentMethodId: 'visa', status: 'approved' });
+		expect(result.data?.payments[0]).toMatchObject({ cardLastFourDigits: '4242', hasReceipt: true, paymentMethodId: 'visa', status: 'approved' });
 	});
 });
 

@@ -29,6 +29,7 @@ export const billingForRequest = billingOperations({
 	billing: billing?.service ?? null,
 	currentUser: currentUserId,
 	quotas: configuredQuotas,
+	receipts: billing?.receiptDocuments ?? null,
 	refresh,
 });
 

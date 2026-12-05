@@ -9,7 +9,7 @@
  */
 
 import type { ActionResult } from '@templr/api';
-import type { BillingSubscription, SubscribeInput } from '@templr/billing';
+import type { BillingSubscription, ReceiptDocument, SubscribeInput } from '@templr/billing';
 import { billingForRequest } from './server';
 
 /** Subscribes the signed-in user to a plan with a card token. */
@@ -20,4 +20,9 @@ export async function subscribeAction(input: SubscribeInput): Promise<ActionResu
 /** Cancels the signed-in user's subscription; it is never charged again. */
 export async function cancelSubscriptionAction(): Promise<ActionResult<BillingSubscription>> {
 	return await billingForRequest.cancel();
+}
+
+/** The receipt of one of the signed-in user's payments, as an HTML document. */
+export async function paymentReceiptAction(paymentId: string): Promise<ActionResult<ReceiptDocument>> {
+	return await billingForRequest.receipt(paymentId);
 }

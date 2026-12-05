@@ -22,6 +22,7 @@ import { type NewReceipt, receiptFor } from '../receipts/variables';
 import type { BillingTierRow } from '../tiers/schemas';
 import {
 	type BillingOverview,
+	type BillingPaymentListRow,
 	type BillingPaymentRow,
 	type BillingPlan,
 	type BillingPlanRow,
@@ -75,8 +76,8 @@ export interface BillingRepository {
 	readonly isEventProcessed: (eventId: string) => Promise<boolean>;
 	/** The active plans, in page order. */
 	readonly listActivePlans: () => Promise<readonly BillingPlanRow[]>;
-	/** The user's latest payments, newest first. */
-	readonly listPayments: (userId: string, limit: number) => Promise<readonly BillingPaymentRow[]>;
+	/** The user's latest payments, newest first, with whether each has a receipt. */
+	readonly listPayments: (userId: string, limit: number) => Promise<readonly BillingPaymentListRow[]>;
 	/** Records that this event was applied. */
 	readonly markEventProcessed: (eventId: string, type: string) => Promise<void>;
 	/** Updates the payment with the same Mercado Pago id, if stored, and returns its row. */

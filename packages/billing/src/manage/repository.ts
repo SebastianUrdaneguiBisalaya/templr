@@ -7,7 +7,7 @@
 
 import { db } from '@templr/database';
 import { billingPayments, billingPlans, billingReceipts, billingSubscriptions, billingTiers, billingWebhookEvents } from '@templr/database/schema';
-import { and, asc, desc, eq, gt, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, gt, ne } from 'drizzle-orm';
 import type { BillingRepository } from './service';
 
 /** The {@link BillingRepository} of the app's database. */
@@ -86,7 +86,14 @@ export const databaseBillingRepository: BillingRepository = {
 	},
 
 	async listPayments(userId, limit) {
-		return await db.select().from(billingPayments).where(eq(billingPayments.userId, userId)).orderBy(desc(billingPayments.createdAt)).limit(limit);
+		const rows = await db
+			.select({ payment: getTableColumns(billingPayments), receiptId: billingReceipts.id })
+			.from(billingPayments)
+			.leftJoin(billingReceipts, eq(billingReceipts.mercadopagoPaymentId, billingPayments.mercadopagoPaymentId))
+			.where(eq(billingPayments.userId, userId))
+			.orderBy(desc(billingPayments.createdAt))
+			.limit(limit);
+		return rows.map(({ payment, receiptId }) => ({ ...payment, hasReceipt: receiptId !== null }));
 	},
 
 	async markEventProcessed(eventId, type) {

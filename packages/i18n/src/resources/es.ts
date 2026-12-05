@@ -1060,6 +1060,14 @@ export const es: Translation = {
 			status: 'Estado',
 			card: 'Tarjeta',
 			refunded: '{{amount}} reembolsado',
+			receipt: 'Comprobante',
+		},
+		paymentReceipt: {
+			open: 'Ver comprobante',
+			title: 'Comprobante',
+			description: 'Para descargarlo, elige “Guardar como PDF” en el diálogo de impresión.',
+			download: 'Descargar PDF',
+			failed: 'No se pudo cargar el comprobante.',
 		},
 		paymentStatus: {
 			pending: 'Pendiente',
