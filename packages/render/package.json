@@ -16,6 +16,7 @@
     "./errors": "./src/errors.ts",
     "./extensions": "./src/render/extensions.tsx",
     "./html": "./src/render/html.ts",
+    "./model": "./src/render/model.ts",
     "./saved": "./src/render/saved.ts",
     "./sections": "./src/render/sections.ts",
     "./social": "./src/render/social.ts",

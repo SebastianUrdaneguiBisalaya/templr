@@ -83,18 +83,24 @@ export function failure(error: RenderError): RenderFailure {
  * @param code - The error category.
  * @param message - A human-readable summary.
  * @param error - The Zod error to convert.
+ * @param formatPath - Writes the path of an issue; by default, its keys joined with `.`.
  */
-export function fromZodError(code: RenderErrorCode, message: string, error: z.ZodError): RenderError {
-	return new RenderError(code, message, { cause: error, issues: describeIssues(error.issues, []) });
+export function fromZodError(code: RenderErrorCode, message: string, error: z.ZodError, formatPath: (path: readonly PropertyKey[]) => string = joinPath): RenderError {
+	return new RenderError(code, message, { cause: error, issues: describeIssues(error.issues, [], formatPath) });
 }
 
-function describeIssues(issues: readonly ZodIssue[], parentPath: readonly PropertyKey[]): string[] {
+/** The keys of a path joined with `.`, e.g. `content.0.attrs`. */
+function joinPath(path: readonly PropertyKey[]): string {
+	return path.map(String).join('.');
+}
+
+function describeIssues(issues: readonly ZodIssue[], parentPath: readonly PropertyKey[], formatPath: (path: readonly PropertyKey[]) => string): string[] {
 	return issues.flatMap(issue => {
 		const path = [...parentPath, ...issue.path];
 		if (issue.code === 'invalid_union' && issue.errors.length > 0) {
 			const closest = issue.errors.reduce((best, branch) => (branch.length < best.length ? branch : best));
-			return describeIssues(closest, path);
+			return describeIssues(closest, path, formatPath);
 		}
-		return [path.length > 0 ? `${path.map(String).join('.')}: ${issue.message}` : issue.message];
+		return [path.length > 0 ? `${formatPath(path)}: ${issue.message}` : issue.message];
 	});
 }

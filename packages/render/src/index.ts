@@ -75,6 +75,7 @@ export {
 } from './render/document';
 export { ComponentNode, createSocialNode, createTemplateExtensions, createVariableNode, HtmlNode, ImageNode, SocialNode, SpacerNode, type TemplateExtensionOptions } from './render/extensions';
 export { fillHtmlBlocks, sanitizeHtmlBlock, sanitizeHtmlBlocks } from './render/html';
+export { templateDocumentJsonSchema, templateDocumentModelSchema, validateTemplateDocument } from './render/model';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
 export { savedTemplateDocumentSchema } from './render/saved';
 export {
