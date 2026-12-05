@@ -7,6 +7,7 @@
  */
 
 import { recordAuditEvent, userActor } from '@templr/audit';
+import { brandKitExists } from '@templr/brand-kits';
 import { db } from '@templr/database';
 import { afterCursor, countOf, cursorOrder, cursorTimestamp, type Page, type SortablePageQuery, toPage } from '@templr/database/pagination';
 import { templates, templateVersions } from '@templr/database/schema';
@@ -145,7 +146,8 @@ export async function readTemplates(workspaceId: string, query: SortablePageQuer
 }
 
 /**
- * Updates the name, the document or both. Requires `template:update`
+ * Updates the name, the document, the brand kit or several of them; the brand
+ * kit must belong to the workspace. Requires `template:update`
  * (`viewer` gets `forbidden`).
  *
  * @param userId - The session user's id; never from the client.
@@ -163,6 +165,13 @@ export async function updateTemplate(userId: string, workspaceId: string, templa
 
 	const parsed = parseUpdateInput(input);
 	if (!parsed.ok) return parsed;
+
+	const brandKitId = parsed.data.brandKitId;
+	if (brandKitId !== undefined && brandKitId !== null) {
+		const exists = await brandKitExists(access.data.workspaceId, brandKitId);
+		if (!exists.ok) return failure(new TemplatesError('database_error', 'Could not read the brand kit.', { cause: exists.error }));
+		if (!exists.data) return failure(new TemplatesError('invalid_input', 'The brand kit does not exist in this workspace.', { issues: ['brandKitId: Brand kit not found.'] }));
+	}
 
 	// The name before a rename, for the audit log.
 	const previous =

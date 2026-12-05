@@ -83,7 +83,7 @@ export const OPERATIONS: readonly OperationSpec[] = [
 		access: 'read',
 		body: renderBody,
 		description:
-			"Renders the latest published version (404 when never published), or the draft with `draft=true`, to email HTML and plain text. Placeholders without a value use their fallback. On Templr Cloud each successful render counts against the monthly renders of the workspace owner's plan, reset each calendar month (UTC); once they are used up the render answers 402 `quota_exceeded`.",
+			"Renders the latest published version (404 when never published), or the draft with `draft=true`, to email HTML and plain text, with the brand kit of the template (or the workspace default): its tokens style the email and its legal links fill the `brand_*` placeholders, unless values are sent for them. Placeholders without a value use their fallback. On Templr Cloud each successful render counts against the monthly renders of the workspace owner's plan, reset each calendar month (UTC); once they are used up the render answers 402 `quota_exceeded`.",
 		errors: [400, 402, 404, 413],
 		method: 'post',
 		operationId: 'renderTemplate',

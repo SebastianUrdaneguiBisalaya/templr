@@ -18,6 +18,7 @@
     "@templr/assets": "workspace:*",
     "@templr/audit": "workspace:*",
     "@templr/auth": "workspace:*",
+    "@templr/brand-kits": "workspace:*",
     "@templr/database": "workspace:*",
     "@templr/render": "workspace:*",
     "@tiptap/core": "catalog:",

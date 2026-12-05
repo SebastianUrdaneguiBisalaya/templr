@@ -30,10 +30,12 @@ export const createTemplateInputSchema = z.object({
 /** The fields of a template update; at least one is required. */
 export const updateTemplateInputSchema = z
 	.object({
+		/** The brand kit the template renders with; `null` for the workspace's default. */
+		brandKitId: z.uuid().nullable().optional(),
 		document: savedTemplateDocumentSchema.optional(),
 		name: templateNameSchema.optional(),
 	})
-	.refine(input => input.document !== undefined || input.name !== undefined, { message: 'Nothing to update.' });
+	.refine(input => input.brandKitId !== undefined || input.document !== undefined || input.name !== undefined, { message: 'Nothing to update.' });
 
 /** The fields of a new template. */
 export type CreateTemplateInput = z.input<typeof createTemplateInputSchema>;
@@ -52,6 +54,8 @@ export interface TemplateSummary {
 
 /** A template with its validated document. */
 export interface Template extends TemplateSummary {
+	/** The brand kit the template renders with; `null` for the workspace's default. */
+	readonly brandKitId: string | null;
 	readonly document: TemplateDocument;
 }
 

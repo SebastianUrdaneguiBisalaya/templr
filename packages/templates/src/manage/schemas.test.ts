@@ -4,6 +4,7 @@ import { MAX_TEMPLATE_NAME_LENGTH, parseCreateInput, parseTemplateId, parseUpdat
 const document = { content: [{ content: [{ text: 'Hello', type: 'text' }], type: 'paragraph' }], type: 'doc' as const };
 
 const row = (stored: TemplateRow['document']): TemplateRow => ({
+	brandKitId: null,
 	createdAt: new Date('2026-11-30T00:00:00Z'),
 	document: stored,
 	id: '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70',

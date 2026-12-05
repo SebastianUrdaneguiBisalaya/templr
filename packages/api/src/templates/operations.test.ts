@@ -12,6 +12,7 @@ const OTHER_WORKSPACE_ID = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const TEMPLATE_ID = '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70';
 
 const template: Template = {
+	brandKitId: null,
 	createdAt: new Date('2026-11-30T00:00:00Z'),
 	document: { content: [], type: 'doc' },
 	id: TEMPLATE_ID,

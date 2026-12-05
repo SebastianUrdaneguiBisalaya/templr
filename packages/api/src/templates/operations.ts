@@ -124,7 +124,7 @@ export function templateOperations(deps: TemplateOperationsDeps) {
 		/** Publishes the draft as a new version. Requires `template:update`. */
 		publish: (workspaceId: string, templateId: string) => write(templateArgs, { templateId, workspaceId }, (userId, args) => templates.publishTemplate(userId, args.workspaceId, args.templateId)),
 
-		/** Updates the name, the draft document or both. Requires `template:update`. */
+		/** Updates the name, the draft document, the brand kit or several of them. Requires `template:update`. */
 		update: (workspaceId: string, templateId: string, input: UpdateTemplateInput) =>
 			write(templateArgs, { templateId, workspaceId }, (userId, args) => templates.updateTemplate(userId, args.workspaceId, args.templateId, input)),
 	};
