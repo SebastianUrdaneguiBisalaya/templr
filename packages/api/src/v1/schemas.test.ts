@@ -27,7 +27,15 @@ const document = {
 
 describe('response schemas match the package types', () => {
 	test('templates and versions', () => {
-		const draft: Template = { createdAt: at, document, id: '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70', name: 'Welcome', updatedAt: at, workspaceId: '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f' };
+		const draft: Template = {
+			brandKitId: null,
+			createdAt: at,
+			document,
+			id: '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70',
+			name: 'Welcome',
+			updatedAt: at,
+			workspaceId: '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f',
+		};
 		const version: TemplateVersion = { document, id: '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a', name: 'Welcome', publishedAt: at, templateId: draft.id, version: 2, workspaceId: draft.workspaceId };
 		const rendered: RenderedTemplate = { html: '<p>Hi friend</p>', text: 'Hi friend' };
 

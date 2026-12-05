@@ -59,8 +59,8 @@ const timestamp = z.iso.datetime({ offset: true });
 /** A template without its document. */
 export const templateSummary = z.strictObject({ createdAt: timestamp, id: z.uuid(), name: z.string(), updatedAt: timestamp, workspaceId: z.uuid() });
 
-/** A template with its draft document. */
-export const template = templateSummary.extend({ document: templateDocumentSchema });
+/** A template with its draft document and its brand kit (`null` for the workspace default). */
+export const template = templateSummary.extend({ brandKitId: z.uuid().nullable(), document: templateDocumentSchema });
 
 /** A published version without its document. */
 export const templateVersionSummary = z.strictObject({ id: z.uuid(), name: z.string(), publishedAt: timestamp, templateId: z.uuid(), version: z.int().min(1), workspaceId: z.uuid() });

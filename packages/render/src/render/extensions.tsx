@@ -12,8 +12,9 @@ import { EmailTheming } from '@react-email/editor/plugins';
 import type { Extensions } from '@tiptap/core';
 import { Img, Link } from 'react-email';
 import { z } from 'zod';
+import type { TemplateBrand } from './brand';
 import { COMPONENT_NODE_TYPE, DEFAULT_SPACER_HEIGHT, HTML_NODE_TYPE, SPACER_NODE_TYPE, spacerHeightSchema } from './document';
-import { SOCIAL_NETWORKS, SOCIAL_NODE_TYPE, socialAttributesSchema, socialIconPath } from './social';
+import { SOCIAL_NETWORKS, SOCIAL_NODE_TYPE, type SocialLink, socialAttributesSchema, socialIconPath } from './social';
 import type { TemplateValues } from './values';
 
 const imageAttributesSchema = z.object({
@@ -269,16 +270,19 @@ export const SpacerNode = EmailNode.create({
  * Creates the social block node: icons of social networks linking to the
  * user's profiles, aligned in one row. The icons are the PNG files the
  * instance serves ({@link socialIconPath}); links without a URL yet render
- * nothing.
+ * nothing. A block set to the brand's links (`brandLinks`) shows the given
+ * brand links instead of its own.
  *
  * @param publicUrl - The public URL of the instance the icons are served from, without a trailing slash; empty for paths relative to the page (the editor).
+ * @param brandLinks - The social links of the template's brand kit.
  */
-export function createSocialNode(publicUrl: string) {
+export function createSocialNode(publicUrl: string, brandLinks: readonly SocialLink[] = []) {
 	return EmailNode.create({
 		addAttributes() {
 			const defaults = socialAttributesSchema.parse({});
 			return {
 				alignment: { default: defaults.alignment },
+				brandLinks: { default: defaults.brandLinks },
 				links: { default: defaults.links },
 				size: { default: defaults.size },
 				style: { default: defaults.style },
@@ -296,7 +300,7 @@ export function createSocialNode(publicUrl: string) {
 		},
 		renderToReactEmail: ({ node, style }) => {
 			const attributes = socialAttributesSchema.parse(node.attrs ?? {});
-			const links = attributes.links.filter(link => link.url !== '');
+			const links = (attributes.brandLinks ? brandLinks : attributes.links).filter(link => link.url !== '');
 			if (links.length === 0) return null;
 			const size = `${attributes.size}px`;
 			return (
@@ -330,6 +334,8 @@ export const SocialNode = createSocialNode('');
 
 /** Options of {@link createTemplateExtensions}. */
 export interface TemplateExtensionOptions {
+	/** The brand the template renders with: its social links fill the social blocks set to them. */
+	readonly brand?: TemplateBrand;
 	/** The public URL of the instance, without a trailing slash, for the social icons; empty for relative paths. */
 	readonly publicUrl?: string;
 }
@@ -345,8 +351,17 @@ export const TEMPLATE_THEME = 'basic';
  * theme ({@link TEMPLATE_THEME}).
  *
  * @param values - The values for the template variables, by key.
- * @param options - Where the social icons are served from.
+ * @param options - Where the social icons are served from and the brand's social links.
  */
 export function createTemplateExtensions(values: TemplateValues = {}, options: TemplateExtensionOptions = {}): Extensions {
-	return [StarterKit, ImageNode, ComponentNode, HtmlNode, SpacerNode, createSocialNode(options.publicUrl ?? ''), createVariableNode(values), EmailTheming.configure({ theme: TEMPLATE_THEME })];
+	return [
+		StarterKit,
+		ImageNode,
+		ComponentNode,
+		HtmlNode,
+		SpacerNode,
+		createSocialNode(options.publicUrl ?? '', options.brand?.socialLinks),
+		createVariableNode(values),
+		EmailTheming.configure({ theme: TEMPLATE_THEME }),
+	];
 }

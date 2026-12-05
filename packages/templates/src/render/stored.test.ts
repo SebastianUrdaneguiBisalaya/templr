@@ -5,6 +5,7 @@ import type { Template } from '../manage/schemas';
 import type { TemplateVersion } from '../versions/schemas';
 
 const template: Template = {
+	brandKitId: null,
 	createdAt: new Date('2026-11-30T00:00:00Z'),
 	document: {
 		content: [
@@ -72,6 +73,10 @@ mock.module('../versions/versions', () => ({
 	readPublishedTemplates: unused,
 	readPublishedVersion: readPublished,
 }));
+
+// The brand kit is read from the database; tests render with an empty brand.
+const emptyBrand = async () => success({ socialLinks: [], tokens: {}, variables: {} });
+mock.module('./brand', () => ({ brandOf: emptyBrand, brandOfTemplate: emptyBrand }));
 
 const { renderDraftTemplate, renderPublishedTemplate, renderWorkspaceTemplate, renderWorkspaceTemplateVersion } = await import('./stored');
 

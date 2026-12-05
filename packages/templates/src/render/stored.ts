@@ -4,6 +4,7 @@
  * @module
  */
 
+import { BRAND_VARIABLE_PREFIX } from '@templr/render/brand';
 import type { templateValuesSchema } from '@templr/render/values';
 import { listTemplateVariables, type TemplateVariable } from '@templr/render/variables';
 import type { z } from 'zod';
@@ -11,14 +12,17 @@ import { getTemplate, readTemplate } from '../manage/manage';
 import type { Template } from '../manage/schemas';
 import type { TemplatesResult } from '../types';
 import { getTemplateVersion, readPublishedVersion } from '../versions/versions';
+import { brandOf, brandOfTemplate } from './brand';
 import { type RenderedTemplate, renderTemplate } from './render';
 import { resolveComponents } from './resolve';
 
-/** Renders a draft with the current content of its components. */
+/** Renders a draft with the current content of its components and its brand kit. */
 async function renderDraft(template: Template, values?: z.input<typeof templateValuesSchema>): Promise<TemplatesResult<RenderedTemplate>> {
 	const document = await resolveComponents(template.workspaceId, template.document);
 	if (!document.ok) return document;
-	return await renderTemplate({ document: document.data, values });
+	const brand = await brandOf(template.workspaceId, template.brandKitId);
+	if (!brand.ok) return brand;
+	return await renderTemplate({ brand: brand.data, document: document.data, values });
 }
 
 /**
@@ -67,7 +71,9 @@ export async function renderWorkspaceTemplateVersion(
 ): Promise<TemplatesResult<RenderedTemplate>> {
 	const found = await getTemplateVersion(userId, workspaceId, templateId, version);
 	if (!found.ok) return found;
-	return await renderTemplate({ document: found.data.document, values });
+	const brand = await brandOfTemplate(found.data.workspaceId, found.data.templateId);
+	if (!brand.ok) return brand;
+	return await renderTemplate({ brand: brand.data, document: found.data.document, values });
 }
 
 /**
@@ -99,12 +105,15 @@ export async function renderDraftTemplate(workspaceId: string, templateId: strin
 export async function renderPublishedTemplate(workspaceId: string, templateId: string, values?: z.input<typeof templateValuesSchema>): Promise<TemplatesResult<RenderedTemplate>> {
 	const version = await readPublishedVersion(workspaceId, templateId);
 	if (!version.ok) return version;
-	return await renderTemplate({ document: version.data.document, values });
+	const brand = await brandOfTemplate(version.data.workspaceId, version.data.templateId);
+	if (!brand.ok) return brand;
+	return await renderTemplate({ brand: brand.data, document: version.data.document, values });
 }
 
 /**
  * Lists the variables of a template's draft, those inside its components
  * included, once per key, in document order; e.g. for the editor preview.
+ * The brand variables are left out: the brand kit fills them.
  * Requires `template:read`.
  *
  * @param userId - The session user's id; never from the client.
@@ -116,5 +125,6 @@ export async function listWorkspaceTemplateVariables(userId: string, workspaceId
 	const template = await getTemplate(userId, workspaceId, templateId);
 	if (!template.ok) return template;
 	const document = await resolveComponents(template.data.workspaceId, template.data.document);
-	return document.ok ? { data: listTemplateVariables(document.data), ok: true } : document;
+	// The brand kit fills its variables (the legal links), so they are not asked for.
+	return document.ok ? { data: listTemplateVariables(document.data).filter(variable => !variable.key.startsWith(BRAND_VARIABLE_PREFIX)), ok: true } : document;
 }

@@ -8,6 +8,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./brand": "./src/render/brand.ts",
     "./color-modes": "./src/render/color-modes.ts",
     "./components": "./src/render/components.ts",
     "./dark-mode": "./src/render/dark-mode.ts",

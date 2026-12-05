@@ -6,6 +6,7 @@ import { SocialNode } from '@templr/render/extensions';
 import { SOCIAL_NETWORKS, type SocialAttributes, socialAttributesSchema, socialIconPath } from '@templr/templates/schemas';
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { Share2Icon } from 'lucide-react';
+import { useTemplateBrand } from './brand-context';
 
 /** The attributes of a social block, or the defaults when they are not valid. */
 export function readSocialAttributes(attrs: NodeViewProps['node']['attrs']): SocialAttributes {
@@ -26,7 +27,10 @@ function readCopiedAttributes(element: HTMLElement): SocialAttributes | null {
 /** A social block in the canvas: its icons as in the email, or a hint while it has no link. */
 function SocialBlockView({ node }: NodeViewProps) {
 	const { t } = useTranslation();
-	const { alignment, links, size, style } = readSocialAttributes(node.attrs);
+	const { brand } = useTemplateBrand();
+	const attributes = readSocialAttributes(node.attrs);
+	const { alignment, size, style } = attributes;
+	const links = attributes.brandLinks ? brand.socialLinks : attributes.links;
 
 	return (
 		<NodeViewWrapper className='component-block' contentEditable={false}>
@@ -70,6 +74,7 @@ export const SocialBlock = SocialNode.extend({
 		const defaults = socialAttributesSchema.parse({});
 		return {
 			alignment: { default: defaults.alignment, parseHTML: element => readCopiedAttributes(element)?.alignment ?? defaults.alignment },
+			brandLinks: { default: defaults.brandLinks, parseHTML: element => readCopiedAttributes(element)?.brandLinks ?? defaults.brandLinks },
 			links: { default: defaults.links, parseHTML: element => readCopiedAttributes(element)?.links ?? defaults.links },
 			size: { default: defaults.size, parseHTML: element => readCopiedAttributes(element)?.size ?? defaults.size },
 			style: { default: defaults.style, parseHTML: element => readCopiedAttributes(element)?.style ?? defaults.style },
