@@ -1,1 +1,12 @@
 @import "@templr/ui/globals.css";
+
+/*
+ * Windows and Linux draw wide, opaque scrollbars that crowd the content, unlike the overlay ones of macOS:
+ * every scroll container gets a thin one with a transparent track.
+ */
+@layer base {
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: color-mix(in oklch, var(--foreground) 20%, transparent) transparent;
+	}
+}
