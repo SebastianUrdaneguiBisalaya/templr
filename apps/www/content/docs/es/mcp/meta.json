@@ -1,0 +1,6 @@
+{
+  "title": "MCP",
+  "icon": "mcp",
+  "root": true,
+  "pages": ["getting-started", "guides"]
+}

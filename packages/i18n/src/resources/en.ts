@@ -1140,6 +1140,14 @@ export const en = {
 			saved: 'Profile saved.',
 			failed: 'We could not save your profile. Please try again.',
 		},
+		mcp: {
+			title: 'Connect your AI',
+			description: 'Use this workspace from Claude, ChatGPT, Codex or any client that supports MCP.',
+			url: 'MCP server URL',
+			copy: 'Copy URL',
+			copyFailed: 'We could not copy the URL. Select it and copy it by hand.',
+			guide: 'Read the setup guide',
+		},
 		deleteAccount: {
 			title: 'Delete account',
 			description: 'Your account is deleted and you are signed out. Your subscription, if you have one, is cancelled.',

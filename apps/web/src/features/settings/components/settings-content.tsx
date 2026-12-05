@@ -1,24 +1,28 @@
+import { MCP_SERVER_URL } from '@templr/auth';
 import { can } from '@templr/auth/permissions';
 import { PageSection } from '@/features/dashboard/components/page-section';
 import { apiKeysForRequest } from '@/lib/api-keys/server';
-import { getT } from '@/lib/i18n';
+import { getLocale, getT } from '@/lib/i18n';
 import { profileForRequest } from '@/lib/profile/server';
 import { getActiveWorkspace } from '@/lib/workspaces/active';
+import { mcpDocsUrl } from '../paths';
 import { AvatarField } from './avatar-field';
 import { DeleteAccountButton } from './delete-account-button';
 import { GeneralSettingsForm } from './general-settings-form';
+import { McpUrlField } from './mcp-url-field';
 import { ProfileForm } from './profile-form';
 import { RateLimitSettingsForm } from './rate-limit-settings-form';
 
 /**
  * The settings page body, one section under another: the user's profile
- * (every member), then the workspace's name and slug and the default API rate
+ * and the MCP server URL (every member), then the workspace's name and slug and the default API rate
  * limit, each only for the roles that may change it, and deleting the
  * account as a last section. The audit log has its own page. It reads the
  * request, so the page renders it inside `<Suspense>`.
  */
 export async function SettingsContent() {
 	const t = await getT();
+	const locale = await getLocale();
 	const workspace = (await getActiveWorkspace())?.active;
 	// Without workspaces the page's `WorkspaceGate` shows an empty state instead.
 	if (!workspace) return null;
@@ -44,6 +48,11 @@ export async function SettingsContent() {
 					) : (
 						<p className='text-sm text-destructive'>{t('settings.profile.loadFailed')}</p>
 					)}
+				</PageSection>
+				<PageSection description={t('settings.mcp.description')} title={t('settings.mcp.title')}>
+					<div className='max-w-xl'>
+						<McpUrlField docsUrl={mcpDocsUrl(locale)} url={MCP_SERVER_URL} />
+					</div>
 				</PageSection>
 				{canUpdate && (
 					<PageSection description={t('settings.general.description')} title={t('settings.general.title')}>

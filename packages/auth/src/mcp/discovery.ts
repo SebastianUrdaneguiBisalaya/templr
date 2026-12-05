@@ -17,7 +17,10 @@
 import { oauthProviderOpenIdConfigMetadata } from '@better-auth/oauth-provider';
 import { auth } from '../authentication/auth';
 import { env } from '../authentication/env';
-import { mcpResourceMetadataUrlOf } from './oauth';
+import { mcpResourceMetadataUrlOf, mcpResourceOf } from './oauth';
+
+/** The URL of this instance's MCP server, the one users give their AI client. */
+export const MCP_SERVER_URL: string = mcpResourceOf(env.BETTER_AUTH_URL);
 
 /** The URL of the MCP server's protected resource metadata, for the `WWW-Authenticate` header of a `401`. */
 export const MCP_RESOURCE_METADATA_URL: string = mcpResourceMetadataUrlOf(env.BETTER_AUTH_URL);
