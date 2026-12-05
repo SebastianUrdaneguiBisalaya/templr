@@ -14,48 +14,43 @@ function brandName(paymentMethodId: string): string {
 	return paymentMethodId.charAt(0).toUpperCase() + paymentMethodId.slice(1);
 }
 
-/** The user's payments: date, amount (and refunds), status and card. Without payments the table is shown without rows. */
+/** The user's payments: date, card, status and amount (and refunds), without a box around the table. Without payments the table is shown without rows. */
 export async function PaymentHistory({ payments }: PaymentHistoryProps) {
 	const t = await getT();
 	const locale = await getLocale();
 	const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
 
 	return (
-		<section className='flex flex-col gap-3'>
-			<h2 className='text-sm font-medium'>{t('billing.payments.title')}</h2>
-			<div className='overflow-hidden rounded-xl border'>
-				<Table>
-					<TableHeader>
-						<TableRow>
-							<TableHead>{t('billing.payments.date')}</TableHead>
-							<TableHead>{t('billing.payments.amount')}</TableHead>
-							<TableHead>{t('billing.payments.status')}</TableHead>
-							<TableHead>{t('billing.payments.card')}</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{payments.map(payment => (
-							<TableRow key={payment.id}>
-								<TableCell className='font-mono text-xs tabular-nums'>{dates.format(payment.paidAt ?? payment.createdAt)}</TableCell>
-								<TableCell className='font-mono text-xs tabular-nums'>
-									{formatMoney(locale, payment.amount, payment.currency)}
-									{payment.amountRefunded > 0 && (
-										<span className='ml-2 text-muted-foreground'>{t('billing.payments.refunded', { amount: formatMoney(locale, payment.amountRefunded, payment.currency) })}</span>
-									)}
-								</TableCell>
-								<TableCell>
-									<ToneBadge tone={PAYMENT_TONES[payment.status]}>{t(`billing.paymentStatus.${payment.status}`)}</ToneBadge>
-								</TableCell>
-								<TableCell className='font-mono text-xs'>
-									{[payment.paymentMethodId ? brandName(payment.paymentMethodId) : null, payment.cardLastFourDigits ? `•••• ${payment.cardLastFourDigits}` : null]
-										.filter(Boolean)
-										.join(' ') || '—'}
-								</TableCell>
-							</TableRow>
-						))}
-					</TableBody>
-				</Table>
-			</div>
-		</section>
+		<Table className='text-[13px]'>
+			<TableHeader>
+				<TableRow className='hover:bg-transparent'>
+					<TableHead className='px-0 text-xs text-muted-foreground'>{t('billing.payments.date')}</TableHead>
+					<TableHead className='px-0 text-xs text-muted-foreground'>{t('billing.payments.card')}</TableHead>
+					<TableHead className='px-0 text-xs text-muted-foreground'>{t('billing.payments.status')}</TableHead>
+					<TableHead className='px-0 text-right text-xs text-muted-foreground'>{t('billing.payments.amount')}</TableHead>
+				</TableRow>
+			</TableHeader>
+			<TableBody>
+				{payments.map(payment => (
+					<TableRow className='border-border/60' key={payment.id}>
+						<TableCell className='px-0 py-3 font-mono tabular-nums'>{dates.format(payment.paidAt ?? payment.createdAt)}</TableCell>
+						<TableCell className='px-0 py-3 font-mono text-muted-foreground'>
+							{[payment.paymentMethodId ? brandName(payment.paymentMethodId) : null, payment.cardLastFourDigits ? `•••• ${payment.cardLastFourDigits}` : null]
+								.filter(Boolean)
+								.join(' ') || '—'}
+						</TableCell>
+						<TableCell className='px-0 py-3'>
+							<ToneBadge tone={PAYMENT_TONES[payment.status]}>{t(`billing.paymentStatus.${payment.status}`)}</ToneBadge>
+						</TableCell>
+						<TableCell className='px-0 py-3 text-right font-mono tabular-nums'>
+							{payment.amountRefunded > 0 && (
+								<span className='mr-2 text-muted-foreground'>{t('billing.payments.refunded', { amount: formatMoney(locale, payment.amountRefunded, payment.currency) })}</span>
+							)}
+							{formatMoney(locale, payment.amount, payment.currency)}
+						</TableCell>
+					</TableRow>
+				))}
+			</TableBody>
+		</Table>
 	);
 }

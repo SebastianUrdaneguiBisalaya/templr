@@ -37,7 +37,7 @@ export function CancelSubscriptionButton() {
 
 	return (
 		<>
-			<Button onClick={() => setOpen(true)} size='sm' variant='outline'>
+			<Button onClick={() => setOpen(true)} size='sm'>
 				{t('billing.subscription.cancel')}
 			</Button>
 			<AlertDialog onOpenChange={setOpen} open={open}>

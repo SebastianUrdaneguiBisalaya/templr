@@ -1,11 +1,11 @@
 import type { QuotaUsage, UsageOverview } from '@templr/billing';
 import { Progress, ProgressLabel } from '@templr/ui/components/progress';
+import { cn } from '@templr/ui/lib/utils';
+import type { ReactNode } from 'react';
 import { getLocale, getT } from '@/lib/i18n';
 import { formatBytes } from '../format';
 
 interface PlanUsageProps {
-	/** Whether the user has a subscription: without one, their own plan is not shown. */
-	readonly subscribed: boolean;
 	readonly usage: UsageOverview;
 }
 
@@ -20,6 +20,9 @@ interface UsageMeterProps {
 	readonly usage: QuotaUsage;
 }
 
+/** From this share of a quota on, its bar turns orange. */
+const NEARLY_FULL_PERCENT = 90;
+
 /** How full a quota is, from 0 to 100; a quota of 0 is full once anything is used. */
 function percentOf({ limit, used }: QuotaUsage): number {
 	if (limit === null) return 0;
@@ -27,34 +30,54 @@ function percentOf({ limit, used }: QuotaUsage): number {
 	return Math.min(100, (used / limit) * 100);
 }
 
-/** One quota: its name, the usage against the limit and a progress bar; an unlimited quota shows only the usage. */
+/**
+ * One quota as a row: its name, a thin bar and the usage against the limit;
+ * an unlimited quota has no bar. Stacked on small screens: name and usage,
+ * then the bar.
+ */
 function UsageMeter({ format, label, limited, unlimited, usage }: UsageMeterProps) {
 	const used = format(usage.used);
+	const value = <span className='text-right font-mono text-[13px] text-muted-foreground tabular-nums sm:order-3'>{usage.limit === null ? unlimited(used) : limited(used, format(usage.limit))}</span>;
 	if (usage.limit === null) {
 		return (
-			<div className='flex flex-wrap gap-3'>
-				<span className='text-sm font-medium'>{label}</span>
-				<span className='ml-auto text-sm text-muted-foreground tabular-nums'>{unlimited(used)}</span>
+			<div className='grid grid-cols-[1fr_auto] items-center gap-x-6 border-b border-border/60 py-3 sm:grid-cols-[1fr_11rem_10rem]'>
+				<span className='text-sm'>{label}</span>
+				{value}
 			</div>
 		);
 	}
+	const percent = percentOf(usage);
 	return (
-		<Progress value={percentOf(usage)}>
-			<ProgressLabel>{label}</ProgressLabel>
-			<span className='ml-auto text-sm text-muted-foreground tabular-nums'>{limited(used, format(usage.limit))}</span>
+		<Progress
+			className={cn(
+				'grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 border-b border-border/60 py-3 sm:grid-cols-[1fr_11rem_10rem]',
+				'[&>[data-slot=progress-track]]:col-span-2 [&>[data-slot=progress-track]]:h-1 sm:[&>[data-slot=progress-track]]:order-2 sm:[&>[data-slot=progress-track]]:col-span-1',
+				percent >= NEARLY_FULL_PERCENT && '[&_[data-slot=progress-indicator]]:bg-orange-700 dark:[&_[data-slot=progress-indicator]]:bg-orange-400'
+			)}
+			value={percent}
+		>
+			<ProgressLabel className='font-normal'>{label}</ProgressLabel>
+			{value}
 		</Progress>
 	);
 }
 
+/** A group of quotas under a small heading: the account, or one owned workspace. */
+function UsageGroup({ children, title }: { readonly children: ReactNode; readonly title: string }) {
+	return (
+		<div className='flex flex-col'>
+			<h3 className='mb-1 text-xs font-medium text-muted-foreground'>{title}</h3>
+			{children}
+		</div>
+	);
+}
+
 /**
- * The plan usage, in two parts that never mix. "Your plan": workspaces owned,
- * API renders this month and image storage, then editors, templates and API
- * keys for each workspace the user owns, all against their own plan;
- * unlimited quotas show the usage without a bar. "Workspaces of others": the
- * workspaces they belong to without owning them, with whose plan each uses;
- * nothing of them counts against the user's plan.
+ * The usage of the user's own plan: workspaces owned, API renders this month
+ * and image storage, then editors, templates and API keys for each workspace
+ * they own. Workspaces of others never count here (`SharedWorkspaces`).
  */
-export async function PlanUsage({ subscribed, usage }: PlanUsageProps) {
+export async function PlanUsage({ usage }: PlanUsageProps) {
 	const t = await getT();
 	const locale = await getLocale();
 	const numbers = new Intl.NumberFormat(locale);
@@ -62,50 +85,22 @@ export async function PlanUsage({ subscribed, usage }: PlanUsageProps) {
 	const bytes = (value: number) => formatBytes(locale, value);
 	const limited = (used: string, limit: string) => t('billing.usage.limited', { limit, used });
 	const unlimited = (used: string) => t('billing.usage.unlimited', { used });
+	const meter = { limited, unlimited };
 
 	return (
-		<>
-			{subscribed && (
-				<section className='flex flex-col gap-3'>
-					<div className='flex flex-col gap-1'>
-						<h2 className='text-sm font-medium'>{t('billing.usage.title')}</h2>
-						<p className='text-sm text-muted-foreground'>{t('billing.usage.description')}</p>
-					</div>
-					<div className='grid gap-6 rounded-xl border bg-card p-5 sm:grid-cols-3'>
-						<UsageMeter format={count} label={t('billing.usage.workspaces')} limited={limited} unlimited={unlimited} usage={usage.workspaces} />
-						<UsageMeter format={count} label={t('billing.usage.renders')} limited={limited} unlimited={unlimited} usage={usage.renders} />
-						<UsageMeter format={bytes} label={t('billing.usage.storage')} limited={limited} unlimited={unlimited} usage={usage.storageBytes} />
-					</div>
-					{usage.ownedWorkspaces.map(workspace => (
-						<div className='flex flex-col gap-4 rounded-xl border bg-card p-5' key={workspace.id}>
-							<h3 className='text-sm font-medium'>{workspace.name}</h3>
-							<div className='grid gap-6 sm:grid-cols-3'>
-								<UsageMeter format={count} label={t('billing.usage.editors')} limited={limited} unlimited={unlimited} usage={workspace.editors} />
-								<UsageMeter format={count} label={t('billing.usage.templates')} limited={limited} unlimited={unlimited} usage={workspace.templates} />
-								<UsageMeter format={count} label={t('billing.usage.apiKeys')} limited={limited} unlimited={unlimited} usage={workspace.apiKeys} />
-							</div>
-						</div>
-					))}
-				</section>
-			)}
-			{usage.sharedWorkspaces.length > 0 && (
-				<section className='flex flex-col gap-3'>
-					<div className='flex flex-col gap-1'>
-						<h2 className='text-sm font-medium'>{t('billing.usage.shared.title')}</h2>
-						<p className='text-sm text-muted-foreground'>{t('billing.usage.shared.description')}</p>
-					</div>
-					<ul className='divide-y rounded-xl border bg-card'>
-						{usage.sharedWorkspaces.map(workspace => (
-							<li className='flex flex-wrap items-center justify-between gap-2 px-5 py-3' key={workspace.id}>
-								<span className='text-sm font-medium'>{workspace.name}</span>
-								<span className='text-sm text-muted-foreground'>
-									{workspace.ownerName ? t('billing.usage.shared.owner', { name: workspace.ownerName }) : t('billing.usage.shared.ownerUnknown')}
-								</span>
-							</li>
-						))}
-					</ul>
-				</section>
-			)}
-		</>
+		<div className='flex flex-col gap-7'>
+			<UsageGroup title={t('billing.usage.account')}>
+				<UsageMeter {...meter} format={count} label={t('billing.usage.workspaces')} usage={usage.workspaces} />
+				<UsageMeter {...meter} format={count} label={t('billing.usage.renders')} usage={usage.renders} />
+				<UsageMeter {...meter} format={bytes} label={t('billing.usage.storage')} usage={usage.storageBytes} />
+			</UsageGroup>
+			{usage.ownedWorkspaces.map(workspace => (
+				<UsageGroup key={workspace.id} title={workspace.name}>
+					<UsageMeter {...meter} format={count} label={t('billing.usage.editors')} usage={workspace.editors} />
+					<UsageMeter {...meter} format={count} label={t('billing.usage.templates')} usage={workspace.templates} />
+					<UsageMeter {...meter} format={count} label={t('billing.usage.apiKeys')} usage={workspace.apiKeys} />
+				</UsageGroup>
+			))}
+		</div>
 	);
 }
