@@ -14,6 +14,7 @@
 import { relations } from 'drizzle-orm';
 import { assetColumns, assetFolderColumns } from './assets';
 import { account, apikeyColumns, invitation, memberColumns, organization, session, userColumns } from './auth';
+import { brandKitColumns } from './brand-kits';
 import { componentColumns } from './components';
 import { liveTable } from './soft-delete';
 import { templateVersionColumns } from './template-versions';
@@ -36,6 +37,9 @@ export const templateVersions = liveTable('template_versions', templateVersionCo
 
 /** The components that are not deleted. */
 export const components = liveTable('components', componentColumns());
+
+/** The brand kits that are not deleted. */
+export const brandKits = liveTable('brand_kits', brandKitColumns());
 
 /** The assets that are not deleted. */
 export const assets = liveTable('assets', assetColumns());

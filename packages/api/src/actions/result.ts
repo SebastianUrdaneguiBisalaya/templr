@@ -9,13 +9,14 @@
 import type { AssetsError, AssetsErrorCode } from '@templr/assets';
 import type { AuthError, AuthErrorCode } from '@templr/auth';
 import type { BillingError, BillingErrorCode } from '@templr/billing';
+import type { BrandKitsError, BrandKitsErrorCode } from '@templr/brand-kits';
 import type { ComponentsError, ComponentsErrorCode } from '@templr/components';
 import { logger } from '@templr/logging';
 import type { TemplatesError, TemplatesErrorCode } from '@templr/templates';
 import type { z } from 'zod';
 
 /** Every error code a Server Action returns. */
-export type ActionErrorCode = AuthErrorCode | TemplatesErrorCode | AssetsErrorCode | ComponentsErrorCode | BillingErrorCode | 'invalid_input';
+export type ActionErrorCode = AuthErrorCode | TemplatesErrorCode | AssetsErrorCode | ComponentsErrorCode | BillingErrorCode | BrandKitsErrorCode | 'invalid_input';
 
 /** A plain, serializable error. */
 export interface ActionError {
@@ -29,7 +30,7 @@ export interface ActionError {
 export type ActionResult<T> = { readonly data: T; readonly ok: true } | { readonly error: ActionError; readonly ok: false };
 
 /** Codes whose message is replaced, because it may describe internals. */
-const SERVER_ERROR_CODES: ReadonlySet<ActionErrorCode> = new Set(['database_error', 'invalid_configuration', 'render_failed', 'storage_error']);
+const SERVER_ERROR_CODES: ReadonlySet<ActionErrorCode> = new Set(['database_error', 'invalid_configuration', 'invalid_settings', 'render_failed', 'storage_error']);
 
 /** Shown instead of the message of a server error. */
 export const SERVER_ERROR_MESSAGE = 'Something went wrong. Try again later.';
@@ -41,7 +42,7 @@ const log = logger.child({ module: 'actions' });
  *
  * @param error - The error returned by `@templr/auth`, `@templr/templates`, `@templr/assets`, `@templr/components` or `@templr/billing`.
  */
-export function toActionError(error: AuthError | TemplatesError | AssetsError | ComponentsError | BillingError): ActionError {
+export function toActionError(error: AuthError | TemplatesError | AssetsError | ComponentsError | BillingError | BrandKitsError): ActionError {
 	const issues = 'issues' in error ? error.issues : [];
 	if (!SERVER_ERROR_CODES.has(error.code)) return { code: error.code, issues, message: error.message };
 	log.error({ code: error.code, err: error }, 'Server action failed');
@@ -54,7 +55,7 @@ export function toActionError(error: AuthError | TemplatesError | AssetsError | 
  * @param result - The result returned by a package.
  */
 export function toActionResult<T>(
-	result: { readonly data: T; readonly ok: true } | { readonly error: AuthError | TemplatesError | AssetsError | ComponentsError | BillingError; readonly ok: false }
+	result: { readonly data: T; readonly ok: true } | { readonly error: AuthError | TemplatesError | AssetsError | ComponentsError | BillingError | BrandKitsError; readonly ok: false }
 ): ActionResult<T> {
 	return result.ok ? { data: result.data, ok: true } : { error: toActionError(result.error), ok: false };
 }

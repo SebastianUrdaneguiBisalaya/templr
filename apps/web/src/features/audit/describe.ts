@@ -10,6 +10,7 @@ import { API_KEY_SCOPES } from '@templr/auth/api-keys/schemas';
 import type { WorkspaceRole } from '@templr/auth/permissions';
 import type { Translator } from '@templr/i18n';
 import { formatBytes } from '@/features/billing/format';
+import { brandKitPath } from '@/features/brand-kits/paths';
 import { componentPath } from '@/features/components/paths';
 import { templatePath } from '@/features/templates/paths';
 
@@ -66,6 +67,8 @@ function resourceLabel(t: Translator, resourceType: string): string {
 			return t('audit.resource.asset');
 		case 'asset_folder':
 			return t('audit.resource.asset_folder');
+		case 'brand_kit':
+			return t('audit.resource.brand_kit');
 		case 'component':
 			return t('audit.resource.component');
 		case 'invitation':
@@ -89,7 +92,7 @@ function rateLimitText(t: Translator, metadata: AuditMetadata): string {
 	return t('audit.change.rateLimit', { count: maxRequests, seconds: windowSeconds });
 }
 
-/** What changed in an update of a template or component. */
+/** What changed in an update of a template, component or brand kit. */
 function updateChange(t: Translator, metadata: AuditMetadata): string | null {
 	const previousName = text(metadata, 'previousName');
 	if (previousName !== null) return t('audit.change.renamed', { previous: previousName });
@@ -99,12 +102,27 @@ function updateChange(t: Translator, metadata: AuditMetadata): string | null {
 		if (renamedTo !== null) return t('audit.change.variableRenamed', { to: renamedTo, variable });
 		if (flag(metadata, 'fallbackChanged')) return t('audit.change.fallbackChanged', { variable });
 	}
+	if (flag(metadata, 'settingsChanged')) return t('audit.change.settingsEdited');
 	return flag(metadata, 'documentChanged') ? t('audit.change.contentEdited') : null;
+}
+
+/** The page of a template, component or brand kit; `null` for other resources. */
+function resourceHref(resourceType: string, resourceId: string): string | null {
+	switch (resourceType) {
+		case 'template':
+			return templatePath(resourceId);
+		case 'component':
+			return componentPath(resourceId);
+		case 'brand_kit':
+			return brandKitPath(resourceId);
+		default:
+			return null;
+	}
 }
 
 /**
  * Describes an event: what it happened to, what changed, a link to the
- * template or component while it exists, and the labeled details.
+ * template, component or brand kit while it exists, and the labeled details.
  *
  * @param t - The translator of the request.
  * @param event - A stored event.
@@ -122,6 +140,7 @@ export function describeAuditEvent(t: Translator, event: AuditEvent, names: Audi
 	switch (event.action) {
 		case 'template.updated':
 		case 'component.updated':
+		case 'brand_kit.updated':
 			change = updateChange(t, metadata);
 			break;
 		case 'template.published': {
@@ -179,7 +198,7 @@ export function describeAuditEvent(t: Translator, event: AuditEvent, names: Audi
 		}
 	}
 
-	const href = !event.resourceExists ? null : event.resourceType === 'template' ? templatePath(event.resourceId) : event.resourceType === 'component' ? componentPath(event.resourceId) : null;
+	const href = !event.resourceExists ? null : resourceHref(event.resourceType, event.resourceId);
 	const resource = resourceLabel(t, event.resourceType);
 	const rows: AuditDetailRow[] = [{ label: t('audit.detail.resource'), value: resource }];
 	if (subject !== null) rows.push({ label: t('audit.detail.name'), value: subject });
