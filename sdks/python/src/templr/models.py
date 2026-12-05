@@ -178,6 +178,35 @@ class AuditEvent(TemplrModel):
     created_at: datetime
 
 
+class Payment(TemplrModel):
+    """A payment of the workspace owner's subscription. Never holds card numbers or tokens.
+
+    Attributes:
+        id: The payment id.
+        status: The status, as Mercado Pago reports it, e.g. ``approved``, ``rejected`` or ``refunded``.
+        amount: The charged amount, in ``currency``.
+        amount_refunded: How much of the amount was refunded; ``0`` when nothing was.
+        currency: The ISO 4217 code of the currency, e.g. ``USD``.
+        payment_method_id: The card brand, e.g. ``visa``, when known.
+        card_last_four_digits: The last four digits of the card, when known.
+        paid_at: When the payment was approved; ``None`` while it is not.
+        created_at: When the payment was created.
+        receipt_url: The page of the app that opens the receipt, where the workspace owner can print it
+            as PDF; ``None`` when the payment has no receipt (only approved payments get one).
+    """
+
+    id: str
+    status: str
+    amount: float
+    amount_refunded: float
+    currency: str
+    payment_method_id: str | None
+    card_last_four_digits: str | None
+    paid_at: datetime | None
+    created_at: datetime
+    receipt_url: str | None
+
+
 class PresignedUpload(TemplrModel):
     """Where and how to upload the file of a pending image upload.
 

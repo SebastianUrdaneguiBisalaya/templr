@@ -84,6 +84,7 @@ OPERATIONS = [
     Operation("confirmAssetUpload", lambda c: c.assets.confirm(payloads.ASSET_ID), payloads.ASSET),
     Operation("deleteAsset", lambda c: c.assets.delete(payloads.ASSET_ID), payloads.DELETED),
     Operation("listAuditEvents", lambda c: c.audit_events.list(cursor="abc", limit=10), payloads.AUDIT_EVENT_PAGE),
+    Operation("listPayments", lambda c: c.payments.list(cursor="abc", limit=10), payloads.PAYMENT_PAGE),
     Operation("getOpenApiDocument", lambda c: c.get_openapi_document(), {"openapi": "3.1.0"}),
 ]
 

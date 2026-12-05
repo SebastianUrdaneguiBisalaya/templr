@@ -102,6 +102,25 @@ async def test_audit_events(respx_mock: respx.MockRouter, async_client: AsyncTem
 
 
 @respx.mock(base_url=BASE_URL)
+async def test_payments(respx_mock: respx.MockRouter, async_client: AsyncTemplr) -> None:
+    assert isinstance(payloads.PAYMENT, dict)
+    second = {"items": [{**payloads.PAYMENT, "id": "second"}], "nextCursor": None, "total": 2}
+    respx_mock.get("/api/v1/payments").mock(
+        side_effect=[
+            httpx.Response(200, json=payloads.PAYMENT_PAGE),
+            httpx.Response(200, json={"items": [payloads.PAYMENT], "nextCursor": "next", "total": 2}),
+            httpx.Response(200, json=second),
+        ]
+    )
+
+    assert (await async_client.payments.list()).total == 1
+    assert [payment.id async for payment in async_client.payments.list_all()] == [
+        "3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a",
+        "second",
+    ]
+
+
+@respx.mock(base_url=BASE_URL)
 async def test_openapi_document(respx_mock: respx.MockRouter, async_client: AsyncTemplr) -> None:
     respx_mock.get("/api/v1/openapi.json").respond(200, json={"openapi": "3.1.0"})
     assert (await async_client.get_openapi_document())["openapi"] == "3.1.0"

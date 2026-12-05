@@ -8,7 +8,16 @@ import httpx
 from pydantic import JsonValue, TypeAdapter
 
 from ._transport import DEFAULT_TIMEOUT, ApiRequest, AsyncTransport, SyncTransport
-from .resources import Assets, AsyncAssets, AsyncAuditEvents, AsyncTemplates, AuditEvents, Templates
+from .resources import (
+    Assets,
+    AsyncAssets,
+    AsyncAuditEvents,
+    AsyncPayments,
+    AsyncTemplates,
+    AuditEvents,
+    Payments,
+    Templates,
+)
 
 _DOCUMENT = TypeAdapter(dict[str, JsonValue])
 _OPENAPI_DOCUMENT = ApiRequest("GET", "/api/v1/openapi.json")
@@ -29,11 +38,13 @@ class Templr:
         templates: List, get and render templates.
         assets: Upload, list and delete images.
         audit_events: Read the audit log; requires a key with the ``audit`` grant.
+        payments: Read the payments of the workspace owner's subscription; requires a key with the ``billing`` grant.
     """
 
     templates: Templates
     assets: Assets
     audit_events: AuditEvents
+    payments: Payments
 
     def __init__(
         self,
@@ -59,6 +70,7 @@ class Templr:
         self.templates = Templates(self._transport)
         self.assets = Assets(self._transport)
         self.audit_events = AuditEvents(self._transport)
+        self.payments = Payments(self._transport)
 
     def get_openapi_document(self) -> dict[str, JsonValue]:
         """Gets the OpenAPI 3.1 document of the API served by this instance."""
@@ -94,11 +106,13 @@ class AsyncTemplr:
         templates: List, get and render templates.
         assets: Upload, list and delete images.
         audit_events: Read the audit log; requires a key with the ``audit`` grant.
+        payments: Read the payments of the workspace owner's subscription; requires a key with the ``billing`` grant.
     """
 
     templates: AsyncTemplates
     assets: AsyncAssets
     audit_events: AsyncAuditEvents
+    payments: AsyncPayments
 
     def __init__(
         self,
@@ -117,6 +131,7 @@ class AsyncTemplr:
         self.templates = AsyncTemplates(self._transport)
         self.assets = AsyncAssets(self._transport)
         self.audit_events = AsyncAuditEvents(self._transport)
+        self.payments = AsyncPayments(self._transport)
 
     async def get_openapi_document(self) -> dict[str, JsonValue]:
         """Gets the OpenAPI 3.1 document of the API served by this instance."""

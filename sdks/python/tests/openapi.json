@@ -327,6 +327,128 @@
           }
         ]
       },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "The charged amount, in `currency`."
+          },
+          "amountRefunded": {
+            "type": "number",
+            "description": "How much of the amount was refunded, in `currency`; `0` when nothing was."
+          },
+          "cardLastFourDigits": {
+            "description": "The last four digits of the card, when known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "currency": {
+            "type": "string",
+            "description": "The ISO 4217 code of the currency, e.g. `USD`."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "paidAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the payment was approved; `null` while it is not."
+          },
+          "paymentMethodId": {
+            "description": "The card brand, e.g. `visa`, when known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receiptUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The page of the app that opens the receipt of the payment, where the workspace owner can print it as PDF; `null` when the payment has no receipt (only approved payments get one)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "authorized",
+              "in_process",
+              "in_mediation",
+              "rejected",
+              "cancelled",
+              "refunded",
+              "charged_back"
+            ],
+            "description": "The status of the payment, as Mercado Pago reports it."
+          }
+        },
+        "required": [
+          "amount",
+          "amountRefunded",
+          "cardLastFourDigits",
+          "createdAt",
+          "currency",
+          "id",
+          "paidAt",
+          "paymentMethodId",
+          "receiptUrl",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "PaymentPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payment"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "additionalProperties": false
+      },
       "RenderedTemplate": {
         "type": "object",
         "properties": {
@@ -1415,6 +1537,99 @@
         ]
       }
     },
+    "/api/v1/payments": {
+      "get": {
+        "description": "Lists the payments of the workspace owner's subscription, newest first: date, card, status, amount, refunded amount and currency, with the link to the receipt in the app, where the owner can print it as PDF. Requires a key with the `billing` grant, which only the workspace owner can give.",
+        "operationId": "listPayments",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPage"
+                }
+              }
+            },
+            "description": "A page of payments."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request (`invalid_input`, `validation_error`)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing, unknown or expired API key (`unauthorized`)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key scope does not allow this (`forbidden`)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key is over its rate limit (`rate_limited`); see `Retry-After`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unexpected error (`internal_error`, `database_error`, `render_failed`)."
+          }
+        },
+        "summary": "List payments",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
     "/api/v1/assets": {
       "get": {
         "description": "Lists the confirmed images of the workspace, newest first, with their public URLs. Requires a `read` or `write` key.",
@@ -1935,6 +2150,10 @@
     {
       "description": "Read the workspace audit log.",
       "name": "Audit"
+    },
+    {
+      "description": "Read the payments of the workspace owner's subscription.",
+      "name": "Billing"
     },
     {
       "description": "This document.",
