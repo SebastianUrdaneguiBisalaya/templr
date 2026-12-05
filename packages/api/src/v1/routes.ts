@@ -8,7 +8,7 @@
  */
 
 import { apiRoute, preflightRoute } from '../http/route';
-import { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets } from './assets';
+import { confirmAssetUpload, createAssetUpload, deleteAsset, importAsset, listAssetFolders, listAssets, updateAsset } from './assets';
 import { listAuditEvents } from './audit';
 import type { StaticRouteContext } from './context';
 import { buildOpenApiDocument } from './openapi';
@@ -24,7 +24,9 @@ const getOpenApiDocument = apiRoute('/api/v1/openapi.json', (_request: Request, 
 /** The v1 routes; see the module documentation. */
 export const V1_ROUTES = {
 	'/api/v1/assets': { GET: listAssets, OPTIONS: preflightRoute('/api/v1/assets', ['GET', 'POST']), POST: createAssetUpload },
-	'/api/v1/assets/[id]': { DELETE: deleteAsset, OPTIONS: preflightRoute('/api/v1/assets/[id]', ['DELETE']) },
+	'/api/v1/asset-folders': { GET: listAssetFolders, OPTIONS: preflightRoute('/api/v1/asset-folders', ['GET']) },
+	'/api/v1/assets/import': { OPTIONS: preflightRoute('/api/v1/assets/import', ['POST']), POST: importAsset },
+	'/api/v1/assets/[id]': { DELETE: deleteAsset, OPTIONS: preflightRoute('/api/v1/assets/[id]', ['DELETE', 'PATCH']), PATCH: updateAsset },
 	'/api/v1/assets/[id]/confirm': { OPTIONS: preflightRoute('/api/v1/assets/[id]/confirm', ['POST']), POST: confirmAssetUpload },
 	'/api/v1/audit-events': { GET: listAuditEvents, OPTIONS: preflightRoute('/api/v1/audit-events', ['GET']) },
 	'/api/v1/payments': { GET: listPayments, OPTIONS: preflightRoute('/api/v1/payments', ['GET']) },

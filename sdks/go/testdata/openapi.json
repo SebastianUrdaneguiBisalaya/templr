@@ -43,7 +43,7 @@
                 "type": "null"
               }
             ],
-            "description": "The height in pixels; `null` when it is not known."
+            "description": "The height in pixels, read from the image by the server; `null` for images uploaded before it was read."
           },
           "id": {
             "type": "string",
@@ -55,6 +55,11 @@
               "string",
               "null"
             ]
+          },
+          "previewUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "The public URL of a small WebP preview, at most 256 pixels on its longest side; the image URL itself for images uploaded before previews existed."
           },
           "sizeBytes": {
             "type": "integer",
@@ -76,7 +81,7 @@
                 "type": "null"
               }
             ],
-            "description": "The width in pixels; `null` when it is not known."
+            "description": "The width in pixels, read from the image by the server; `null` for images uploaded before it was read."
           },
           "workspaceId": {
             "type": "string",
@@ -92,10 +97,69 @@
           "height",
           "id",
           "name",
+          "previewUrl",
           "sizeBytes",
           "url",
           "width",
           "workspaceId"
+        ],
+        "additionalProperties": false
+      },
+      "AssetFolder": {
+        "type": "object",
+        "properties": {
+          "assetCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "How many uploaded images it holds."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "assetCount",
+          "createdAt",
+          "id",
+          "name",
+          "updatedAt",
+          "workspaceId"
+        ],
+        "additionalProperties": false
+      },
+      "AssetFolderList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetFolder"
+            }
+          }
+        },
+        "required": [
+          "items"
         ],
         "additionalProperties": false
       },
@@ -5109,9 +5173,72 @@
         ]
       }
     },
+    "/api/v1/asset-folders": {
+      "get": {
+        "description": "Lists the folders of the workspace by name, with how many images each holds. Not paginated. Requires a `read` or `write` key.",
+        "operationId": "listAssetFolders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetFolderList"
+                }
+              }
+            },
+            "description": "The folders."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing, unknown or expired API key (`unauthorized`)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key scope does not allow this (`forbidden`)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key is over its rate limit (`rate_limited`); see `Retry-After`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unexpected error (`internal_error`, `database_error`, `render_failed`)."
+          }
+        },
+        "summary": "List image folders",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
     "/api/v1/assets": {
       "get": {
-        "description": "Lists the confirmed images of the workspace, newest first, with their public URLs. Requires a `read` or `write` key.",
+        "description": "Lists the confirmed images of the workspace, newest first, with their public URLs, their size in pixels and a small preview: every image, those of one folder with `folder` (`root` for those outside every folder), and with `search` only those whose file name or description contains the text. 404 when the folder belongs to another workspace. Requires a `read` or `write` key.",
         "operationId": "listAssets",
         "parameters": [
           {
@@ -5131,6 +5258,35 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "folder",
+            "required": false,
+            "schema": {
+              "description": "Only the images of this folder: its id, or `root` for the images outside every folder. Every image when left out.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "root"
+                },
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "description": "Only the images whose file name or description contains this text, whatever its case.",
+              "type": "string",
+              "maxLength": 100
             }
           }
         ],
@@ -5175,6 +5331,16 @@
             },
             "description": "The API key scope does not allow this (`forbidden`)."
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not found, or it belongs to another workspace (`not_found`)."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -5212,7 +5378,7 @@
         ]
       },
       "post": {
-        "description": "Starts an image upload. Send `upload.fields`, then the file as the last field, as `multipart/form-data` to `upload.url` before `expiresAt`; the bucket rejects other types and larger files. Then confirm the upload. Requires a `write` key.",
+        "description": "Starts an image upload, into a folder with `folderId`. Send `upload.fields`, then the file as the last field, as `multipart/form-data` to `upload.url` before `expiresAt`; the bucket rejects other types and larger files. Then confirm the upload. Requires a `write` key.",
         "operationId": "createAssetUpload",
         "parameters": [],
         "requestBody": {
@@ -5244,16 +5410,6 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                  },
-                  "width": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 20000
-                  },
-                  "height": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 20000
                   }
                 },
                 "required": [
@@ -5316,6 +5472,16 @@
             },
             "description": "The API key scope does not allow this (`forbidden`)."
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not found, or it belongs to another workspace (`not_found`)."
+          },
           "413": {
             "content": {
               "application/json": {
@@ -5373,9 +5539,173 @@
         ]
       }
     },
+    "/api/v1/assets/import": {
+      "post": {
+        "description": "Downloads a PNG, JPEG, GIF or WebP image of at most 5 MiB from a public `http` or `https` URL (default ports, at most 3 redirects) and stores it, into a folder with `folderId`, with its size in pixels read from the image and a small preview. URLs that resolve to private, loopback or link-local addresses are refused with 400. On Templr Cloud, 402 `quota_exceeded` when the image does not fit the storage of the workspace owner's plan. Recorded in the audit log. Requires a `write` key.",
+        "operationId": "importAsset",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "format": "uri"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "folderId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Asset"
+                }
+              }
+            },
+            "description": "The stored image."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request (`invalid_input`, `validation_error`)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing, unknown or expired API key (`unauthorized`)."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The plan of the workspace owner does not allow more, or its renders of this month are used up (`quota_exceeded`). Only on Templr Cloud."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key scope does not allow this (`forbidden`)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not found, or it belongs to another workspace (`not_found`)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The body is over 1048576 bytes (`payload_too_large`)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key is over its rate limit (`rate_limited`); see `Retry-After`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unexpected error (`internal_error`, `database_error`, `render_failed`)."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The bucket failed the request (`storage_error`)."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Image uploads are not configured on this instance (`storage_not_configured`)."
+          }
+        },
+        "summary": "Upload an image from a URL",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
     "/api/v1/assets/{id}/confirm": {
       "post": {
-        "description": "Confirms an upload once the file is in the bucket and returns the image with its public URL. Confirming twice is harmless. Requires a `write` key.",
+        "description": "Confirms an upload once the file is in the bucket and returns the image with its public URL, its size in pixels read from the file and a small preview. A file that is not the declared image is deleted and answers 400. Confirming twice is harmless. Requires a `write` key.",
         "operationId": "confirmAssetUpload",
         "parameters": [
           {
@@ -5497,8 +5827,154 @@
       }
     },
     "/api/v1/assets/{id}": {
+      "patch": {
+        "description": "Changes the description of an image (its alt text; `null` or an empty text clears it), moves it to a folder (`null` for the root), or both. 404 when the image or the folder belongs to another workspace. Requires a `write` key.",
+        "operationId": "updateAsset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "folderId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Asset"
+                }
+              }
+            },
+            "description": "The updated image."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request (`invalid_input`, `validation_error`)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing, unknown or expired API key (`unauthorized`)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key scope does not allow this (`forbidden`)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not found, or it belongs to another workspace (`not_found`)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The body is over 1048576 bytes (`payload_too_large`)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key is over its rate limit (`rate_limited`); see `Retry-After`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unexpected error (`internal_error`, `database_error`, `render_failed`)."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Image uploads are not configured on this instance (`storage_not_configured`)."
+          }
+        },
+        "summary": "Update an image",
+        "tags": [
+          "Assets"
+        ]
+      },
       "delete": {
-        "description": "Deletes an image from the bucket. Templates that use it will show a broken image. Requires a `write` key.",
+        "description": "Deletes an image and its preview from the bucket. Templates that use it will show a broken image. Requires a `write` key.",
         "operationId": "deleteAsset",
         "parameters": [
           {
@@ -5638,7 +6114,7 @@
       "name": "Templates"
     },
     {
-      "description": "Upload and manage template images.",
+      "description": "Upload, search and organize template images and their folders.",
       "name": "Assets"
     },
     {

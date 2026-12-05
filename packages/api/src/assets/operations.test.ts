@@ -22,6 +22,7 @@ const asset: Asset = {
 	height: 64,
 	id: ASSET_ID,
 	name: 'logo.png',
+	previewUrl: 'https://cdn.example.com/w/a.preview.webp',
 	sizeBytes: 2048,
 	url: 'https://cdn.example.com/w/a.png',
 	width: 128,
