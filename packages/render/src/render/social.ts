@@ -81,6 +81,8 @@ export type SocialLink = z.output<typeof socialLinkSchema>;
 /** The attributes of a social block, with the defaults of a new one. */
 export const socialAttributesSchema = z.object({
 	alignment: z.enum(['left', 'center', 'right']).default('center'),
+	/** Whether the block shows the social links of the template's brand kit instead of its own `links`. */
+	brandLinks: z.boolean().default(false),
 	links: z.array(socialLinkSchema).max(MAX_SOCIAL_LINKS).default([]),
 	size: z.number().int().min(MIN_SOCIAL_ICON_SIZE).max(MAX_SOCIAL_ICON_SIZE).default(32),
 	style: z.enum(SOCIAL_ICON_STYLES).default('color'),

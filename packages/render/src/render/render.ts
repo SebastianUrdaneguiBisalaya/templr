@@ -11,6 +11,7 @@ import { Editor, getSchema } from '@tiptap/core';
 import { z } from 'zod';
 import { failure, fromZodError, RenderError, success } from '../errors';
 import type { RenderResult } from '../types';
+import { applyBrand, BRAND_VARIABLE_PREFIX, type TemplateBrandInput, templateBrandSchema } from './brand';
 import { addDarkMode, parseDarkColors } from './dark-mode';
 import { type TemplateDocument, templateDocumentSchema } from './document';
 import { createTemplateExtensions } from './extensions';
@@ -19,6 +20,8 @@ import { parseTemplateValues, type templateValuesSchema } from './values';
 
 /** Input of {@link renderTemplate}. */
 export interface RenderTemplateInput {
+	/** The brand kit the template follows: its tokens replace the token references, its variables fill the brand variables and its social links the social blocks set to them. Without one, references take their fallbacks. */
+	readonly brand?: TemplateBrandInput;
 	/** The template document, usually read from the database. Validated before rendering. */
 	readonly document: z.input<typeof templateDocumentSchema>;
 	/** The public URL the social icons are loaded from, e.g. the bucket they are uploaded to. Defaults to `BETTER_AUTH_URL`; without it, icon paths are relative. */
@@ -37,8 +40,9 @@ export interface RenderedTemplate {
 
 /**
  * Renders a template document to email HTML and plain text. The variables of
- * HTML blocks are filled in and the blocks sanitized first; the dark mode
- * colors, when set, add their rules to the HTML.
+ * HTML blocks are filled in and the blocks sanitized first; the brand's
+ * tokens and variables are applied before that; the dark mode colors, when
+ * set, add their rules to the HTML.
  *
  * @example
  * ```ts
@@ -48,7 +52,7 @@ export interface RenderedTemplate {
  * ```
  *
  * @param input - The document and the values for its variables.
- * @returns The HTML and text, `invalid_document`, `invalid_input` for invalid values, or `render_failed`.
+ * @returns The HTML and text, `invalid_document`, `invalid_input` for invalid values or brand, or `render_failed`.
  */
 export async function renderTemplate(input: RenderTemplateInput): Promise<RenderResult<RenderedTemplate>> {
 	const parsed = templateDocumentSchema.safeParse(input.document);
@@ -56,18 +60,24 @@ export async function renderTemplate(input: RenderTemplateInput): Promise<Render
 		return failure(fromZodError('invalid_document', 'The template document is invalid.', parsed.error));
 	}
 
-	const values = parseTemplateValues(input.values);
-	if (!values.ok) return values;
+	const brand = templateBrandSchema.safeParse(input.brand ?? {});
+	if (!brand.success) return failure(fromZodError('invalid_input', 'The brand is invalid.', brand.error));
 
-	const darkColors = parseDarkColors(parsed.data);
+	const given = parseTemplateValues(input.values);
+	if (!given.ok) return given;
+	// The brand variables (legal links) are defaults: values given for them win.
+	const values = { ...brand.data.variables, ...given.data };
+
+	const branded = applyBrand(parsed.data, { ...brand.data, variables: Object.fromEntries(Object.entries(values).filter(([key]) => key.startsWith(BRAND_VARIABLE_PREFIX))) });
+	const darkColors = parseDarkColors(branded);
 	if (!darkColors.success) return failure(fromZodError('invalid_document', 'The dark mode colors of the template are invalid.', darkColors.error));
 
-	const extensions = createTemplateExtensions(values.data, { publicUrl: resolvePublicUrl(input.publicUrl) });
-	const checked = checkDocument(parsed.data, extensions);
+	const extensions = createTemplateExtensions(values, { brand: brand.data, publicUrl: resolvePublicUrl(input.publicUrl) });
+	const checked = checkDocument(branded, extensions);
 	if (!checked.ok) return checked;
 
 	// Values are filled in before sanitizing, so an unsafe URL in a value is removed too.
-	const document = sanitizeHtmlBlocks(fillHtmlBlocks(parsed.data, values.data));
+	const document = sanitizeHtmlBlocks(fillHtmlBlocks(branded, values));
 	let editor: Editor | null = null;
 	try {
 		editor = new Editor({ content: document, element: null, extensions });

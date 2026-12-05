@@ -19,6 +19,22 @@
  */
 
 export { RenderError, type RenderErrorCode, type RenderErrorOptions } from './errors';
+export {
+	applyBrand,
+	BRAND_TOKEN_PREFIX,
+	BRAND_TOKEN_REFERENCE_PATTERN,
+	BRAND_VARIABLE_PREFIX,
+	brandTokenNameSchema,
+	brandTokenProperties,
+	brandTokenReference,
+	brandTokenValueSchema,
+	brandVariableKeySchema,
+	referencedBrandToken,
+	resolveBrandText,
+	type TemplateBrand,
+	type TemplateBrandInput,
+	templateBrandSchema,
+} from './render/brand';
 export { htmlForColorMode, INVERTED_FRAME_FILTER, PREVIEW_COLOR_MODES, type PreviewColorMode } from './render/color-modes';
 export { inlineComponents, listComponentIds } from './render/components';
 export {
