@@ -5,7 +5,8 @@ import (
 	"net/http"
 )
 
-// AssetsService uploads, lists and deletes the images of the workspace.
+// AssetsService uploads, lists, searches, describes, moves and deletes the
+// images of the workspace.
 //
 // [AssetsService.Upload] uploads an image in one call. It takes three steps,
 // which can also be run one by one: [AssetsService.CreateUpload], sending the
@@ -36,20 +37,89 @@ func WithFileName(name string) UploadOption {
 	}
 }
 
+// ImportAssetParams are the options of [AssetsService.ImportFromURL].
+type ImportAssetParams struct {
+	// URL is the public http or https URL of the image.
+	URL string `json:"url"`
+	// Name is the file name (at most 255 characters). Empty uses the last
+	// segment of the URL's path.
+	Name string `json:"name,omitempty"`
+	// FolderID is the folder to store it in. Empty stores it at the root.
+	FolderID string `json:"folderId,omitempty"`
+	// Description is what the image shows, used as its alt text (at most 500
+	// characters). Empty sends none.
+	Description string `json:"description,omitempty"`
+}
+
+// UpdateAssetParams are the changes of [AssetsService.Update]; set at least one.
+type UpdateAssetParams struct {
+	// Description is the new description, used as the alt text. Nil keeps the
+	// current one.
+	Description *string
+	// ClearDescription removes the description. It takes precedence over
+	// Description.
+	ClearDescription bool
+	// FolderID is the folder to move the image to. Nil keeps the current one.
+	FolderID *string
+	// MoveToRoot moves the image out of every folder. It takes precedence over
+	// FolderID.
+	MoveToRoot bool
+}
+
 type assetPage struct{ Page[Asset] }
 
 func (p *assetPage) validate() error {
 	return validatePage(&p.Page, (*Asset).validate)
 }
 
-// List lists the confirmed images, newest first. It requires a read or write
-// API key. params may be nil.
+// List lists the confirmed images, newest first: every image, those of
+// [ListParams.Folder], and only those matching [ListParams.Search]. It
+// requires a read or write API key. params may be nil. It returns an error
+// matching [ErrNotFound] when the folder does not exist.
 func (s *AssetsService) List(ctx context.Context, params *ListParams) (*Page[Asset], error) {
 	var page assetPage
-	if err := s.client.send(ctx, request{method: http.MethodGet, path: "/api/v1/assets", query: listQuery(params, false, false)}, &page); err != nil {
+	if err := s.client.send(ctx, request{method: http.MethodGet, path: "/api/v1/assets", query: listQueryOf(params, false, false, true)}, &page); err != nil {
 		return nil, err
 	}
 	return &page.Page, nil
+}
+
+// ImportFromURL uploads an image from a public URL: the server downloads it
+// (PNG, JPEG, GIF or WebP, at most 5 MiB) and stores it with its size in
+// pixels and a preview. It requires a write API key.
+//
+// It returns an error matching [ErrBadRequest] when the URL is refused (e.g.
+// a private address) or is not such an image, and [ErrNotFound] when the
+// folder does not exist.
+func (s *AssetsService) ImportFromURL(ctx context.Context, params ImportAssetParams) (*Asset, error) {
+	var asset Asset
+	if err := s.client.send(ctx, request{method: http.MethodPost, path: "/api/v1/assets/import", body: params}, &asset); err != nil {
+		return nil, err
+	}
+	return &asset, nil
+}
+
+// Update changes the description of an image, moves it to another folder, or
+// both. It requires a write API key. It returns an error matching
+// [ErrBadRequest] when params changes nothing, and [ErrNotFound] when the
+// image or the folder does not exist.
+func (s *AssetsService) Update(ctx context.Context, assetID string, params UpdateAssetParams) (*Asset, error) {
+	body := map[string]any{}
+	if params.ClearDescription {
+		body["description"] = nil
+	} else if params.Description != nil {
+		body["description"] = *params.Description
+	}
+	if params.MoveToRoot {
+		body["folderId"] = nil
+	} else if params.FolderID != nil {
+		body["folderId"] = *params.FolderID
+	}
+	var asset Asset
+	if err := s.client.send(ctx, request{method: http.MethodPatch, path: "/api/v1/assets/" + pathID(assetID), body: body}, &asset); err != nil {
+		return nil, err
+	}
+	return &asset, nil
 }
 
 // Upload uploads an image: it starts the upload, sends the file to the

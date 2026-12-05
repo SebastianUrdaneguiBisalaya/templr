@@ -9,7 +9,9 @@ from pydantic import JsonValue, TypeAdapter
 
 from ._transport import DEFAULT_TIMEOUT, ApiRequest, AsyncTransport, SyncTransport
 from .resources import (
+    AssetFolders,
     Assets,
+    AsyncAssetFolders,
     AsyncAssets,
     AsyncAuditEvents,
     AsyncPayments,
@@ -36,13 +38,15 @@ class Templr:
 
     Attributes:
         templates: List, get and render templates.
-        assets: Upload, list and delete images.
+        assets: Upload, list, search, organize and delete images.
+        asset_folders: List the folders of images.
         audit_events: Read the audit log; requires a key with the ``audit`` grant.
         payments: Read the payments of the workspace owner's subscription; requires a key with the ``billing`` grant.
     """
 
     templates: Templates
     assets: Assets
+    asset_folders: AssetFolders
     audit_events: AuditEvents
     payments: Payments
 
@@ -69,6 +73,7 @@ class Templr:
         self._transport = SyncTransport(api_key=api_key, base_url=base_url, timeout=timeout, http_client=http_client)
         self.templates = Templates(self._transport)
         self.assets = Assets(self._transport)
+        self.asset_folders = AssetFolders(self._transport)
         self.audit_events = AuditEvents(self._transport)
         self.payments = Payments(self._transport)
 
@@ -104,13 +109,15 @@ class AsyncTemplr:
 
     Attributes:
         templates: List, get and render templates.
-        assets: Upload, list and delete images.
+        assets: Upload, list, search, organize and delete images.
+        asset_folders: List the folders of images.
         audit_events: Read the audit log; requires a key with the ``audit`` grant.
         payments: Read the payments of the workspace owner's subscription; requires a key with the ``billing`` grant.
     """
 
     templates: AsyncTemplates
     assets: AsyncAssets
+    asset_folders: AsyncAssetFolders
     audit_events: AsyncAuditEvents
     payments: AsyncPayments
 
@@ -130,6 +137,7 @@ class AsyncTemplr:
         self._transport = AsyncTransport(api_key=api_key, base_url=base_url, timeout=timeout, http_client=http_client)
         self.templates = AsyncTemplates(self._transport)
         self.assets = AsyncAssets(self._transport)
+        self.asset_folders = AsyncAssetFolders(self._transport)
         self.audit_events = AsyncAuditEvents(self._transport)
         self.payments = AsyncPayments(self._transport)
 

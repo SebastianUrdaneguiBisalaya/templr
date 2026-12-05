@@ -1,5 +1,6 @@
 /**
- * The `assets` resource: upload, list and delete the images used by templates.
+ * The `assets` resource: upload, list, search, describe, move and delete the
+ * images used by templates.
  *
  * @module
  */
@@ -26,6 +27,32 @@ export interface CreateUploadOptions {
 	readonly sizeBytes: number;
 }
 
+/** Options of {@link Assets.list}. */
+export interface ListAssetsOptions extends ListOptions {
+	/** Only the images of this folder: its id, or `root` for the images outside every folder. Every image when omitted. */
+	readonly folder?: string;
+	/** Only the images whose file name or description contains this text, whatever its case (at most 100 characters). */
+	readonly search?: string;
+}
+
+/** Options of {@link Assets.importFromUrl}. */
+export interface ImportAssetOptions {
+	/** What the image shows, used as its alt text (at most 500 characters). */
+	readonly description?: string;
+	/** The folder to store it in; the root when omitted. */
+	readonly folderId?: string;
+	/** The file name (at most 255 characters). Defaults to the last segment of the URL's path. */
+	readonly name?: string;
+}
+
+/** The changes of {@link Assets.update}; give `description`, `folderId` or both. */
+export interface UpdateAssetOptions {
+	/** What the image shows, used as its alt text; `null` or an empty text clears it. */
+	readonly description?: string | null;
+	/** The folder to move it to; `null` moves it to the root. */
+	readonly folderId?: string | null;
+}
+
 const assetPage = pageSchema(assetSchema);
 
 /**
@@ -43,9 +70,52 @@ export class Assets {
 		this.#transport = transport;
 	}
 
-	/** Lists the confirmed images, newest first. Requires a `read` or `write` API key. */
-	list(options: ListOptions = {}): Promise<Page<Asset>> {
-		return this.#transport.send({ method: 'GET', path: '/api/v1/assets', query: { cursor: options.cursor, limit: options.limit } }, assetPage);
+	/**
+	 * Lists the confirmed images, newest first: every image, those of one
+	 * `folder`, and only those matching `search`. Requires a `read` or `write` API key.
+	 *
+	 * @throws NotFoundError when the folder does not exist.
+	 */
+	list(options: ListAssetsOptions = {}): Promise<Page<Asset>> {
+		return this.#transport.send({ method: 'GET', path: '/api/v1/assets', query: { cursor: options.cursor, folder: options.folder, limit: options.limit, search: options.search } }, assetPage);
+	}
+
+	/**
+	 * Uploads an image from a public URL: the server downloads it (PNG, JPEG,
+	 * GIF or WebP, at most 5 MiB) and stores it with its size in pixels and a
+	 * preview. Requires a `write` API key.
+	 *
+	 * @param url - The public `http` or `https` URL of the image.
+	 * @throws BadRequestError when the URL is refused (e.g. a private address) or is not such an image.
+	 * @throws NotFoundError when the folder does not exist.
+	 */
+	importFromUrl(url: string, options: ImportAssetOptions = {}): Promise<Asset> {
+		const { description, folderId, name } = options;
+		return this.#transport.send(
+			{
+				body: { url, ...(description === undefined ? {} : { description }), ...(folderId === undefined ? {} : { folderId }), ...(name === undefined ? {} : { name }) },
+				method: 'POST',
+				path: '/api/v1/assets/import',
+			},
+			assetSchema
+		);
+	}
+
+	/**
+	 * Changes the description of an image, moves it to another folder, or both. Requires a `write` API key.
+	 *
+	 * @throws NotFoundError when the image or the folder does not exist.
+	 */
+	update(assetId: string, changes: UpdateAssetOptions): Promise<Asset> {
+		const { description, folderId } = changes;
+		return this.#transport.send(
+			{
+				body: { ...(description === undefined ? {} : { description }), ...(folderId === undefined ? {} : { folderId }) },
+				method: 'PATCH',
+				path: `/api/v1/assets/${pathId(assetId)}`,
+			},
+			assetSchema
+		);
 	}
 
 	/**

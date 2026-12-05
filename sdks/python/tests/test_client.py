@@ -245,6 +245,44 @@ class TestAssets:
 
         assert client.assets.confirm(payloads.ASSET_ID).name is None
 
+    @respx.mock(base_url=BASE_URL)
+    def test_reads_assets_of_older_instances(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        assert isinstance(payloads.ASSET, dict)
+        newer = {"previewUrl", "folderId", "description", "width", "height"}
+        older = {key: value for key, value in payloads.ASSET.items() if key not in newer}
+        respx_mock.post(f"/api/v1/assets/{payloads.ASSET_ID}/confirm").respond(200, json=older)
+
+        asset = client.assets.confirm(payloads.ASSET_ID)
+
+        assert asset.preview_url == asset.url
+        assert (asset.folder_id, asset.description, asset.width, asset.height) == (None, None, None, None)
+
+    @respx.mock(base_url=BASE_URL)
+    def test_lists_by_folder_and_search(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        route = respx_mock.get("/api/v1/assets").respond(200, json=payloads.ASSET_PAGE)
+
+        client.assets.list(folder="root", search="logo")
+        assert route.calls.last.request.url.params == httpx.QueryParams({"folder": "root", "search": "logo"})
+        client.assets.list()
+        assert not route.calls.last.request.url.params
+
+    @respx.mock(base_url=BASE_URL)
+    def test_imports_and_updates_sending_only_what_is_given(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        imported = respx_mock.post("/api/v1/assets/import").respond(201, json=payloads.ASSET)
+        updated = respx_mock.patch(f"/api/v1/assets/{payloads.ASSET_ID}").respond(200, json=payloads.ASSET)
+
+        client.assets.import_from_url("https://images.example.com/logo.png")
+        client.assets.update(payloads.ASSET_ID, folder_id=None)
+
+        assert imported.calls.last.request.content == b'{"url":"https://images.example.com/logo.png"}'
+        assert updated.calls.last.request.content == b'{"folderId":null}'
+
+    @respx.mock(base_url=BASE_URL)
+    def test_lists_the_folders(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        respx_mock.get("/api/v1/asset-folders").respond(200, json=payloads.ASSET_FOLDER_LIST)
+
+        assert [folder.name for folder in client.asset_folders.list()] == ["Summer sale"]
+
     @respx.mock
     def test_uploads_in_one_call(self, client: Templr) -> None:
         create = respx.post(f"{BASE_URL}/api/v1/assets").respond(201, json=payloads.ASSET_UPLOAD)

@@ -9,6 +9,7 @@ const (
 	versionID   = "6d7c8b9a-0e1f-4a2b-8c3d-4e5f6a7b8c9d"
 	workspaceID = "9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d"
 	assetID     = "0c1d2e3f-4a5b-4c6d-8e7f-8a9b0c1d2e3f"
+	folderID    = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
 )
 
 func documentPayload() object {
@@ -103,8 +104,20 @@ func assetPayload() object {
 	return object{
 		"id": assetID, "workspaceId": workspaceID, "contentType": "image/png", "name": "logo.png", "sizeBytes": 2048,
 		"url": "https://cdn.example.com/assets/logo.png", "createdAt": "2026-11-04T09:00:00.000Z",
-		"folderId": nil, "description": nil, "width": 128, "height": 64,
+		"previewUrl": "https://cdn.example.com/assets/logo.preview.webp",
+		"folderId":   nil, "description": nil, "width": 128, "height": 64,
 	}
+}
+
+func assetFolderPayload() object {
+	return object{
+		"id": folderID, "workspaceId": workspaceID, "name": "Summer sale", "assetCount": 3,
+		"createdAt": "2026-11-04T09:00:00.000Z", "updatedAt": "2026-11-04T09:00:00.000Z",
+	}
+}
+
+func assetFolderListPayload() object {
+	return object{"items": []any{assetFolderPayload()}}
 }
 
 func assetPagePayload() object {
@@ -159,6 +172,8 @@ func errorPayload(code, message string, issues ...string) object {
 func samples() map[string]object {
 	return map[string]object{
 		"Asset":                      assetPayload(),
+		"AssetFolder":                assetFolderPayload(),
+		"AssetFolderList":            assetFolderListPayload(),
 		"AssetPage":                  assetPagePayload(),
 		"AssetUpload":                assetUploadPayload(),
 		"AuditEvent":                 auditEventPayload(),

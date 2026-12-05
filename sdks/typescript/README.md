@@ -172,8 +172,24 @@ if (!response.ok) throw new Error(`Upload failed with ${response.status}`);
 const confirmed = await templr.assets.confirm(upload.assetId);
 ```
 
+The server reads the `width` and `height` of every confirmed image from the image itself, and stores a
+small WebP preview (`previewUrl`, at most 256 pixels on its longest side).
+
+An image can also be uploaded from a public URL: the server downloads it (PNG, JPEG, GIF or WebP, up to
+5 MiB) and stores it. URLs that point to private addresses are refused with a `BadRequestError`.
+
 ```ts
-const images = await templr.assets.list();
+const hero = await templr.assets.importFromUrl('https://images.example.com/hero.png', { description: 'Summer hero', name: 'hero.png' });
+```
+
+Images can be grouped in folders, searched by file name or description, described and moved:
+
+```ts
+const folders = await templr.assetFolders.list(); // [{ id, name, assetCount, ... }]
+const inFolder = await templr.assets.list({ folder: folders[0].id, search: 'logo' });
+const atRoot = await templr.assets.list({ folder: 'root' });
+
+await templr.assets.update(asset.id, { description: 'Company logo', folderId: null }); // null moves it to the root
 await templr.assets.delete(asset.id); // Templates that use it will show a broken image
 ```
 

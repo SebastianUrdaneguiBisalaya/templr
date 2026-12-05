@@ -1,6 +1,7 @@
 package templr
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -115,10 +116,48 @@ type Asset struct {
 	ContentType string `json:"contentType"`
 	// Name is the uploaded file's name; nil when the image was uploaded
 	// without one or the instance does not return it.
-	Name      *string   `json:"name"`
-	SizeBytes int64     `json:"sizeBytes"`
-	URL       string    `json:"url"`
+	Name      *string `json:"name"`
+	SizeBytes int64   `json:"sizeBytes"`
+	URL       string  `json:"url"`
+	// PreviewURL is a small WebP preview, at most 256 pixels on its longest
+	// side; the image URL for images uploaded before previews existed, or
+	// when the instance does not return previews.
+	PreviewURL string `json:"previewUrl"`
+	// FolderID is the folder the image is in; nil at the root.
+	FolderID *string `json:"folderId"`
+	// Description is what the image shows, used as its alt text; nil until
+	// someone describes it.
+	Description *string `json:"description"`
+	// Width and Height are the size in pixels, read from the image by the
+	// server; nil when they are not known.
+	Width     *int      `json:"width"`
+	Height    *int      `json:"height"`
 	CreatedAt time.Time `json:"createdAt"`
+}
+
+// UnmarshalJSON decodes an asset; instances older than previews return no
+// previewUrl, so the image itself is its preview.
+func (a *Asset) UnmarshalJSON(data []byte) error {
+	type plain Asset
+	if err := json.Unmarshal(data, (*plain)(a)); err != nil {
+		return err
+	}
+	if a.PreviewURL == "" {
+		a.PreviewURL = a.URL
+	}
+	return nil
+}
+
+// AssetFolder is a folder of images.
+type AssetFolder struct {
+	ID          string `json:"id"`
+	WorkspaceID string `json:"workspaceId"`
+	// Name is unique in the workspace, whatever its case.
+	Name string `json:"name"`
+	// AssetCount is how many uploaded images it holds.
+	AssetCount int       `json:"assetCount"`
+	CreatedAt  time.Time `json:"createdAt"`
+	UpdatedAt  time.Time `json:"updatedAt"`
 }
 
 // AuditActor is who did an audited action: a member (Type "user", by user
@@ -282,6 +321,16 @@ func (a *Asset) validate() error {
 	m.check("contentType", a.ContentType == "")
 	m.check("url", a.URL == "")
 	m.check("createdAt", a.CreatedAt.IsZero())
+	return m.err()
+}
+
+func (f *AssetFolder) validate() error {
+	var m missingFields
+	m.check("id", f.ID == "")
+	m.check("workspaceId", f.WorkspaceID == "")
+	m.check("name", f.Name == "")
+	m.check("createdAt", f.CreatedAt.IsZero())
+	m.check("updatedAt", f.UpdatedAt.IsZero())
 	return m.err()
 }
 

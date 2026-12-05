@@ -197,6 +197,27 @@ var operations = []operation{
 	{"Assets.Delete", "deleteAsset", func(ctx context.Context, c *templr.Client) error {
 		return ignore(c.Assets.Delete(ctx, assetID))
 	}, deletedPayload(), 200},
+	{"Assets.List (folder and search)", "listAssets", func(ctx context.Context, c *templr.Client) error {
+		return ignore(c.Assets.List(ctx, &templr.ListParams{Folder: folderID, Search: "logo"}))
+	}, assetPagePayload(), 200},
+	{"Assets.List (root)", "listAssets", func(ctx context.Context, c *templr.Client) error {
+		return ignore(c.Assets.List(ctx, &templr.ListParams{Folder: "root"}))
+	}, assetPagePayload(), 200},
+	{"Assets.ImportFromURL", "importAsset", func(ctx context.Context, c *templr.Client) error {
+		return ignore(c.Assets.ImportFromURL(ctx, templr.ImportAssetParams{
+			URL: "https://images.example.com/logo.png", Name: "logo.png", FolderID: folderID, Description: "Company logo",
+		}))
+	}, assetPayload(), 201},
+	{"Assets.Update", "updateAsset", func(ctx context.Context, c *templr.Client) error {
+		description, folder := "Company logo", folderID
+		return ignore(c.Assets.Update(ctx, assetID, templr.UpdateAssetParams{Description: &description, FolderID: &folder}))
+	}, assetPayload(), 200},
+	{"Assets.Update (clear)", "updateAsset", func(ctx context.Context, c *templr.Client) error {
+		return ignore(c.Assets.Update(ctx, assetID, templr.UpdateAssetParams{ClearDescription: true, MoveToRoot: true}))
+	}, assetPayload(), 200},
+	{"AssetFolders.List", "listAssetFolders", func(ctx context.Context, c *templr.Client) error {
+		return ignore(c.AssetFolders.List(ctx))
+	}, assetFolderListPayload(), 200},
 	{"AuditEvents.List", "listAuditEvents", func(ctx context.Context, c *templr.Client) error {
 		return ignore(c.AuditEvents.List(ctx, &templr.ListParams{Cursor: "abc", Limit: 10}))
 	}, auditEventPagePayload(), 200},

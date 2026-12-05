@@ -397,6 +397,65 @@ func TestReadsAssetsWithoutAFileName(t *testing.T) {
 	}
 }
 
+func TestReadsAssetsOfOlderInstances(t *testing.T) {
+	older := assetPayload()
+	for _, field := range []string{"previewUrl", "folderId", "description", "width", "height"} {
+		delete(older, field)
+	}
+	client, _ := clientWith(t, jsonReply(200, older))
+	asset, err := client.Assets.Confirm(ctx, assetID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if asset.PreviewURL != asset.URL || asset.FolderID != nil || asset.Description != nil || asset.Width != nil || asset.Height != nil {
+		t.Errorf("asset %+v", asset)
+	}
+}
+
+func TestListsAssetsByFolderAndSearch(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, assetPagePayload()), jsonReply(200, templateVersionSummaryPagePayload()))
+	if _, err := client.Assets.List(ctx, &templr.ListParams{Folder: "root", Search: "logo"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Templates.List(ctx, &templr.ListParams{Folder: "root", Search: "logo"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := transport.requests[0].Query; got["folder"] != "root" || got["search"] != "logo" {
+		t.Errorf("asset query %v", got)
+	}
+	if got := transport.requests[1].Query; got["folder"] != "" || got["search"] != "" {
+		t.Errorf("template query %v", got)
+	}
+}
+
+func TestImportsAndUpdatesAssets(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(201, assetPayload()), jsonReply(200, assetPayload()))
+	if _, err := client.Assets.ImportFromURL(ctx, templr.ImportAssetParams{URL: "https://images.example.com/logo.png"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Assets.Update(ctx, assetID, templr.UpdateAssetParams{MoveToRoot: true}); err != nil {
+		t.Fatal(err)
+	}
+	imported, updated := transport.requests[0], transport.requests[1]
+	if imported.Path != "/api/v1/assets/import" || imported.Body != `{"url":"https://images.example.com/logo.png"}` {
+		t.Errorf("import %+v", imported)
+	}
+	if updated.Method != http.MethodPatch || updated.Body != `{"folderId":null}` {
+		t.Errorf("update %+v", updated)
+	}
+}
+
+func TestListsAssetFolders(t *testing.T) {
+	client, _ := clientWith(t, jsonReply(200, assetFolderListPayload()))
+	folders, err := client.AssetFolders.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(folders) != 1 || folders[0].Name != "Summer sale" || folders[0].AssetCount != 3 {
+		t.Errorf("folders %+v", folders)
+	}
+}
+
 func TestListsAndDeletesAssets(t *testing.T) {
 	client, transport := clientWith(t, jsonReply(200, assetPagePayload()), jsonReply(200, deletedPayload()))
 	page, err := client.Assets.List(ctx, nil)

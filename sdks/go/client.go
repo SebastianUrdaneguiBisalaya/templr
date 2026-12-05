@@ -31,8 +31,10 @@ const maxResponseBytes = 32 << 20
 type Client struct {
 	// Templates lists, gets and renders templates.
 	Templates *TemplatesService
-	// Assets uploads, lists and deletes images.
+	// Assets uploads, lists, searches, organizes and deletes images.
 	Assets *AssetsService
+	// AssetFolders lists the folders of images.
+	AssetFolders *AssetFoldersService
 	// AuditEvents reads the audit log; it requires a key with the audit grant.
 	AuditEvents *AuditEventsService
 	// Payments reads the payments of the workspace owner's subscription; it
@@ -85,6 +87,7 @@ func NewClient(apiKey, baseURL string, options ...Option) (*Client, error) {
 	}
 	c.Templates = &TemplatesService{client: c}
 	c.Assets = &AssetsService{client: c}
+	c.AssetFolders = &AssetFoldersService{client: c}
 	c.AuditEvents = &AuditEventsService{client: c}
 	c.Payments = &PaymentsService{client: c}
 	return c, nil
@@ -279,8 +282,20 @@ func pathID(id string) string {
 // listQuery is the query of the list operations. Only the template lists
 // send the order.
 func listQuery(params *ListParams, draft bool, sortable bool) url.Values {
+	return listQueryOf(params, draft, sortable, false)
+}
+
+// listQueryOf builds the query of a list; assets adds the Folder and Search
+// filters of the asset list.
+func listQueryOf(params *ListParams, draft bool, sortable bool, assets bool) url.Values {
 	query := url.Values{}
 	if params != nil {
+		if assets && params.Folder != "" {
+			query.Set("folder", params.Folder)
+		}
+		if assets && params.Search != "" {
+			query.Set("search", params.Search)
+		}
 		if params.Cursor != "" {
 			query.Set("cursor", params.Cursor)
 		}
@@ -317,4 +332,12 @@ type ListParams struct {
 	// the API default ([SortDesc]). Keep the same order when passing Cursor. The
 	// asset list ignores it.
 	Order SortOrder
+	// Folder lists only the images of a folder: its id, or "root" for the
+	// images outside every folder. Empty lists every image. Only the asset
+	// list uses it.
+	Folder string
+	// Search lists only the images whose file name or description contains
+	// this text, whatever its case (at most 100 characters). Only the asset
+	// list uses it.
+	Search string
 }

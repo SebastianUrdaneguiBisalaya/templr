@@ -32,7 +32,8 @@ export {
 	UnprocessableEntityError,
 	UploadError,
 } from './errors.js';
-export type { Assets, CreateUploadOptions, UploadOptions } from './resources/assets.js';
+export type { AssetFolders } from './resources/asset-folders.js';
+export type { Assets, CreateUploadOptions, ImportAssetOptions, ListAssetsOptions, UpdateAssetOptions, UploadOptions } from './resources/assets.js';
 export type { AuditEvents } from './resources/audit-events.js';
 export type { Payments } from './resources/payments.js';
 export type {
@@ -48,6 +49,7 @@ export type {
 } from './resources/templates.js';
 export type {
 	Asset,
+	AssetFolder,
 	AssetUpload,
 	AuditEvent,
 	Deleted,

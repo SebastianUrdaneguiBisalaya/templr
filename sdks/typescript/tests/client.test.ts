@@ -258,6 +258,34 @@ describe('assets', () => {
 		expect((await client.assets.confirm(payloads.ASSET_ID)).name).toBeNull();
 	});
 
+	test('reads assets of instances without folders, descriptions, sizes in pixels or previews', async () => {
+		const { description: _, folderId: __, height: ___, previewUrl: ____, width: _____, ...older } = payloads.ASSET;
+		const { client } = clientWith(json(200, older));
+		expect(await client.assets.confirm(payloads.ASSET_ID)).toMatchObject({ description: null, folderId: null, height: null, previewUrl: payloads.ASSET.url, width: null });
+	});
+
+	test('lists by folder and search, sending only the options given', async () => {
+		const { client, requests } = clientWith(json(200, payloads.ASSET_PAGE), json(200, payloads.ASSET_PAGE));
+		await client.assets.list({ folder: 'root', search: 'logo' });
+		await client.assets.list();
+		expect(requests[0]?.url.search).toBe('?folder=root&search=logo');
+		expect(requests[1]?.url.search).toBe('');
+	});
+
+	test('imports from a URL and updates, sending only the fields given', async () => {
+		const { client, requests } = clientWith(json(201, payloads.ASSET), json(200, payloads.ASSET));
+		await client.assets.importFromUrl('https://images.example.com/logo.png');
+		await client.assets.update(payloads.ASSET_ID, { folderId: null });
+		expect(requests[0]?.body).toBe('{"url":"https://images.example.com/logo.png"}');
+		expect(requests[1]?.method).toBe('PATCH');
+		expect(requests[1]?.body).toBe('{"folderId":null}');
+	});
+
+	test('lists the folders as an array', async () => {
+		const { client } = clientWith(json(200, payloads.ASSET_FOLDER_LIST));
+		expect((await client.assetFolders.list()).map(folder => folder.name)).toEqual(['Summer sale']);
+	});
+
 	test('upload throws when the bucket rejects the file', async () => {
 		const { client, requests } = clientWith(json(201, payloads.ASSET_UPLOAD), new Response('<Error><Code>AccessDenied</Code></Error>', { status: 403 }));
 		const error = await failure(client.assets.upload(new Uint8Array([1]), { contentType: 'image/png' }));

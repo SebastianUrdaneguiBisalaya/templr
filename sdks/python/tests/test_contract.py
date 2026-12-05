@@ -96,6 +96,30 @@ OPERATIONS = [
     ),
     Operation("listAssets", lambda c: c.assets.list(cursor="abc", limit=10), payloads.ASSET_PAGE),
     Operation(
+        "listAssets", lambda c: c.assets.list(folder=payloads.ASSET_FOLDER_ID, search="logo"), payloads.ASSET_PAGE
+    ),
+    Operation("listAssets", lambda c: c.assets.list(folder="root"), payloads.ASSET_PAGE),
+    Operation(
+        "importAsset",
+        lambda c: c.assets.import_from_url(
+            "https://images.example.com/logo.png",
+            name="logo.png",
+            folder_id=payloads.ASSET_FOLDER_ID,
+            description="Company logo",
+        ),
+        payloads.ASSET,
+        status=201,
+    ),
+    Operation(
+        "updateAsset",
+        lambda c: c.assets.update(payloads.ASSET_ID, description="Company logo", folder_id=payloads.ASSET_FOLDER_ID),
+        payloads.ASSET,
+    ),
+    Operation(
+        "updateAsset", lambda c: c.assets.update(payloads.ASSET_ID, description=None, folder_id=None), payloads.ASSET
+    ),
+    Operation("listAssetFolders", lambda c: c.asset_folders.list(), payloads.ASSET_FOLDER_LIST),
+    Operation(
         "createAssetUpload",
         lambda c: c.assets.create_upload(content_type="image/png", size_bytes=2048),
         payloads.ASSET_UPLOAD,

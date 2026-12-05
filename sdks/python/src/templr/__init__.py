@@ -29,6 +29,7 @@ from .errors import (
 )
 from .models import (
     Asset,
+    AssetFolder,
     AssetUpload,
     AuditActor,
     AuditEvent,
@@ -57,6 +58,7 @@ __all__ = [
     "APIError",
     "APITimeoutError",
     "Asset",
+    "AssetFolder",
     "AssetUpload",
     "AsyncTemplr",
     "AuditActor",

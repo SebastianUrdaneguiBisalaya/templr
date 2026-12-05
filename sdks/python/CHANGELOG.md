@@ -16,6 +16,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (`invalid_document`), with every problem in `issues`.
 - `brand_kit_id` field in `Template` (`None` for the workspace default brand kit, or when the instance does
   not return it).
+- `asset_folders.list` (also on `AsyncTemplr`) to list the image folders of the workspace, with the
+  `AssetFolder` model.
+- `folder` and `search` arguments in `assets.list`: the images of one folder (`"root"` for those outside every
+  folder) and those whose file name or description contains a text.
+- `assets.import_from_url` to upload an image from a public URL, and `assets.update` to change its
+  description and folder, sync and async. Both require a `write` key.
+- `description`, `folder_id`, `width`, `height` and `preview_url` fields in `Asset`. Sizes in pixels are read
+  by the server from the image; `preview_url` is the image `url` with instances that do not return previews.
 
 ## [0.3.0] - 2026-12-04
 

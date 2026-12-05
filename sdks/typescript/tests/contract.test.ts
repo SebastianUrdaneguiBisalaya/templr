@@ -126,6 +126,28 @@ const OPERATIONS: readonly Operation[] = [
 	},
 	{ call: c => c.assets.list({ cursor: 'abc', limit: 10 }), name: 'assets.list', operationId: 'listAssets', response: payloads.ASSET_PAGE },
 	{
+		call: c => c.assets.list({ folder: payloads.ASSET_FOLDER_ID, search: 'logo' }),
+		name: 'assets.list (folder and search)',
+		operationId: 'listAssets',
+		response: payloads.ASSET_PAGE,
+	},
+	{ call: c => c.assets.list({ folder: 'root' }), name: 'assets.list (root)', operationId: 'listAssets', response: payloads.ASSET_PAGE },
+	{
+		call: c => c.assets.importFromUrl('https://images.example.com/logo.png', { description: 'Company logo', folderId: payloads.ASSET_FOLDER_ID, name: 'logo.png' }),
+		name: 'assets.importFromUrl',
+		operationId: 'importAsset',
+		response: payloads.ASSET,
+		status: 201,
+	},
+	{
+		call: c => c.assets.update(payloads.ASSET_ID, { description: 'Company logo', folderId: payloads.ASSET_FOLDER_ID }),
+		name: 'assets.update',
+		operationId: 'updateAsset',
+		response: payloads.ASSET,
+	},
+	{ call: c => c.assets.update(payloads.ASSET_ID, { description: null, folderId: null }), name: 'assets.update (clear)', operationId: 'updateAsset', response: payloads.ASSET },
+	{ call: c => c.assetFolders.list(), name: 'assetFolders.list', operationId: 'listAssetFolders', response: payloads.ASSET_FOLDER_LIST },
+	{
 		call: c => c.assets.createUpload({ contentType: 'image/png', sizeBytes: 2048 }),
 		name: 'assets.createUpload',
 		operationId: 'createAssetUpload',

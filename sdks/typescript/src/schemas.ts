@@ -105,14 +105,27 @@ export const assetSchema = z
 	.object({
 		contentType: z.string(),
 		createdAt: timestamp,
+		// Instances older than folders, descriptions, sizes in pixels or previews do not return them.
+		description: z.string().nullable().default(null),
+		folderId: z.string().nullable().default(null),
+		height: z.number().int().nullable().default(null),
 		id: z.string(),
 		// Instances older than the file name return no `name`.
 		name: z.string().nullable().default(null),
+		previewUrl: z.string().optional(),
 		sizeBytes: z.number().int(),
 		url: z.string(),
+		width: z.number().int().nullable().default(null),
 		workspaceId: z.string(),
 	})
+	.transform(asset => ({ ...asset, previewUrl: asset.previewUrl ?? asset.url }))
 	.readonly();
+
+/** A folder of images. */
+export const assetFolderSchema = z.object({ assetCount: z.number().int(), createdAt: timestamp, id: z.string(), name: z.string(), updatedAt: timestamp, workspaceId: z.string() }).readonly();
+
+/** Every folder of the workspace. */
+export const assetFolderListSchema = z.object({ items: z.array(assetFolderSchema).readonly() }).readonly();
 
 /** Where and how to upload the file of a pending image upload. */
 export const presignedUploadSchema = z.object({ fields: z.record(z.string(), z.string()).readonly(), url: z.string() }).readonly();
@@ -201,8 +214,18 @@ export type TemplateVariable = z.output<typeof templateVariableSchema>;
 /** A rendered email: `html` and its plain `text` version. */
 export type RenderedTemplate = z.output<typeof renderedTemplateSchema>;
 
-/** An uploaded image with its public URL. */
+/**
+ * An uploaded image: its public `url` and `previewUrl` (a WebP of at most 256
+ * pixels on its longest side; the image `url` for images uploaded before
+ * previews existed), its `folderId` (`null` at the root), its `description`
+ * (the alt text; `null` until someone writes one) and its `width` and
+ * `height` in pixels, read from the image by the server (`null` for images
+ * uploaded before they were read).
+ */
 export type Asset = z.output<typeof assetSchema>;
+
+/** A folder of images, with how many images it holds (`assetCount`). */
+export type AssetFolder = z.output<typeof assetFolderSchema>;
 
 /**
  * A recorded event of the workspace audit log: who did it (`actor`, a member
