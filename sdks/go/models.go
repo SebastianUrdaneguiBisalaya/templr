@@ -134,6 +134,32 @@ type AuditEvent struct {
 	CreatedAt time.Time      `json:"createdAt"`
 }
 
+// Payment is a payment of the workspace owner's subscription. It never holds
+// card numbers or tokens.
+type Payment struct {
+	ID string `json:"id"`
+	// Status is the status as Mercado Pago reports it, e.g. "approved",
+	// "rejected" or "refunded".
+	Status string `json:"status"`
+	// Amount is the charged amount, in Currency.
+	Amount float64 `json:"amount"`
+	// AmountRefunded is how much of the amount was refunded; zero when nothing was.
+	AmountRefunded float64 `json:"amountRefunded"`
+	// Currency is the ISO 4217 code of the currency, e.g. "USD".
+	Currency string `json:"currency"`
+	// PaymentMethodID is the card brand, e.g. "visa"; nil when unknown.
+	PaymentMethodID *string `json:"paymentMethodId"`
+	// CardLastFourDigits are the last four digits of the card; nil when unknown.
+	CardLastFourDigits *string `json:"cardLastFourDigits"`
+	// PaidAt is when the payment was approved; nil while it is not.
+	PaidAt    *time.Time `json:"paidAt"`
+	CreatedAt time.Time  `json:"createdAt"`
+	// ReceiptURL is the page of the app that opens the receipt, where the
+	// workspace owner can print it as PDF; nil when the payment has no
+	// receipt (only approved payments get one).
+	ReceiptURL *string `json:"receiptUrl"`
+}
+
 // PresignedUpload tells where and how to upload the file of a pending image
 // upload: send every entry of Fields, then the file as the last field, as
 // multipart/form-data to URL.
@@ -250,6 +276,15 @@ func (e *AuditEvent) validate() error {
 	m.check("resourceType", e.ResourceType == "")
 	m.check("resourceId", e.ResourceID == "")
 	m.check("createdAt", e.CreatedAt.IsZero())
+	return m.err()
+}
+
+func (p *Payment) validate() error {
+	var m missingFields
+	m.check("id", p.ID == "")
+	m.check("status", p.Status == "")
+	m.check("currency", p.Currency == "")
+	m.check("createdAt", p.CreatedAt.IsZero())
 	return m.err()
 }
 

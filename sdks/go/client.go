@@ -35,6 +35,9 @@ type Client struct {
 	Assets *AssetsService
 	// AuditEvents reads the audit log; it requires a key with the audit grant.
 	AuditEvents *AuditEventsService
+	// Payments reads the payments of the workspace owner's subscription; it
+	// requires a key with the billing grant.
+	Payments *PaymentsService
 
 	baseURL    string
 	apiKey     string
@@ -83,6 +86,7 @@ func NewClient(apiKey, baseURL string, options ...Option) (*Client, error) {
 	c.Templates = &TemplatesService{client: c}
 	c.Assets = &AssetsService{client: c}
 	c.AuditEvents = &AuditEventsService{client: c}
+	c.Payments = &PaymentsService{client: c}
 	return c, nil
 }
 
