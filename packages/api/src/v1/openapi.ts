@@ -9,7 +9,7 @@
  */
 
 import { API_KEY_HEADER } from '@templr/auth/api-keys/request';
-import { TEMPLATE_VARIABLE_KEY_PATTERN } from '@templr/templates/schemas';
+import { TEMPLATE_VARIABLE_KEY_PATTERN, templateAttributeValueSchema, templateDocumentModelSchema } from '@templr/templates/schemas';
 import { z } from 'zod';
 import { MAX_BODY_BYTES } from '../http/body';
 import { API_ERROR_STATUS } from '../http/responses';
@@ -18,11 +18,13 @@ import {
 	auditEventListQuery,
 	COMPONENT_SCHEMAS,
 	type ComponentName,
+	createTemplateBody,
 	createUploadBody,
 	paymentListQuery,
 	renderBody,
 	templateListQuery,
 	templateQuery,
+	updateTemplateBody,
 	updateVariableBody,
 } from './schemas';
 
@@ -68,6 +70,19 @@ export const OPERATIONS: readonly OperationSpec[] = [
 		tag: 'Templates',
 	},
 	{
+		access: 'write',
+		body: createTemplateBody,
+		description:
+			'Creates a template from a name, a document and optionally a brand kit (the workspace default without one), as a draft: nothing is published until someone publishes it in the editor. The document must match `TemplateDocumentModel`; otherwise 422 `invalid_document` lists every issue, each naming the block it is in. Returns the template with `editorUrl`, the link that opens it in the editor. On Templr Cloud, 402 `quota_exceeded` when the plan of the workspace owner allows no more templates. Recorded in the audit log.',
+		errors: [400, 402, 413, 422],
+		method: 'post',
+		operationId: 'createTemplate',
+		path: '/api/v1/templates',
+		success: { description: 'The new template.', schema: 'SavedTemplate', status: 201 },
+		summary: 'Create a template',
+		tag: 'Templates',
+	},
+	{
 		access: 'read',
 		description: 'Returns the latest published version with its document (404 when never published). With `draft=true`, returns the draft.',
 		errors: [400, 404],
@@ -77,6 +92,19 @@ export const OPERATIONS: readonly OperationSpec[] = [
 		query: templateQuery,
 		success: { description: 'The published version (`TemplateVersion`), or the draft with `draft=true` (`Template`).', status: 200 },
 		summary: 'Get a template',
+		tag: 'Templates',
+	},
+	{
+		access: 'write',
+		body: updateTemplateBody,
+		description:
+			'Changes the name, the document, the brand kit (`null` for the workspace default) or several of them in the draft, like an autosave of the editor: published versions are not changed. A document must match `TemplateDocumentModel`; otherwise 422 `invalid_document` lists every issue. Returns the template with `editorUrl`. Recorded in the audit log.',
+		errors: [400, 404, 413, 422],
+		method: 'patch',
+		operationId: 'updateTemplate',
+		path: '/api/v1/templates/{id}',
+		success: { description: 'The updated template.', schema: 'SavedTemplate', status: 200 },
+		summary: 'Update a template',
 		tag: 'Templates',
 	},
 	{
@@ -222,6 +250,7 @@ const STATUS_DESCRIPTIONS: Readonly<Record<number, string>> = {
 	404: 'Not found, or it belongs to another workspace (`not_found`).',
 	409: 'The file is not in the bucket yet (`upload_missing`), or the change clashes with what exists (`conflict`).',
 	413: `The body is over ${MAX_BODY_BYTES} bytes (\`payload_too_large\`).`,
+	422: 'The template document does not match `TemplateDocumentModel` (`invalid_document`); `issues` lists every problem.',
 	429: 'The API key is over its rate limit (`rate_limited`); see `Retry-After`.',
 	500: 'Unexpected error (`internal_error`, `database_error`, `render_failed`).',
 	502: 'The bucket failed the request (`storage_error`).',
@@ -236,14 +265,57 @@ const PATH_PARAMETER_SCHEMAS: Readonly<Record<string, JsonSchema>> = {
 
 const ref = (name: ComponentName) => ({ $ref: `#/components/schemas/${name}` });
 
-/** Request schemas: what clients send; `readOnly` from `.readonly()` does not apply to requests. */
+/** The component of the document model written templates must match; its nodes are `TemplateDocumentModel.<id>`. */
+const DOCUMENT_MODEL = 'TemplateDocumentModel';
+const DOCUMENT_MODEL_ROOT_ID = 'templateDocument';
+const documentModelName = (id: string) => (id === DOCUMENT_MODEL_ROOT_ID ? DOCUMENT_MODEL : `${DOCUMENT_MODEL}.${id}`);
+
+/**
+ * Points every `$ref` of a generated schema (changed in place) that names one
+ * of its own definitions (`#/$defs/<id>`) at another target: Zod writes local
+ * definitions, which OpenAPI would resolve against the whole document.
+ */
+function retargetRefs(node: object, target: (id: string) => string): void {
+	if ('$ref' in node && typeof node.$ref === 'string') {
+		const id = /^#\/\$defs\/(.+)$/.exec(node.$ref)?.[1];
+		if (id !== undefined) node.$ref = target(id);
+	}
+	for (const child of Object.values(node)) if (typeof child === 'object' && child !== null) retargetRefs(child, target);
+}
+
+/** The document model and each of its nodes, for `components.schemas`, referencing each other there. */
+function documentModelSchemas(): Record<string, JsonSchema> {
+	const { $defs = {} } = z.toJSONSchema(templateDocumentModelSchema, { io: 'input', unrepresentable: 'any' });
+	retargetRefs($defs, id => `#/components/schemas/${documentModelName(id)}`);
+	return Object.fromEntries(Object.entries($defs).map(([id, schema]) => [documentModelName(id), schema]));
+}
+
+/**
+ * Request schemas: what clients send; `readOnly` from `.readonly()` does not
+ * apply to requests. A `document` (any JSON in the route schemas, checked by
+ * the package) is described by the document model.
+ */
 function requestSchema(schema: z.ZodType): JsonSchema {
-	const { $schema: _, ...json } = z.toJSONSchema(schema, {
+	const documentRef = `#/components/schemas/${DOCUMENT_MODEL}`;
+	const {
+		$schema: _,
+		$defs,
+		...json
+	} = z.toJSONSchema(schema, {
 		io: 'input',
 		override: ctx => {
 			delete ctx.jsonSchema.readOnly;
+			if (ctx.zodSchema === templateAttributeValueSchema) {
+				for (const key of Object.keys(ctx.jsonSchema)) delete ctx.jsonSchema[key];
+				ctx.jsonSchema.$ref = documentRef;
+			}
 		},
 		unrepresentable: 'any',
+	});
+	// The only local definition is the document, which Zod keeps apart because its schema is recursive.
+	retargetRefs(json, id => {
+		if ($defs?.[id]?.$ref !== documentRef) throw new Error(`Unexpected definition "${id}" in a request schema.`);
+		return documentRef;
 	});
 	return json;
 }
@@ -317,7 +389,7 @@ export function buildOpenApiDocument(version = '1.0.0') {
 
 	return {
 		components: {
-			schemas: componentSchemas(),
+			schemas: { ...componentSchemas(), ...documentModelSchemas() },
 			securitySchemes: {
 				ApiKeyHeader: { description: 'A workspace API key.', in: 'header', name: API_KEY_HEADER, type: 'apiKey' },
 				BearerAuth: { description: 'The same API key, as `Authorization: Bearer <key>`.', scheme: 'bearer', type: 'http' },

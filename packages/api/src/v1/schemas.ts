@@ -21,6 +21,8 @@ import {
 	templateNodeSchema,
 	templateValuesSchema,
 	templateVariableChangeSchema,
+	writeTemplateChangesSchema,
+	writeTemplateInputSchema,
 } from '@templr/templates/schemas';
 import { z } from 'zod';
 import { draftQuerySchema } from '../http/draft';
@@ -36,6 +38,12 @@ export const templateQuery = draftQuerySchema;
 
 /** `POST /api/v1/templates/:id/render`: values for the placeholders, by key; missing keys use the placeholder's fallback. */
 export const renderBody = z.object({ values: templateValuesSchema.optional() });
+
+/** `POST /api/v1/templates`: the name, the document and optionally the brand kit of the new template. */
+export const createTemplateBody = writeTemplateInputSchema;
+
+/** `PATCH /api/v1/templates/:id`: the name, the document, the brand kit (`null` for the workspace default) or several of them. */
+export const updateTemplateBody = writeTemplateChangesSchema;
 
 /** `PATCH /api/v1/templates/:id/variables/:key`: the new key, the new fallback (`null` for nothing) or both. */
 export const updateVariableBody = templateVariableChangeSchema;
@@ -61,6 +69,11 @@ export const templateSummary = z.strictObject({ createdAt: timestamp, id: z.uuid
 
 /** A template with its draft document and its brand kit (`null` for the workspace default). */
 export const template = templateSummary.extend({ brandKitId: z.uuid().nullable(), document: templateDocumentSchema });
+
+/** A template written through the API, with the link that opens it in the editor. */
+export const savedTemplate = template.extend({
+	editorUrl: z.url().meta({ description: "The page of the app that opens the template in the editor. The editor shows the templates of the user's active workspace." }),
+});
 
 /** A published version without its document. */
 export const templateVersionSummary = z.strictObject({ id: z.uuid(), name: z.string(), publishedAt: timestamp, templateId: z.uuid(), version: z.int().min(1), workspaceId: z.uuid() });
@@ -174,6 +187,7 @@ export const COMPONENT_SCHEMAS = {
 	Payment: payment,
 	PaymentPage: paymentPage,
 	RenderedTemplate: renderedTemplate,
+	SavedTemplate: savedTemplate,
 	Template: template,
 	TemplateDocument: templateDocumentSchema,
 	TemplateMark: templateMarkSchema,
