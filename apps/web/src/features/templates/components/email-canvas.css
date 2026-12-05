@@ -40,3 +40,20 @@
 .email-canvas .tiptap[contenteditable="true"] [data-spacer].ProseMirror-selectednode {
 	outline-color: rgb(14 116 144 / 0.45);
 }
+
+/*
+ * The drag handle sits in the card's padding, left of the editor, and hides as
+ * soon as the pointer leaves the editor. This invisible strip is part of the
+ * editor and covers that padding, so the pointer can reach the handle at any speed.
+ */
+.email-canvas .tiptap[contenteditable="true"] {
+	position: relative;
+}
+
+.email-canvas .tiptap[contenteditable="true"]::before {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	right: 100%;
+	width: 2.5rem;
+}
