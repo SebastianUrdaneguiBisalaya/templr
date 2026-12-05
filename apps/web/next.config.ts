@@ -42,6 +42,17 @@ const nextConfig: NextConfig = {
 		'@templr/ui',
 	],
 	cacheComponents: true,
+	experimental: {
+		/**
+		 * Keeps dynamic pages (everything behind `WorkspaceGate`) in the client
+		 * cache for a minute, so going back to a page through the sidebar shows
+		 * it at once instead of its skeleton. Server actions call `refresh()`
+		 * after every mutation, which clears this cache, so the user's own
+		 * changes still show immediately; changes by others may take up to a
+		 * minute when returning to a page.
+		 */
+		staleTimes: { dynamic: 60 },
+	},
 	/** Self-contained server (`.next/standalone`) used by the production Docker image. */
 	output: 'standalone',
 	outputFileTracingRoot: workspaceRoot,
