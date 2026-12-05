@@ -61,6 +61,10 @@ ASSET: JsonValue = {
     "sizeBytes": 2048,
     "url": "https://cdn.example.com/assets/logo.png",
     "createdAt": "2026-11-04T09:00:00.000Z",
+    "folderId": None,
+    "description": None,
+    "width": 128,
+    "height": 64,
 }
 
 ASSET_PAGE: JsonValue = {"items": [ASSET], "nextCursor": None, "total": 1}

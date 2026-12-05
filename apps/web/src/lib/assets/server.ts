@@ -7,14 +7,14 @@
  */
 
 import { assetOperations } from '@templr/api';
-import { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets } from '@templr/assets';
+import { confirmAssetUpload, createAssetFolder, createAssetUpload, deleteAsset, deleteAssetFolder, getAssetFolder, listAssetFolders, listAssets, renameAssetFolder, updateAsset } from '@templr/assets';
 import { configuredQuotas } from '@templr/billing';
 import { refresh } from 'next/cache';
 import { currentEntitledUserId } from '../billing/server';
 
 /** The image operations for the current request. */
 export const assetsForRequest = assetOperations({
-	assets: { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets },
+	assets: { confirmAssetUpload, createAssetFolder, createAssetUpload, deleteAsset, deleteAssetFolder, getAssetFolder, listAssetFolders, listAssets, renameAssetFolder, updateAsset },
 	currentUser: currentEntitledUserId,
 	quotas: configuredQuotas,
 	refresh,

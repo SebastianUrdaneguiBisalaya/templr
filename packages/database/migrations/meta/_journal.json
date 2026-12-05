@@ -120,6 +120,13 @@
       "when": 1796442149085,
       "tag": "0016_asset_name",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796447586723,
+      "tag": "0017_asset_folders",
+      "breakpoints": true
     }
   ]
 }

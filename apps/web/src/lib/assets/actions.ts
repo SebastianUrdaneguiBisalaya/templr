@@ -14,7 +14,17 @@
  */
 
 import type { ActionResult } from '@templr/api';
-import { type Asset, type AssetPage, type AssetUpload, type CreateUploadInput, socialIconsPublicUrl } from '@templr/assets';
+import {
+	type Asset,
+	type AssetFolder,
+	type AssetPage,
+	type AssetUpload,
+	type CreateUploadInput,
+	type DeletedAssetFolder,
+	type FolderInput,
+	socialIconsPublicUrl,
+	type UpdateAssetInput,
+} from '@templr/assets';
 import { getSession } from '../session';
 import { assetsForRequest } from './server';
 
@@ -36,6 +46,31 @@ export async function listAssetsAction(workspaceId: string, cursor?: string): Pr
 /** Deletes an image. Editors and above. */
 export async function deleteAssetAction(workspaceId: string, assetId: string): Promise<ActionResult<{ readonly id: string }>> {
 	return await assetsForRequest.delete(workspaceId, assetId);
+}
+
+/** Changes the description of an image, moves it to another folder, or both. Editors and above. */
+export async function updateAssetAction(workspaceId: string, assetId: string, input: UpdateAssetInput): Promise<ActionResult<Asset>> {
+	return await assetsForRequest.update(workspaceId, assetId, input);
+}
+
+/** Lists the workspace's image folders by name, e.g. to move an image. Every role. */
+export async function listAssetFoldersAction(workspaceId: string): Promise<ActionResult<readonly AssetFolder[]>> {
+	return await assetsForRequest.listFolders(workspaceId);
+}
+
+/** Creates an image folder. Editors and above. */
+export async function createAssetFolderAction(workspaceId: string, input: FolderInput): Promise<ActionResult<AssetFolder>> {
+	return await assetsForRequest.createFolder(workspaceId, input);
+}
+
+/** Renames an image folder. Editors and above. */
+export async function renameAssetFolderAction(workspaceId: string, folderId: string, input: FolderInput): Promise<ActionResult<AssetFolder>> {
+	return await assetsForRequest.renameFolder(workspaceId, folderId, input);
+}
+
+/** Deletes an image folder with every image in it. Editors and above. */
+export async function deleteAssetFolderAction(workspaceId: string, folderId: string): Promise<ActionResult<DeletedAssetFolder>> {
+	return await assetsForRequest.deleteFolder(workspaceId, folderId);
 }
 
 /** Whether emails load the social icons from the bucket (public) rather than from this instance. Signed-in users. */

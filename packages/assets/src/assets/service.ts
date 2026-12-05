@@ -18,18 +18,26 @@ import { type PageQuery, pageQuerySchema } from '@templr/database/pagination';
 import { z } from 'zod';
 import { type AssetsResult, attempt, failure, success } from '../errors';
 import type { ObjectStorage, PresignedUpload } from '../storage/storage';
-import type { AssetRecord, AssetRepository } from './repository';
-import { assetKey, type CreateUploadInput, createUploadInputSchema, MAX_ASSET_BYTES, UPLOAD_EXPIRES_IN_SECONDS } from './schemas';
+import type { AssetRecord, AssetRepository, AssetScope } from './repository';
+import { assetKey, type CreateUploadInput, createUploadInputSchema, MAX_ASSET_BYTES, UPLOAD_EXPIRES_IN_SECONDS, type UpdateAssetInput, updateAssetInputSchema } from './schemas';
 
 /** An uploaded image, with the public URL templates use. */
 export interface Asset {
 	readonly contentType: string;
 	readonly createdAt: Date;
+	/** What the image shows, used as its alt text; `null` until someone describes it. */
+	readonly description: string | null;
+	/** The folder the image is in; `null` at the root of the gallery. */
+	readonly folderId: string | null;
+	/** The height in pixels; `null` when it is not known. */
+	readonly height: number | null;
 	readonly id: string;
 	/** The uploaded file's name, e.g. `logo.png`; `null` when it was not sent. */
 	readonly name: string | null;
 	readonly sizeBytes: number;
 	readonly url: string;
+	/** The width in pixels; `null` when it is not known. */
+	readonly width: number | null;
 	readonly workspaceId: string;
 }
 
@@ -72,6 +80,7 @@ function nameDetail(record: AssetRecord): { readonly name?: string } {
 	return record.name === null ? {} : { name: record.name };
 }
 const notFound = () => failure('not_found', 'Asset not found.');
+const folderNotFound = () => failure('not_found', 'Folder not found.');
 
 /**
  * Creates the assets service.
@@ -85,29 +94,44 @@ export function assetService(deps: AssetServiceDeps) {
 	const toAsset = (storage: ObjectStorage, record: AssetRecord): Asset => ({
 		contentType: record.contentType,
 		createdAt: record.createdAt,
+		description: record.description,
+		folderId: record.folderId,
+		height: record.height,
 		id: record.id,
 		name: record.name,
 		sizeBytes: record.sizeBytes,
 		url: storage.publicUrl(record.key),
+		width: record.width,
 		workspaceId: record.workspaceId,
 	});
+
+	/** Whether the workspace has the folder; `true` for the root (`null` or no folder), `false` for a malformed id. */
+	const folderExists = async (workspaceId: string, folderId: string | null | undefined): Promise<AssetsResult<boolean>> => {
+		if (folderId === null || folderId === undefined) return success(true);
+		if (!idSchema.safeParse(folderId).success) return success(false);
+		return await attempt('database_error', 'Could not read the folder.', () => repository.hasFolder(workspaceId, folderId));
+	};
 
 	return {
 		/**
 		 * Records a pending image and signs its upload.
 		 *
 		 * @param workspaceId - An authorized workspace.
-		 * @param input - The image's content type, size and optional file name.
+		 * @param input - The image's content type and size, and optionally its file name, folder and size in pixels.
 		 */
 		async createUpload(workspaceId: string, input: CreateUploadInput): Promise<AssetsResult<AssetUpload>> {
 			const parsed = createUploadInputSchema.safeParse(input);
 			if (!parsed.success) return failure('invalid_input', z.prettifyError(parsed.error));
 			const storage = deps.storage();
 			if (!storage.ok) return storage;
+			const folder = await folderExists(workspaceId, parsed.data.folderId);
+			if (!folder.ok) return folder;
+			if (!folder.data) return folderNotFound();
 
-			const key = assetKey(workspaceId, parsed.data.contentType);
+			const { contentType, folderId, height, name, sizeBytes, width } = parsed.data;
+			const key = assetKey(workspaceId, contentType);
 			const record = await attempt('database_error', 'Could not record the image.', () =>
-				repository.insert({ contentType: parsed.data.contentType, key, name: parsed.data.name ?? null, sizeBytes: parsed.data.sizeBytes, workspaceId })
+				repository.insert({ contentType, folderId: folderId ?? null, height: height ?? null, key, name: name ?? null, sizeBytes, width: width ?? null, workspaceId })
 			);
 			if (!record.ok) return record;
 
@@ -161,17 +185,49 @@ export function assetService(deps: AssetServiceDeps) {
 		},
 
 		/**
-		 * Lists the workspace's confirmed images, newest first.
+		 * Lists the workspace's confirmed images, newest first: every image, or
+		 * those of one folder. A folder of another workspace is `not_found`.
 		 *
 		 * @param workspaceId - An authorized workspace.
 		 * @param query - The parsed `cursor` and `limit`.
+		 * @param scope - Every image (`'all'`, the default) or one folder (`null` for the root).
 		 */
-		async list(workspaceId: string, query: PageQuery): Promise<AssetsResult<AssetPage>> {
+		async list(workspaceId: string, query: PageQuery, scope: AssetScope = 'all'): Promise<AssetsResult<AssetPage>> {
 			const storage = deps.storage();
 			if (!storage.ok) return storage;
-			const page = await attempt('database_error', 'Could not list the images.', () => repository.listReady(workspaceId, query));
+			if (scope !== 'all') {
+				const folder = await folderExists(workspaceId, scope.folderId);
+				if (!folder.ok) return folder;
+				if (!folder.data) return folderNotFound();
+			}
+			const page = await attempt('database_error', 'Could not list the images.', () => repository.listReady(workspaceId, query, scope));
 			if (!page.ok) return page;
 			return success({ ...page.data, items: page.data.items.map(record => toAsset(storage.data, record)) });
+		},
+
+		/**
+		 * Changes the description of an image, moves it to another folder, or both.
+		 *
+		 * @param workspaceId - An authorized workspace.
+		 * @param assetId - The asset.
+		 * @param input - The new description and folder; a missing field is kept.
+		 */
+		async update(workspaceId: string, assetId: string, input: UpdateAssetInput): Promise<AssetsResult<Asset>> {
+			const parsed = updateAssetInputSchema.safeParse(input);
+			if (!parsed.success) return failure('invalid_input', z.prettifyError(parsed.error));
+			if (!idSchema.safeParse(assetId).success) return notFound();
+			const storage = deps.storage();
+			if (!storage.ok) return storage;
+			const folder = await folderExists(workspaceId, parsed.data.folderId);
+			if (!folder.ok) return folder;
+			if (!folder.data) return folderNotFound();
+
+			const { description, folderId } = parsed.data;
+			const updated = await attempt('database_error', 'Could not update the image.', () =>
+				repository.update(workspaceId, assetId, { ...(description === undefined ? {} : { description }), ...(folderId === undefined ? {} : { folderId }) })
+			);
+			if (!updated.ok) return updated;
+			return updated.data ? success(toAsset(storage.data, updated.data)) : notFound();
 		},
 
 		/**

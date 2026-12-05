@@ -27,7 +27,7 @@ import { type PgColumnBuilderBase, pgTable, timestamp } from 'drizzle-orm/pg-cor
 export const LIVE_VIEW_PREFIX = 'live_';
 
 /** The tables with a `deleted_at` column and a `live_<name>` view. */
-export const SOFT_DELETE_TABLES = ['apikey', 'assets', 'components', 'member', 'template_versions', 'templates', 'user'] as const;
+export const SOFT_DELETE_TABLES = ['apikey', 'asset_folders', 'assets', 'components', 'member', 'template_versions', 'templates', 'user'] as const;
 
 /** The name of a soft-deletable table. */
 export type SoftDeleteTable = (typeof SOFT_DELETE_TABLES)[number];

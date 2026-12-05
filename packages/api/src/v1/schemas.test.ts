@@ -50,10 +50,14 @@ describe('response schemas match the package types', () => {
 		const image: Asset = {
 			contentType: 'image/png',
 			createdAt: at,
+			description: 'The company logo',
+			folderId: '3a4b5c6d-7e8f-4a9b-8c0d-1e2f3a4b5c6d',
+			height: 64,
 			id: '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70',
 			name: 'logo.png',
 			sizeBytes: 2048,
 			url: 'https://cdn.example.com/w/a.png',
+			width: 128,
 			workspaceId: '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f',
 		};
 		const upload: AssetUpload = { assetId: image.id, expiresAt: at, upload: { fields: { key: 'w/a.png', Policy: 'abc' }, url: 'https://bucket.example.com' }, url: image.url };
