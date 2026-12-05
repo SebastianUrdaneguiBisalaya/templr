@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { authClient } from '@/lib/auth-client';
 import { authErrorMessage } from '../errors';
-import { AFTER_SIGN_IN_PATH, nextFromLocation } from '../paths';
+import { AFTER_SIGN_IN_PATH, nextFromLocation, oauthQueryFromLocation } from '../paths';
 import { type VerifyValues, verifySchema } from '../schemas';
 import { CodeField } from './code-field';
 
@@ -36,6 +36,8 @@ export function VerifyForm({ email, name }: VerifyFormProps) {
 			toast.add({ title: authErrorMessage(error, t), type: 'error' });
 			return;
 		}
+		// Connecting an MCP client: the auth client follows the redirect that resumes its authorization.
+		if (oauthQueryFromLocation()) return;
 		router.replace(nextFromLocation() ?? AFTER_SIGN_IN_PATH);
 		router.refresh();
 	}

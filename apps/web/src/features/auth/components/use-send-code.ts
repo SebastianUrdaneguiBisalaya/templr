@@ -5,7 +5,7 @@ import { toast } from '@templr/ui/components/toast';
 import { useRouter } from 'next/navigation';
 import { authClient } from '@/lib/auth-client';
 import { authErrorMessage } from '../errors';
-import { nextFromLocation, verifyPath } from '../paths';
+import { nextFromLocation, oauthQueryFromLocation, verifyPath } from '../paths';
 
 /**
  * Emails a sign-in code and opens the verify page. Accounts created with Google
@@ -24,6 +24,6 @@ export function useSendCode() {
 			return;
 		}
 		toast.add({ title: t('auth.verify.codeSent', { email }), type: 'success' });
-		router.push(verifyPath(email, name, nextFromLocation()));
+		router.push(verifyPath(email, name, nextFromLocation(), oauthQueryFromLocation()));
 	};
 }

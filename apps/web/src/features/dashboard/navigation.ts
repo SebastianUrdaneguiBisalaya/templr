@@ -7,7 +7,7 @@
  */
 
 import { isLocale } from '@templr/i18n';
-import { BlocksIcon, CreditCardIcon, FileTextIcon, ImageIcon, KeyRoundIcon, type LucideIcon, PaletteIcon, ScrollTextIcon, SettingsIcon, UsersIcon } from 'lucide-react';
+import { BlocksIcon, CreditCardIcon, FileTextIcon, ImageIcon, KeyRoundIcon, type LucideIcon, PaletteIcon, PlugIcon, ScrollTextIcon, SettingsIcon, UsersIcon } from 'lucide-react';
 import type { AppPermission } from '@/features/permissions/schema';
 
 /** A page of the main navigation. */
@@ -15,7 +15,7 @@ export interface NavItem {
 	readonly href: string;
 	readonly icon: LucideIcon;
 	/** Key of its label under `dashboard.nav`. */
-	readonly label: 'apiKeys' | 'assets' | 'audit' | 'billing' | 'brandKits' | 'components' | 'members' | 'settings' | 'templates';
+	readonly label: 'apiKeys' | 'assets' | 'audit' | 'billing' | 'brandKits' | 'components' | 'connectedApps' | 'members' | 'settings' | 'templates';
 	/** Shown only to roles with this permission in the active workspace; everyone otherwise. */
 	readonly permission?: AppPermission;
 	/** Shown only when billing is enabled on the instance (Mercado Pago is configured). */
@@ -31,6 +31,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
 	{ href: '/assets', icon: ImageIcon, label: 'assets' },
 	{ href: '/brand-kits', icon: PaletteIcon, label: 'brandKits' },
 	{ href: '/api-keys', icon: KeyRoundIcon, label: 'apiKeys', permission: { action: 'read', resource: 'apiKey' } },
+	{ href: '/connected-apps', icon: PlugIcon, label: 'connectedApps' },
 	{ href: '/members', icon: UsersIcon, label: 'members' },
 	{ href: '/audit', icon: ScrollTextIcon, label: 'audit', permission: { action: 'read', resource: 'auditLog' } },
 	{ href: '/settings', icon: SettingsIcon, label: 'settings', permission: { action: 'update', resource: 'organization' }, visibleWithoutWorkspace: true },
