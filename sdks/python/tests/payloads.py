@@ -57,6 +57,7 @@ ASSET: JsonValue = {
     "id": ASSET_ID,
     "workspaceId": WORKSPACE_ID,
     "contentType": "image/png",
+    "name": "logo.png",
     "sizeBytes": 2048,
     "url": "https://cdn.example.com/assets/logo.png",
     "createdAt": "2026-11-04T09:00:00.000Z",

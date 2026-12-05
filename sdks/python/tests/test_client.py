@@ -206,6 +206,23 @@ class TestAssets:
         assert not confirm.calls.last.request.content
         assert upload.upload.fields["key"] == "assets/logo.png"
         assert asset.size_bytes == 2048
+        assert asset.name == "logo.png"
+
+    @respx.mock(base_url=BASE_URL)
+    def test_sends_the_file_name(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        create = respx_mock.post("/api/v1/assets").respond(201, json=payloads.ASSET_UPLOAD)
+
+        client.assets.create_upload(content_type="image/png", size_bytes=2048, name="logo.png")
+
+        assert create.calls.last.request.content == b'{"contentType":"image/png","sizeBytes":2048,"name":"logo.png"}'
+
+    @respx.mock(base_url=BASE_URL)
+    def test_reads_assets_without_a_file_name(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        assert isinstance(payloads.ASSET, dict)
+        older = {key: value for key, value in payloads.ASSET.items() if key != "name"}
+        respx_mock.post(f"/api/v1/assets/{payloads.ASSET_ID}/confirm").respond(200, json=older)
+
+        assert client.assets.confirm(payloads.ASSET_ID).name is None
 
     @respx.mock
     def test_uploads_in_one_call(self, client: Templr) -> None:
