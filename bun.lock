@@ -31,6 +31,7 @@
         "@templr/database": "workspace:*",
         "@templr/i18n": "workspace:*",
         "@templr/logging": "workspace:*",
+        "@templr/mcp": "workspace:*",
         "@templr/render": "workspace:*",
         "@templr/templates": "workspace:*",
         "@templr/ui": "workspace:*",
@@ -266,6 +267,24 @@
         "typescript": "catalog:",
       },
     },
+    "packages/mcp": {
+      "name": "@templr/mcp",
+      "dependencies": {
+        "@modelcontextprotocol/server": "catalog:",
+        "@templr/assets": "workspace:*",
+        "@templr/auth": "workspace:*",
+        "@templr/brand-kits": "workspace:*",
+        "@templr/components": "workspace:*",
+        "@templr/database": "workspace:*",
+        "@templr/render": "workspace:*",
+        "@templr/templates": "workspace:*",
+        "mcp-handler": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
     "packages/mercadopago": {
       "name": "@templr/mercadopago",
       "dependencies": {
@@ -374,6 +393,7 @@
     "@floating-ui/dom": "1.8.0",
     "@hookform/resolvers": "7.0.10",
     "@mercadopago/sdk-react": "1.2.0",
+    "@modelcontextprotocol/server": "2.4.0",
     "@react-email/editor": "1.8.12",
     "@resvg/resvg-js": "2.6.2",
     "@ridemountainpig/svgl-react": "1.0.20",
@@ -417,6 +437,7 @@
     "ipaddr.js": "2.5.0",
     "juice": "12.2.7",
     "lucide-react": "1.84.0",
+    "mcp-handler": "2.5.0",
     "next": "16.4.6",
     "next-themes": "0.4.6",
     "nodemailer": "10.6.1",
@@ -1037,6 +1058,8 @@
     "@templr/logging": ["@templr/logging@workspace:packages/logging"],
 
     "@templr/mailing": ["@templr/mailing@workspace:packages/mailing"],
+
+    "@templr/mcp": ["@templr/mcp@workspace:packages/mcp"],
 
     "@templr/mercadopago": ["@templr/mercadopago@workspace:packages/mercadopago"],
 
@@ -1767,6 +1790,8 @@
     "markdown-table": ["markdown-table@3.1.0", "", {}, "sha512-xpeSCdM+B+6P3ncfgaB7FoDbtJ30xAe6Z18TGT7AgXJsHqCElCICZovQqdRMm7kHgpTyYv36EupqewoFFSB8vw=="],
 
     "marked": ["marked@15.0.12", "", { "bin": { "marked": "bin/marked.js" } }, "sha512-8dD6FusOQSrpv9Z1rdNMdlSgQOIP880DHqnohobOmYLElGEqAL/JvxvuxZO16r4HtjTlfPRDC1hbvxC9dPN2nA=="],
+
+    "mcp-handler": ["mcp-handler@2.5.0", "", { "dependencies": { "chalk": "^5.3.0", "commander": "^11.1.0" }, "peerDependencies": { "@modelcontextprotocol/server": "^2.0.0", "@opentelemetry/api": "^1.9.0", "@vercel/otel": "^2.0.0", "next": ">=13.0.0" }, "optionalPeers": ["@opentelemetry/api", "@vercel/otel", "next"], "bin": { "mcp-adapter": "dist/cli/index.js", "mcp-handler": "dist/cli/index.js", "create-mcp-route": "dist/cli/index.js" } }, "sha512-en+q+3njevtO1ZKZI7+ihkZ6VZFQrJbyk5+1SKdA0HTqEKWsQuZ/W4M2dJWeny5Bc015fVlTiArhRRV4H7g1ZA=="],
 
     "mdast-util-find-and-replace": ["mdast-util-find-and-replace@3.0.5", "", { "dependencies": { "@types/mdast": "^4.0.0", "escape-string-regexp": "^5.0.0", "unist-util-is": "^6.0.0", "unist-util-visit-parents": "^6.1.0" } }, "sha512-of3wZLEBWpK8mSYy8wmKnwyxfUKjhCkXxGLz45DVBqfcahTP37LscCK+0oAZh+ReZ5OunPDkB2zdGMIxrojLhw=="],
 
@@ -2507,6 +2532,8 @@
     "html-to-text/htmlparser2": ["htmlparser2@10.1.0", "", { "dependencies": { "domelementtype": "^2.3.0", "domhandler": "^5.0.3", "domutils": "^3.2.2", "entities": "^7.0.1" } }, "sha512-VTZkM9GWRAtEpveh7MSF6SjjrpNVNNVJfFup7xTY3UpFtm67foy9HDVXneLtFVt4pMz5kZtgNcvCniNFb1hlEQ=="],
 
     "juice/entities": ["entities@9.0.0", "", {}, "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg=="],
+
+    "mcp-handler/commander": ["commander@11.1.0", "", {}, "sha512-yPVavfyCcRhmorC7rWlkHn15b4wDVgVmBA7kV4QVBsF7kv/9TKJAbAXVTxvTnwP8HHKjRCJDClKbciiYS7p0DQ=="],
 
     "mdast-util-find-and-replace/escape-string-regexp": ["escape-string-regexp@5.0.0", "", {}, "sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw=="],
 

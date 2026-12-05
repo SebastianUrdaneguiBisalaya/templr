@@ -1,0 +1,30 @@
+{
+  "name": "@templr/mcp",
+  "private": true,
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "catalog:",
+    "@templr/assets": "workspace:*",
+    "@templr/auth": "workspace:*",
+    "@templr/brand-kits": "workspace:*",
+    "@templr/components": "workspace:*",
+    "@templr/database": "workspace:*",
+    "@templr/render": "workspace:*",
+    "@templr/templates": "workspace:*",
+    "mcp-handler": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}
