@@ -30,7 +30,19 @@ export { type ApiKeySummary, listWorkspaceApiKeys, listWorkspaceApiKeysPage, typ
 export { type CreateApiKeyInput, type CreatedApiKey, createApiKeyInputSchema, createWorkspaceApiKey, setApiKeyRateLimit } from './api-keys/manage';
 export { fromKeyFields, MAX_RATE_LIMIT_REQUESTS, MAX_RATE_LIMIT_WINDOW_SECONDS, NO_RATE_LIMIT, type RateLimit, rateLimitSchema } from './api-keys/rate-limit';
 export { API_KEY_HEADER, API_KEY_PREFIX, readApiKey } from './api-keys/request';
-export { API_KEY_SCOPES, type ApiKeyScope, apiKeyScopeSchema, permissionsOf, scopeAllows, scopeOf } from './api-keys/scopes';
+export {
+	API_KEY_GRANTS,
+	API_KEY_SCOPES,
+	type ApiKeyGrant,
+	type ApiKeyScope,
+	apiKeyGrantSchema,
+	apiKeyScopeSchema,
+	GRANT_REQUIREMENTS,
+	grantsOf,
+	permissionsOf,
+	scopeAllows,
+	scopeOf,
+} from './api-keys/scopes';
 export { getWorkspaceRateLimit, setWorkspaceRateLimit } from './api-keys/settings';
 export { type ApiKeyAccess, requireApiKey } from './api-keys/verify';
 export { listWorkspaceAuditEvents } from './audit/list';

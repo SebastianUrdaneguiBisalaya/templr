@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { permissionsOf, scopeAllows, scopeOf } from './scopes';
+import { grantsOf, permissionsOf, scopeAllows, scopeOf } from './scopes';
 
 describe('permissionsOf / scopeOf', () => {
 	test('round-trips every scope', () => {
@@ -32,5 +32,24 @@ describe('scopeAllows', () => {
 	test('never grants workspace management', () => {
 		expect(scopeAllows('write', { member: ['create'] })).toBe(false);
 		expect(scopeAllows('write', { apiKey: ['create'] })).toBe(false);
+		expect(scopeAllows('write', { apiKey: ['create'] }, ['audit'])).toBe(false);
+	});
+
+	test('reads the audit log only with the audit grant', () => {
+		expect(scopeAllows('write', { auditLog: ['read'] })).toBe(false);
+		expect(scopeAllows('read', { auditLog: ['read'] }, ['audit'])).toBe(true);
+	});
+});
+
+describe('permissionsOf / grantsOf', () => {
+	test('stores grants beside the scope and reads them back', () => {
+		expect(permissionsOf('read', ['audit', 'audit'])).toEqual({ auditLog: ['read'], template: ['read'] });
+		expect(grantsOf(permissionsOf('write', ['audit']))).toEqual(['audit']);
+		expect(scopeOf(permissionsOf('write', ['audit']))).toBe('write');
+	});
+
+	test('reads no grants from keys without them', () => {
+		expect(grantsOf(permissionsOf('write'))).toEqual([]);
+		expect(grantsOf(null)).toEqual([]);
 	});
 });

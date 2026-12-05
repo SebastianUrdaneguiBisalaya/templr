@@ -9,7 +9,7 @@ import { auth } from '../authentication/auth';
 import type { WorkspacePermission } from '../authorization/permissions';
 import { type AuthResult, failure, success } from '../errors';
 import { readApiKey } from './request';
-import { type ApiKeyScope, scopeAllows, scopeOf } from './scopes';
+import { type ApiKeyGrant, type ApiKeyScope, grantsOf, scopeAllows, scopeOf } from './scopes';
 
 /** The error Better Auth reports for a key over its rate limit; `tryAgainIn` is in milliseconds. */
 const rateLimitedSchema = z.object({ code: z.literal('RATE_LIMITED'), details: z.object({ tryAgainIn: z.number().nonnegative() }).optional() });
@@ -28,22 +28,24 @@ export function retryAfterOf(error: object | null | undefined): number | null {
 
 /** A request authenticated with an API key. */
 export interface ApiKeyAccess {
+	/** What else the key may do, e.g. `audit`. */
+	readonly grants: readonly ApiKeyGrant[];
 	/** The id of the key, e.g. for logs. */
 	readonly keyId: string;
-	/** What the key may do. */
+	/** What the key may do with templates. */
 	readonly scope: ApiKeyScope;
 	/** The workspace that owns the key, safe to use as a query filter. */
 	readonly workspaceId: string;
 }
 
 /**
- * Checks the API key of a request and that its scope grants the permission.
+ * Checks the API key of a request and that its scope and grants allow the permission.
  * Missing, unknown, disabled and expired keys get `unauthorized`; keys over
  * their rate limit get `rate_limited` with `retryAfterSeconds`; valid keys
  * whose scope lacks the permission get `forbidden`.
  *
  * @param headers - The request headers (`x-api-key` or `Authorization: Bearer`).
- * @param permission - The template actions to authorize.
+ * @param permission - The actions to authorize, e.g. `{ template: ['read'] }` or `{ auditLog: ['read'] }`.
  *
  * @example
  * ```ts
@@ -65,8 +67,9 @@ export async function requireApiKey(headers: Headers, permission: WorkspacePermi
 		}
 
 		const scope = scopeOf(result.key.permissions);
-		if (!scope || !scopeAllows(scope, permission)) return failure('forbidden', 'This API key does not allow this action.');
-		return success({ keyId: result.key.id, scope, workspaceId: result.key.referenceId });
+		const grants = grantsOf(result.key.permissions);
+		if (!scope || !scopeAllows(scope, permission, grants)) return failure('forbidden', 'This API key does not allow this action.');
+		return success({ grants, keyId: result.key.id, scope, workspaceId: result.key.referenceId });
 	} catch (thrown) {
 		return failure('unauthorized', 'Invalid or expired API key.', thrown instanceof Error ? thrown : new Error('Could not verify the API key.', { cause: thrown }));
 	}

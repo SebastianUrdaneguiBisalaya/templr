@@ -17,7 +17,7 @@ import { requireWorkspaceAccess } from '../authorization/workspace-access';
 import { type AuthResult, attempt, failure, success } from '../errors';
 import { type ApiKeyExpiration, apiKeyExpirationSchema, expiresInSeconds } from './expiration';
 import { type RateLimit, rateLimitDetails, rateLimitSchema, toKeyFields } from './rate-limit';
-import { type ApiKeyScope, apiKeyScopeSchema, permissionsOf } from './scopes';
+import { type ApiKeyGrant, type ApiKeyScope, apiKeyGrantSchema, apiKeyScopeSchema, GRANT_REQUIREMENTS, permissionsOf } from './scopes';
 import { readWorkspaceRateLimit } from './settings';
 
 const EXPIRATION_MESSAGES = {
@@ -29,6 +29,7 @@ const EXPIRATION_MESSAGES = {
 export const createApiKeyInputSchema = z.object({
 	expiration: apiKeyExpirationSchema,
 	name: z.string().trim().min(1, { error: 'The name is required.' }).max(64, { error: 'The name must not exceed 64 characters.' }),
+	grants: z.array(apiKeyGrantSchema).default([]),
 	rateLimit: rateLimitSchema.optional(),
 	scope: apiKeyScopeSchema,
 });
@@ -37,6 +38,8 @@ export const createApiKeyInputSchema = z.object({
 export interface CreateApiKeyInput {
 	/** When the key expires; fixed forever. */
 	readonly expiration: ApiKeyExpiration;
+	/** What else the key may do besides its scope, e.g. `['audit']`. Each needs the creator to have the same access. */
+	readonly grants?: readonly ApiKeyGrant[];
 	/** A name to recognize the key. */
 	readonly name: string;
 	/** The key's rate limit. Defaults to the workspace default. */
@@ -48,6 +51,7 @@ export interface CreateApiKeyInput {
 /** A newly created key. `key` is shown once: only its hash is stored. */
 export interface CreatedApiKey {
 	readonly expiresAt: Date | null;
+	readonly grants: readonly ApiKeyGrant[];
 	readonly id: string;
 	/** The full key. It cannot be read again. */
 	readonly key: string;
@@ -64,8 +68,8 @@ export interface CreatedApiKey {
  *
  * @param userId - The session user's id; never from the client.
  * @param workspaceId - The workspace that will own the key.
- * @param input - Name, scope, expiration and, optionally, a rate limit.
- * @returns The key, `not_found` / `forbidden` when the user may not create keys, or a `validation_error`.
+ * @param input - Name, scope, expiration and, optionally, grants and a rate limit.
+ * @returns The key, `not_found` / `forbidden` when the user may not create keys or give one of the grants, or a `validation_error`.
  */
 export async function createWorkspaceApiKey(userId: string, workspaceId: string, input: CreateApiKeyInput): Promise<AuthResult<CreatedApiKey>> {
 	const access = await requireWorkspaceAccess(userId, workspaceId, { apiKey: ['create'] });
@@ -73,6 +77,13 @@ export async function createWorkspaceApiKey(userId: string, workspaceId: string,
 
 	const parsed = createApiKeyInputSchema.safeParse(input);
 	if (!parsed.success) return failure('validation_error', z.prettifyError(parsed.error));
+	const grants = [...new Set(parsed.data.grants)];
+
+	// A member can only give a key what they can do themselves.
+	for (const grant of grants) {
+		const allowed = await requireWorkspaceAccess(userId, workspaceId, GRANT_REQUIREMENTS[grant]);
+		if (!allowed.ok) return allowed;
+	}
 
 	const expiresIn = expiresInSeconds(parsed.data.expiration);
 	if (!expiresIn.ok) return failure('validation_error', EXPIRATION_MESSAGES[expiresIn.error]);
@@ -88,19 +99,20 @@ export async function createWorkspaceApiKey(userId: string, workspaceId: string,
 				expiresIn: expiresIn.seconds,
 				name: parsed.data.name,
 				organizationId: access.data.workspaceId,
-				permissions: permissionsOf(parsed.data.scope),
+				permissions: permissionsOf(parsed.data.scope, grants),
 				userId,
 			},
 		});
 		await recordAuditEvent({
 			action: 'api_key.created',
 			actor: userActor(userId),
-			metadata: { expiresAt: created.expiresAt?.toISOString() ?? null, name: parsed.data.name, scope: parsed.data.scope },
+			metadata: { expiresAt: created.expiresAt?.toISOString() ?? null, grants: grants.join(','), name: parsed.data.name, scope: parsed.data.scope },
 			resourceId: created.id,
 			workspaceId: access.data.workspaceId,
 		});
 		return success({
 			expiresAt: created.expiresAt,
+			grants,
 			id: created.id,
 			key: created.key,
 			name: parsed.data.name,
