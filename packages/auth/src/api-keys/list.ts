@@ -15,13 +15,15 @@ import { z } from 'zod';
 import { requireWorkspaceAccess } from '../authorization/workspace-access';
 import { type AuthResult, attempt, failure, success } from '../errors';
 import { fromKeyFields, type RateLimit } from './rate-limit';
-import { type ApiKeyScope, scopeOf } from './scopes';
+import { type ApiKeyGrant, type ApiKeyScope, grantsOf, scopeOf } from './scopes';
 
 /** An API key as listed: everything except the key itself. */
 export interface ApiKeySummary {
 	readonly createdAt: Date;
 	/** `null` for keys that never expire. */
 	readonly expiresAt: Date | null;
+	/** What else the key may do besides its scope, e.g. `audit`. */
+	readonly grants: readonly ApiKeyGrant[];
 	readonly id: string;
 	/** When the key was last used; `null` when never. */
 	readonly lastUsedAt: Date | null;
@@ -88,6 +90,7 @@ export function toApiKeySummary(row: ApiKeySummaryRow): ApiKeySummary {
 		lastUsedAt: row.lastRequest,
 		name: row.name,
 		rateLimit: fromKeyFields({ rateLimitEnabled: row.rateLimitEnabled ?? false, rateLimitMax: row.rateLimitMax, rateLimitTimeWindow: row.rateLimitTimeWindow }),
+		grants: grantsOf(parsePermissions(row.permissions)),
 		scope: scopeOf(parsePermissions(row.permissions)),
 		start: row.start,
 	};

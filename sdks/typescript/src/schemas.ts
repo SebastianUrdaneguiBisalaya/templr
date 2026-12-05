@@ -125,6 +125,19 @@ export function pageSchema<Item extends z.ZodType>(item: Item) {
 	return z.object({ items: z.array(item).readonly(), nextCursor: z.string().nullable(), total: z.number().int() }).readonly();
 }
 
+export const auditEventSchema = z
+	.object({
+		action: z.string(),
+		actor: z.object({ id: z.string(), type: z.enum(['user', 'api_key']) }).readonly(),
+		createdAt: timestamp,
+		id: z.string(),
+		metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).readonly(),
+		resourceExists: z.boolean(),
+		resourceId: z.string(),
+		resourceType: z.string(),
+	})
+	.readonly();
+
 /** The body of every error response. */
 export const errorBodySchema = z.object({ error: z.object({ code: z.string(), issues: z.array(z.string()), message: z.string() }) });
 
@@ -158,6 +171,15 @@ export type RenderedTemplate = z.output<typeof renderedTemplateSchema>;
 
 /** An uploaded image with its public URL. */
 export type Asset = z.output<typeof assetSchema>;
+
+/**
+ * A recorded event of the workspace audit log: who did it (`actor`, a member
+ * by user id or an API key by key id), what happened (`action`, e.g.
+ * `template.published`), to which resource, and its non-secret details
+ * (`metadata`, which depend on the action). `resourceExists` tells whether a
+ * template or component still exists; it is always `false` for other resources.
+ */
+export type AuditEvent = z.output<typeof auditEventSchema>;
 
 /**
  * Where and how to upload the file of a pending image upload: send every

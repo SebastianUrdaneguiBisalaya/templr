@@ -412,6 +412,58 @@ func TestListsAndDeletesAssets(t *testing.T) {
 	}
 }
 
+func TestListsAuditEvents(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, auditEventPagePayload()))
+	page, err := client.AuditEvents.List(ctx, &templr.ListParams{Limit: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := transport.only(t)
+	if request.Path != "/api/v1/audit-events" || !reflect.DeepEqual(request.Query, map[string]string{"limit": "10"}) {
+		t.Errorf("request %s %v", request.Path, request.Query)
+	}
+	event := page.Items[0]
+	if event.Action != "template.updated" || event.Actor.Type != "user" || !event.ResourceExists || event.Metadata["name"] != "Welcome" {
+		t.Errorf("event %+v", event)
+	}
+	if !event.CreatedAt.Equal(time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)) {
+		t.Errorf("createdAt %v", event.CreatedAt)
+	}
+}
+
+func TestIteratesOverEveryAuditEvent(t *testing.T) {
+	second := auditEventPayload()
+	second["id"] = "second"
+	client, transport := clientWith(t,
+		jsonReply(200, object{"items": []any{auditEventPayload()}, "nextCursor": "next", "total": 2}),
+		jsonReply(200, object{"items": []any{second}, "nextCursor": nil, "total": 2}),
+	)
+	var ids []string
+	for event, err := range client.AuditEvents.ListAll(ctx, 1) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, event.ID)
+	}
+	if !reflect.DeepEqual(ids, []string{"8f7e6d5c-4b3a-4291-8f7e-6d5c4b3a2918", "second"}) {
+		t.Errorf("ids %v", ids)
+	}
+	if cursor := transport.requests[1].Query["cursor"]; cursor != "next" {
+		t.Errorf("second cursor %q", cursor)
+	}
+}
+
+func TestStopsIteratingAtTheFirstError(t *testing.T) {
+	client, _ := clientWith(t, jsonReply(403, errorPayload("forbidden", "This API key does not allow this action.")))
+	var errs []error
+	for _, err := range client.AuditEvents.ListAll(ctx, 0) {
+		errs = append(errs, err)
+	}
+	if len(errs) != 1 || !errors.Is(errs[0], templr.ErrForbidden) {
+		t.Errorf("errors %v", errs)
+	}
+}
+
 func TestGetsTheOpenAPIDocument(t *testing.T) {
 	client, _ := clientWith(t, jsonReply(200, object{"openapi": "3.1.0"}))
 	document, err := client.GetOpenAPIDocument(ctx)

@@ -1,3 +1,4 @@
+import { API_KEY_GRANTS, GRANT_REQUIREMENTS } from '@templr/auth/api-keys/schemas';
 import { can } from '@templr/auth/permissions';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@templr/ui/components/empty';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@templr/ui/components/pagination';
@@ -60,7 +61,7 @@ export async function ApiKeysContent({ searchParams }: ApiKeysContentProps) {
 					<p className='text-sm text-muted-foreground'>{t('apiKeys.description')}</p>
 				</div>
 				<PermissionGate permission={{ action: 'create', resource: 'apiKey' }}>
-					<CreateApiKeyDialog workspaceId={workspace.id} />
+					<CreateApiKeyDialog grants={API_KEY_GRANTS.filter(grant => can(workspace.roles, GRANT_REQUIREMENTS[grant]))} workspaceId={workspace.id} />
 				</PermissionGate>
 			</div>
 			{!keys.ok ? (
@@ -102,11 +103,18 @@ export async function ApiKeysContent({ searchParams }: ApiKeysContentProps) {
 											{key.start && <p className='font-mono text-xs text-muted-foreground'>{key.start}…</p>}
 										</TableCell>
 										<TableCell>
-											{key.scope ? (
-												<ToneBadge tone={key.scope === 'write' ? 'violet' : 'blue'}>{t(`apiKeys.scope.${key.scope}`)}</ToneBadge>
-											) : (
-												<span className='text-muted-foreground'>—</span>
-											)}
+											<div className='flex flex-wrap gap-1'>
+												{key.scope ? (
+													<ToneBadge tone={key.scope === 'write' ? 'violet' : 'blue'}>{t(`apiKeys.scope.${key.scope}`)}</ToneBadge>
+												) : (
+													<span className='text-muted-foreground'>—</span>
+												)}
+												{key.grants.map(grant => (
+													<ToneBadge key={grant} tone='gray'>
+														{t(`apiKeys.grant.${grant}`)}
+													</ToneBadge>
+												))}
+											</div>
 										</TableCell>
 										<TableCell>
 											{expired ? (

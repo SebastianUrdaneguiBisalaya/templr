@@ -108,6 +108,7 @@ const OPERATIONS: readonly Operation[] = [
 	},
 	{ call: c => c.assets.confirm(payloads.ASSET_ID), name: 'assets.confirm', operationId: 'confirmAssetUpload', response: payloads.ASSET },
 	{ call: c => c.assets.delete(payloads.ASSET_ID), name: 'assets.delete', operationId: 'deleteAsset', response: payloads.DELETED },
+	{ call: c => c.auditEvents.list({ cursor: 'abc', limit: 10 }), name: 'auditEvents.list', operationId: 'listAuditEvents', response: payloads.AUDIT_EVENT_PAGE },
 	{ call: c => c.getOpenApiDocument(), name: 'getOpenApiDocument', operationId: 'getOpenApiDocument', response: { openapi: '3.1.0' } },
 ];
 

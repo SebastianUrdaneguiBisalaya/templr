@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `upload` sends the name of a `File` by default.
 - `name` field in `Asset` (`null` when the image was uploaded without one, or by an instance that does not
   return it).
+- `auditEvents.list` and `auditEvents.listAll` to read the workspace audit log, newest first, with the
+  `AuditEvent` type. They require a key with the `audit` grant.
 
 ## [0.2.0] - 2026-12-03
 

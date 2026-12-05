@@ -6,7 +6,15 @@
  * @module
  */
 
-import { type ApiKeyExpiration, apiKeyScopeSchema, EXPIRATION_PRESET_DAYS, MAX_RATE_LIMIT_REQUESTS, MAX_RATE_LIMIT_WINDOW_SECONDS, type RateLimit } from '@templr/auth/api-keys/schemas';
+import {
+	type ApiKeyExpiration,
+	apiKeyGrantSchema,
+	apiKeyScopeSchema,
+	EXPIRATION_PRESET_DAYS,
+	MAX_RATE_LIMIT_REQUESTS,
+	MAX_RATE_LIMIT_WINDOW_SECONDS,
+	type RateLimit,
+} from '@templr/auth/api-keys/schemas';
 import type { Translator } from '@templr/i18n';
 import { z } from 'zod';
 
@@ -68,12 +76,13 @@ export function toExpiration(choice: ExpirationChoice, date: string): ApiKeyExpi
 	return { days, kind: 'days' };
 }
 
-/** Create a key: name, scope and expiration. */
+/** Create a key: name, scope, grants and expiration. */
 export function createApiKeySchema(t: Translator) {
 	return z
 		.object({
 			date: z.string(),
 			expiration: z.enum(EXPIRATION_CHOICES),
+			grants: z.array(apiKeyGrantSchema),
 			name: z
 				.string()
 				.trim()

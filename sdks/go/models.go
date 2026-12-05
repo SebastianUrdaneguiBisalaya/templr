@@ -109,6 +109,31 @@ type Asset struct {
 	CreatedAt time.Time `json:"createdAt"`
 }
 
+// AuditActor is who did an audited action: a member (Type "user", by user
+// id) or an API key (Type "api_key", by key id).
+type AuditActor struct {
+	ID   string `json:"id"`
+	Type string `json:"type"`
+}
+
+// AuditEvent is a recorded event of the workspace audit log.
+type AuditEvent struct {
+	ID string `json:"id"`
+	// Action is what happened, e.g. "template.published".
+	Action string     `json:"action"`
+	Actor  AuditActor `json:"actor"`
+	// ResourceType is what it happened to, e.g. "template".
+	ResourceType string `json:"resourceType"`
+	ResourceID   string `json:"resourceId"`
+	// ResourceExists tells whether the template or component still exists;
+	// always false for other resources.
+	ResourceExists bool `json:"resourceExists"`
+	// Metadata holds the non-secret details, which depend on the action:
+	// strings, numbers (float64), booleans or nil.
+	Metadata  map[string]any `json:"metadata"`
+	CreatedAt time.Time      `json:"createdAt"`
+}
+
 // PresignedUpload tells where and how to upload the file of a pending image
 // upload: send every entry of Fields, then the file as the last field, as
 // multipart/form-data to URL.
@@ -213,6 +238,18 @@ func (a *Asset) validate() error {
 	m.check("contentType", a.ContentType == "")
 	m.check("url", a.URL == "")
 	m.check("createdAt", a.CreatedAt.IsZero())
+	return m.err()
+}
+
+func (e *AuditEvent) validate() error {
+	var m missingFields
+	m.check("id", e.ID == "")
+	m.check("action", e.Action == "")
+	m.check("actor.id", e.Actor.ID == "")
+	m.check("actor.type", e.Actor.Type == "")
+	m.check("resourceType", e.ResourceType == "")
+	m.check("resourceId", e.ResourceID == "")
+	m.check("createdAt", e.CreatedAt.IsZero())
 	return m.err()
 }
 

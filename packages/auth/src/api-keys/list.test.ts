@@ -26,6 +26,7 @@ describe('toApiKeySummary', () => {
 		expect(summary).toEqual({
 			createdAt: row.createdAt,
 			expiresAt: null,
+			grants: [],
 			id: row.id,
 			lastUsedAt: null,
 			name: 'Production',

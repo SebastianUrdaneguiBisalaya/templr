@@ -98,6 +98,18 @@ func deletedPayload() object {
 	return object{"id": assetID}
 }
 
+func auditEventPayload() object {
+	return object{
+		"id": "8f7e6d5c-4b3a-4291-8f7e-6d5c4b3a2918", "action": "template.updated", "actor": object{"id": "user-1", "type": "user"},
+		"resourceType": "template", "resourceId": templateID, "resourceExists": true,
+		"metadata": object{"documentChanged": true, "name": "Welcome"}, "createdAt": "2026-12-01T10:00:00.000Z",
+	}
+}
+
+func auditEventPagePayload() object {
+	return object{"items": []any{auditEventPayload()}, "nextCursor": nil, "total": 1}
+}
+
 func errorPayload(code, message string, issues ...string) object {
 	if issues == nil {
 		issues = []string{}
@@ -111,6 +123,8 @@ func samples() map[string]object {
 		"Asset":                      assetPayload(),
 		"AssetPage":                  assetPagePayload(),
 		"AssetUpload":                assetUploadPayload(),
+		"AuditEvent":                 auditEventPayload(),
+		"AuditEventPage":             auditEventPagePayload(),
 		"Deleted":                    deletedPayload(),
 		"Error":                      errorPayload("validation_error", "Invalid body.", "values.name: expected string"),
 		"RenderedTemplate":           renderedTemplatePayload(),

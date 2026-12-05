@@ -632,6 +632,10 @@ export const en = {
 			write: 'Read and write',
 			writeDescription: 'Also creates, updates and deletes templates.',
 		},
+		grant: {
+			audit: 'Audit log',
+			auditDescription: 'Also lists the audit log of the workspace.',
+		},
 		status: {
 			active: 'Active',
 			expiringSoon: 'Expires soon',
@@ -645,6 +649,7 @@ export const en = {
 			nameRequired: 'Enter a name.',
 			nameTooLong: 'Use at most {{max}} characters.',
 			scope: 'Scope',
+			grants: 'Additional access',
 			expiration: 'Expiration',
 			expirationDays_one: '{{count}} day',
 			expirationDays_other: '{{count}} days',

@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   workspace audit log.
 - `name` field in `Asset` (`None` when the image was uploaded without one, or by an instance that does not
   return it).
+- `audit_events.list` and `audit_events.list_all`, sync and async, to read the workspace audit log, newest
+  first, with the `AuditEvent` and `AuditActor` models. They require a key with the `audit` grant.
 
 ## [0.2.0] - 2026-12-03
 

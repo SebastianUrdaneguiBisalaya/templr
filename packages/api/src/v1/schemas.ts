@@ -42,6 +42,9 @@ export const updateVariableBody = templateVariableChangeSchema;
 /** `GET /api/v1/assets`: `cursor` and `limit`. */
 export const assetListQuery = pageQuerySchema;
 
+/** `GET /api/v1/audit-events`: `cursor` and `limit`. */
+export const auditEventListQuery = pageQuerySchema;
+
 /** `POST /api/v1/assets`: the image about to be uploaded, with an optional file name. */
 export const createUploadBody = createUploadInputSchema;
 
@@ -91,6 +94,18 @@ export const assetUpload = z.strictObject({
 	url: z.url(),
 });
 
+/** A recorded event of the workspace audit log. `metadata` holds its non-secret details, which depend on the action. */
+export const auditEvent = z.strictObject({
+	action: z.string().meta({ description: 'What happened, e.g. `template.published`.' }),
+	actor: z.strictObject({ id: z.string(), type: z.enum(['user', 'api_key']) }).meta({ description: 'Who did it: a member (`user`, by user id) or an API key (`api_key`, by key id).' }),
+	createdAt: timestamp,
+	id: z.uuid(),
+	metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])),
+	resourceExists: z.boolean().meta({ description: 'Whether the template or component still exists; always `false` for other resources.' }),
+	resourceId: z.string(),
+	resourceType: z.string().meta({ description: 'What it happened to, e.g. `template`.' }),
+});
+
 /** The id of a deleted resource. */
 export const deleted = z.strictObject({ id: z.uuid() });
 
@@ -110,12 +125,15 @@ export const apiError = z.strictObject({
 export const templateSummaryPage = page(templateSummary);
 export const templateVersionSummaryPage = page(templateVersionSummary);
 export const assetPage = page(asset);
+export const auditEventPage = page(auditEvent);
 
 /** The reusable response schemas, by their name in `components.schemas`. */
 export const COMPONENT_SCHEMAS = {
 	Asset: asset,
 	AssetPage: assetPage,
 	AssetUpload: assetUpload,
+	AuditEvent: auditEvent,
+	AuditEventPage: auditEventPage,
 	Deleted: deleted,
 	Error: apiError,
 	JsonValue: templateAttributeValueSchema,

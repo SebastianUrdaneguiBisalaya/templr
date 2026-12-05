@@ -18,6 +18,7 @@ const ROLES: Readonly<Record<string, 'admin' | 'editor'>> = { [EDITOR_WORKSPACE_
 const summary: ApiKeySummary = {
 	createdAt: new Date('2026-11-30T00:00:00Z'),
 	expiresAt: null,
+	grants: [],
 	id: KEY_ID,
 	lastUsedAt: null,
 	name: 'Production',
@@ -26,7 +27,17 @@ const summary: ApiKeySummary = {
 	start: 'tpl_ab',
 };
 
-const created: CreatedApiKey = { expiresAt: null, id: KEY_ID, key: 'tpl_full_secret', name: 'Production', rateLimit: { enabled: false }, scope: 'read', start: 'tpl_ab', workspaceId: WORKSPACE_ID };
+const created: CreatedApiKey = {
+	expiresAt: null,
+	grants: [],
+	id: KEY_ID,
+	key: 'tpl_full_secret',
+	name: 'Production',
+	rateLimit: { enabled: false },
+	scope: 'read',
+	start: 'tpl_ab',
+	workspaceId: WORKSPACE_ID,
+};
 
 /**
  * A fake `@templr/auth` that mirrors its rules: only owners and admins hold

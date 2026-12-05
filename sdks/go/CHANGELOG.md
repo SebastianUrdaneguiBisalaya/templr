@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   the workspace audit log.
 - `Name` field in `Asset` (nil when the image was uploaded without one, or by an instance that does not return
   it).
+- `AuditEvents.List` and `AuditEvents.ListAll` (an `iter.Seq2`) to read the workspace audit log, newest
+  first, with the `AuditEvent` and `AuditActor` types. They require a key with the `audit` grant.
 
 ## [0.2.0] - 2026-12-03
 

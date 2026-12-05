@@ -8,4 +8,4 @@
 
 export { type ApiKeyExpiration, apiKeyExpirationSchema, EXPIRATION_PRESET_DAYS, MAX_EXPIRATION_DAYS, MIN_EXPIRATION_DAYS } from './expiration';
 export { MAX_RATE_LIMIT_REQUESTS, MAX_RATE_LIMIT_WINDOW_SECONDS, NO_RATE_LIMIT, type RateLimit, rateLimitSchema } from './rate-limit';
-export { API_KEY_SCOPES, type ApiKeyScope, apiKeyScopeSchema } from './scopes';
+export { API_KEY_GRANTS, API_KEY_SCOPES, type ApiKeyGrant, type ApiKeyScope, apiKeyGrantSchema, apiKeyScopeSchema, GRANT_REQUIREMENTS } from './scopes';
