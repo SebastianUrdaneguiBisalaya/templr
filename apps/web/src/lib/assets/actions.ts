@@ -38,9 +38,13 @@ export async function confirmAssetUploadAction(workspaceId: string, assetId: str
 	return await assetsForRequest.confirmUpload(workspaceId, assetId);
 }
 
-/** Lists a page of the workspace images, newest first; the template editor picks from them. Every role. */
-export async function listAssetsAction(workspaceId: string, cursor?: string): Promise<ActionResult<AssetPage>> {
-	return await assetsForRequest.list(workspaceId, { cursor });
+/**
+ * Lists a page of the workspace images, newest first; the template editor picks from them. Every role.
+ *
+ * @param folderId - Every image when left out, the root with `null`, or one folder.
+ */
+export async function listAssetsAction(workspaceId: string, cursor?: string, folderId?: string | null): Promise<ActionResult<AssetPage>> {
+	return await assetsForRequest.list(workspaceId, { cursor }, folderId);
 }
 
 /** Deletes an image. Editors and above. */
