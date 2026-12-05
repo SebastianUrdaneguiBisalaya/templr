@@ -33,7 +33,7 @@ export const listAssets = apiRoute('/api/v1/assets', async (request: Request, _c
 });
 
 /**
- * `POST /api/v1/assets` with `{ contentType, sizeBytes }`: starts an image
+ * `POST /api/v1/assets` with `{ contentType, sizeBytes, name? }`: starts an image
  * upload and returns `{ assetId, upload: { url, fields }, url, expiresAt }`.
  * Send `fields` and the file as `multipart/form-data` to `upload.url`, then
  * confirm with `POST /api/v1/assets/:id/confirm`. Requires a `write` key.

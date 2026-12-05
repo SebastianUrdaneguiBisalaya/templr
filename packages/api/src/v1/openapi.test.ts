@@ -49,7 +49,11 @@ describe('OpenAPI document', () => {
 	test('generates request schemas from the route schemas', () => {
 		const upload = document.paths['/api/v1/assets']?.post;
 		expect(upload?.requestBody?.content['application/json'].schema).toMatchObject({
-			properties: { contentType: { enum: ['image/gif', 'image/jpeg', 'image/png', 'image/webp'] }, sizeBytes: { maximum: 5 * 1024 * 1024, type: 'integer' } },
+			properties: {
+				contentType: { enum: ['image/gif', 'image/jpeg', 'image/png', 'image/webp'] },
+				name: { maxLength: 255, minLength: 1, type: 'string' },
+				sizeBytes: { maximum: 5 * 1024 * 1024, type: 'integer' },
+			},
 			required: ['contentType', 'sizeBytes'],
 		});
 		const list = document.paths['/api/v1/templates']?.get;

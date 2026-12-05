@@ -26,6 +26,8 @@ export interface Asset {
 	readonly contentType: string;
 	readonly createdAt: Date;
 	readonly id: string;
+	/** The uploaded file's name, e.g. `logo.png`; `null` when it was not sent. */
+	readonly name: string | null;
 	readonly sizeBytes: number;
 	readonly url: string;
 	readonly workspaceId: string;
@@ -84,6 +86,7 @@ export function assetService(deps: AssetServiceDeps) {
 		contentType: record.contentType,
 		createdAt: record.createdAt,
 		id: record.id,
+		name: record.name,
 		sizeBytes: record.sizeBytes,
 		url: storage.publicUrl(record.key),
 		workspaceId: record.workspaceId,

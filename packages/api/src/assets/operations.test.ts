@@ -13,7 +13,15 @@ const ASSET_ID = '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70';
 
 const ROLES: Readonly<Record<string, 'editor' | 'viewer'>> = { [VIEWER_WORKSPACE_ID]: 'viewer', [WORKSPACE_ID]: 'editor' };
 
-const asset: Asset = { contentType: 'image/png', createdAt: new Date('2026-11-30T00:00:00Z'), id: ASSET_ID, sizeBytes: 2048, url: 'https://cdn.example.com/w/a.png', workspaceId: WORKSPACE_ID };
+const asset: Asset = {
+	contentType: 'image/png',
+	createdAt: new Date('2026-11-30T00:00:00Z'),
+	id: ASSET_ID,
+	name: 'logo.png',
+	sizeBytes: 2048,
+	url: 'https://cdn.example.com/w/a.png',
+	workspaceId: WORKSPACE_ID,
+};
 const upload: AssetUpload = { assetId: ASSET_ID, expiresAt: new Date('2026-11-30T00:05:00Z'), upload: { fields: { key: 'w/a.png' }, url: 'https://bucket.example.com' }, url: asset.url };
 
 const fail = (code: 'forbidden' | 'not_found' | 'storage_error', message: string) => ({ error: new AssetsError(code, message), ok: false as const });

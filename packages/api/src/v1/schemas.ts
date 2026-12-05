@@ -42,8 +42,8 @@ export const updateVariableBody = templateVariableChangeSchema;
 /** `GET /api/v1/assets`: `cursor` and `limit`. */
 export const assetListQuery = pageQuerySchema;
 
-/** `POST /api/v1/assets`: the image about to be uploaded. The file name is only sent by the app, so the API (and its SDKs) keep their contract. */
-export const createUploadBody = createUploadInputSchema.omit({ name: true });
+/** `POST /api/v1/assets`: the image about to be uploaded, with an optional file name. */
+export const createUploadBody = createUploadInputSchema;
 
 /* Responses (dates are ISO 8601 strings in JSON) */
 
@@ -81,7 +81,7 @@ export function page<S extends z.ZodType>(item: S) {
 }
 
 /** An uploaded image with its public URL. */
-export const asset = z.strictObject({ contentType: z.string(), createdAt: timestamp, id: z.uuid(), sizeBytes: z.int().min(1), url: z.url(), workspaceId: z.uuid() });
+export const asset = z.strictObject({ contentType: z.string(), createdAt: timestamp, id: z.uuid(), name: z.string().nullable(), sizeBytes: z.int().min(1), url: z.url(), workspaceId: z.uuid() });
 
 /** A pending upload: send `upload.fields`, then the file, as `multipart/form-data` to `upload.url`. */
 export const assetUpload = z.strictObject({
