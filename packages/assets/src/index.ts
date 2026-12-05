@@ -22,14 +22,29 @@
  * @packageDocumentation
  */
 
-export { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets, workspaceAssets } from './assets/manage';
-export type { AssetRecord, AssetRepository, NewAsset } from './assets/repository';
-export { assetKey, type CreateUploadInput, createUploadInputSchema, IMAGE_TYPES, type ImageContentType, MAX_ASSET_BYTES, UPLOAD_EXPIRES_IN_SECONDS } from './assets/schemas';
+export { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets, updateAsset, workspaceAssets } from './assets/manage';
+export type { AssetChanges, AssetRecord, AssetRepository, AssetScope, NewAsset } from './assets/repository';
+export {
+	assetKey,
+	type CreateUploadInput,
+	createUploadInputSchema,
+	IMAGE_TYPES,
+	type ImageContentType,
+	MAX_ASSET_BYTES,
+	MAX_ASSET_DESCRIPTION_LENGTH,
+	UPLOAD_EXPIRES_IN_SECONDS,
+	type UpdateAssetInput,
+	updateAssetInputSchema,
+} from './assets/schemas';
 export { type Asset, type AssetPage, type AssetService, type AssetServiceDeps, type AssetUpload, assetListQuerySchema, assetService } from './assets/service';
 export { confirmAvatarUpload, createAvatarUpload } from './avatars/manage';
 export { avatarContentType, avatarFolder, avatarKey } from './avatars/schemas';
 export { type Avatar, type AvatarProfile, type AvatarService, type AvatarServiceDeps, type AvatarUpload, avatarService } from './avatars/service';
 export { AssetsError, type AssetsErrorCode, type AssetsResult } from './errors';
+export { createAssetFolder, deleteAssetFolder, getAssetFolder, listAssetFolders, renameAssetFolder, workspaceAssetFolders } from './folders/manage';
+export type { AssetFolderRecord, AssetFolderRepository } from './folders/repository';
+export { type FolderInput, folderInputSchema, MAX_FOLDER_NAME_LENGTH } from './folders/schemas';
+export { type AssetFolder, type AssetFolderService, type AssetFolderServiceDeps, assetFolderService, type DeletedAssetFolder } from './folders/service';
 export { SOCIAL_ICONS_FOLDER, type SocialIconFile, type SocialIconsSync, socialIconsPublicUrl, syncConfiguredSocialIcons, syncSocialIcons } from './social-icons/sync';
 export { readStorageConfig, type StorageConfig, type StorageEnvironment } from './storage/env';
 export { createS3Storage, type ObjectStorage, type PresignedUpload, type PutObject, type StoredObject, type UploadPolicy } from './storage/storage';

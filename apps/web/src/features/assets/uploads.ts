@@ -27,8 +27,8 @@ const CONCURRENCY = 3;
 /** How long a finished upload stays in the store; its toast closes right away. */
 const REMOVE_DONE_AFTER_MS = 1000;
 
-/** What each upload is: an image of a workspace, or the user's avatar. */
-export type UploadContext = { readonly kind: 'asset'; readonly workspaceId: string } | { readonly kind: 'avatar' };
+/** What each upload is: an image of a workspace (in a folder, or at the root with `null`), or the user's avatar. */
+export type UploadContext = { readonly folderId: string | null; readonly kind: 'asset'; readonly workspaceId: string } | { readonly kind: 'avatar' };
 
 /** What the backend returned for an upload: the asset id, or the avatar's object key. */
 export interface UploadMeta {
@@ -40,6 +40,18 @@ export const ASSET_UPLOAD_REJECTIONS = { invalidType: 'invalid_type', tooLarge: 
 
 function isImageType(type: string): type is ImageContentType {
 	return Object.hasOwn(IMAGE_TYPES, type);
+}
+
+/** The size of an image in pixels, as the browser decodes it; nothing when it cannot be decoded. */
+async function dimensionsOf(file: File): Promise<{ readonly height?: number; readonly width?: number }> {
+	try {
+		const bitmap = await createImageBitmap(file);
+		const size = { height: bitmap.height, width: bitmap.width };
+		bitmap.close();
+		return size;
+	} catch {
+		return {};
+	}
 }
 
 /**
@@ -70,7 +82,8 @@ export const uploads = createUploadStore<UploadContext, UploadMeta>({
 			// The object key is unique, so it also identifies the upload.
 			return { fileId: created.data.key, meta: { id: created.data.key }, options: { fields: created.data.upload.fields, url: created.data.upload.url } };
 		}
-		const created = await createAssetUploadAction(context.workspaceId, input);
+		const folder = context.folderId === null ? {} : { folderId: context.folderId };
+		const created = await createAssetUploadAction(context.workspaceId, { ...input, ...folder, ...(await dimensionsOf(file)) });
 		if (!created.ok) return new Error(created.error.code);
 		// The asset id is unique, so it also identifies the upload.
 		return { fileId: created.data.assetId, meta: { id: created.data.assetId }, options: { fields: created.data.upload.fields, url: created.data.upload.url } };
@@ -86,7 +99,7 @@ export const uploads = createUploadStore<UploadContext, UploadMeta>({
 });
 
 /**
- * Uploads an image of the template editor to the workspace images, with the
+ * Uploads an image of the template editor to the root of the workspace images, with the
  * same progress toasts as the gallery, and resolves to its public URL once
  * confirmed. Rejects when the image is rejected, fails or is cancelled, so the
  * editor removes it.
@@ -95,7 +108,7 @@ export const uploads = createUploadStore<UploadContext, UploadMeta>({
  * @param workspaceId - The workspace it belongs to.
  */
 export function uploadAssetImage(file: File, workspaceId: string): Promise<{ readonly url: string }> {
-	const [added] = uploads.add([file], { kind: 'asset', workspaceId });
+	const [added] = uploads.add([file], { folderId: null, kind: 'asset', workspaceId });
 	if (added === undefined) return Promise.reject(new Error('The image was not added.'));
 	const id = added;
 	awaitedUrls.set(id, null);

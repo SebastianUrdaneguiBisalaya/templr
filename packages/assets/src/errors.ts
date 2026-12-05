@@ -10,12 +10,13 @@
  * - `invalid_input`: the content type, size or another input is invalid (400).
  * - `not_found`: the asset or workspace does not exist, or the caller cannot access it (404).
  * - `forbidden`: the caller is a member but their role cannot upload or delete (403).
+ * - `conflict`: the change clashes with what exists, e.g. a folder name already in use (409).
  * - `upload_missing`: an upload was confirmed but the file is not in the bucket (409).
  * - `storage_not_configured`: the instance has no bucket configured (503).
  * - `storage_error`: the bucket rejected or failed a request (502).
  * - `database_error`: the database query failed (500).
  */
-export type AssetsErrorCode = 'invalid_input' | 'not_found' | 'forbidden' | 'upload_missing' | 'storage_not_configured' | 'storage_error' | 'database_error';
+export type AssetsErrorCode = 'invalid_input' | 'not_found' | 'forbidden' | 'conflict' | 'upload_missing' | 'storage_not_configured' | 'storage_error' | 'database_error';
 
 /** The single error type produced by the assets package. */
 export class AssetsError extends Error {

@@ -56,10 +56,14 @@ export const TEMPLATE_VARIABLE_LIST = { items: [TEMPLATE_VARIABLE, { fallback: n
 export const ASSET = {
 	contentType: 'image/png',
 	createdAt: '2026-11-04T09:00:00.000Z',
+	description: null,
+	folderId: null,
+	height: 64,
 	id: ASSET_ID,
 	name: 'logo.png',
 	sizeBytes: 2048,
 	url: 'https://cdn.example.com/assets/logo.png',
+	width: 128,
 	workspaceId: WORKSPACE_ID,
 } satisfies JsonValue;
 

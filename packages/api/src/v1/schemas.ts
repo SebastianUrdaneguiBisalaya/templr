@@ -88,7 +88,19 @@ export function page<S extends z.ZodType>(item: S) {
 }
 
 /** An uploaded image with its public URL. */
-export const asset = z.strictObject({ contentType: z.string(), createdAt: timestamp, id: z.uuid(), name: z.string().nullable(), sizeBytes: z.int().min(1), url: z.url(), workspaceId: z.uuid() });
+export const asset = z.strictObject({
+	contentType: z.string(),
+	createdAt: timestamp,
+	description: z.string().nullable().meta({ description: 'What the image shows, used as its alt text; `null` until someone describes it.' }),
+	folderId: z.uuid().nullable().meta({ description: 'The folder the image is in; `null` at the root of the gallery.' }),
+	height: z.int().min(1).nullable().meta({ description: 'The height in pixels; `null` when it is not known.' }),
+	id: z.uuid(),
+	name: z.string().nullable(),
+	sizeBytes: z.int().min(1),
+	url: z.url(),
+	width: z.int().min(1).nullable().meta({ description: 'The width in pixels; `null` when it is not known.' }),
+	workspaceId: z.uuid(),
+});
 
 /** A pending upload: send `upload.fields`, then the file, as `multipart/form-data` to `upload.url`. */
 export const assetUpload = z.strictObject({

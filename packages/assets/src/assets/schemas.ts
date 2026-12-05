@@ -31,6 +31,27 @@ const contentTypes = Object.keys(IMAGE_TYPES) as [ImageContentType, ...ImageCont
 /** The longest file name kept. */
 export const MAX_ASSET_NAME_LENGTH = 255;
 
+/** The longest description of an image. */
+export const MAX_ASSET_DESCRIPTION_LENGTH = 500;
+
+/** The largest width or height recorded, in pixels. */
+export const MAX_ASSET_DIMENSION = 20_000;
+
+const dimension = z
+	.number()
+	.int({ error: 'The width and height must be whole numbers of pixels.' })
+	.min(1, { error: 'The width and height must be at least 1 pixel.' })
+	.max(MAX_ASSET_DIMENSION, { error: `The width and height must be at most ${MAX_ASSET_DIMENSION} pixels.` });
+
+const folderId = z.uuid({ error: 'The folder is invalid.' });
+
+/** What an image shows; an empty text clears it. */
+const description = z
+	.string()
+	.trim()
+	.max(MAX_ASSET_DESCRIPTION_LENGTH, { error: `The description must be at most ${MAX_ASSET_DESCRIPTION_LENGTH} characters.` })
+	.transform(text => (text === '' ? null : text));
+
 export const createUploadInputSchema = z.object({
 	contentType: z.enum(contentTypes, { error: `The image must be one of: ${contentTypes.join(', ')}.` }),
 	/** The file's name, e.g. `logo.png`, shown in the audit log. Optional. */
@@ -45,9 +66,14 @@ export const createUploadInputSchema = z.object({
 		.int({ error: 'The size must be a whole number of bytes.' })
 		.min(1, { error: 'The file is empty.' })
 		.max(MAX_ASSET_BYTES, { error: `The image must be at most ${MAX_ASSET_BYTES / 1024 / 1024} MiB.` }),
+	/** The folder to upload into; the root of the gallery when left out. */
+	folderId: folderId.optional(),
+	/** The image's size in pixels, read by the client. Optional. */
+	width: dimension.optional(),
+	height: dimension.optional(),
 });
 
-/** The image about to be uploaded: its content type, size in bytes and, optionally, file name. */
+/** The image about to be uploaded: its content type, size in bytes and, optionally, file name, folder and size in pixels. */
 export type CreateUploadInput = z.input<typeof createUploadInputSchema>;
 
 /**
@@ -61,3 +87,15 @@ export type CreateUploadInput = z.input<typeof createUploadInputSchema>;
 export function assetKey(workspaceId: string, contentType: ImageContentType, id: string = crypto.randomUUID()): string {
 	return `${workspaceId}/${id}.${IMAGE_TYPES[contentType]}`;
 }
+
+export const updateAssetInputSchema = z
+	.object({
+		/** What the image shows, used as its alt text; `null` or an empty text clears it. */
+		description: description.nullable().optional(),
+		/** The folder to move the image to; `null` moves it to the root. */
+		folderId: folderId.nullable().optional(),
+	})
+	.refine(input => input.description !== undefined || input.folderId !== undefined, { error: 'Nothing to update.' });
+
+/** The changes to an image: its description, its folder, or both. */
+export type UpdateAssetInput = z.input<typeof updateAssetInputSchema>;

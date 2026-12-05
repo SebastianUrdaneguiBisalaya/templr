@@ -6,12 +6,12 @@
  */
 
 import { recordAuditEvent, userActor } from '@templr/audit';
-import { type AuthError, requireWorkspaceAccess, type WorkspacePermission } from '@templr/auth';
 import type { PageQuery } from '@templr/database/pagination';
-import { AssetsError, type AssetsErrorCode, type AssetsResult, success } from '../errors';
+import { authorize, READ, WRITE } from '../access';
+import type { AssetsResult } from '../errors';
 import { configuredStorage } from '../storage/configured';
-import { databaseAssetRepository } from './repository';
-import type { CreateUploadInput } from './schemas';
+import { type AssetScope, databaseAssetRepository } from './repository';
+import type { CreateUploadInput, UpdateAssetInput } from './schemas';
 import { type Asset, type AssetPage, type AssetUpload, assetService } from './service';
 
 /**
@@ -19,22 +19,6 @@ import { type Asset, type AssetPage, type AssetUpload, assetService } from './se
  * e.g. with `requireApiKey`. Filter by the authorized workspace id only.
  */
 export const workspaceAssets = assetService({ record: recordAuditEvent, repository: databaseAssetRepository, storage: configuredStorage });
-
-/** Members who can edit templates can upload and delete images; every member can list them. */
-const WRITE: WorkspacePermission = { template: ['update'] };
-const READ: WorkspacePermission = { template: ['read'] };
-
-/** Converts an access error; anything unexpected is a database problem. */
-function fromAuthError(error: AuthError): { readonly error: AssetsError; readonly ok: false } {
-	const code: AssetsErrorCode = error.code === 'forbidden' || error.code === 'not_found' ? error.code : 'database_error';
-	return { error: new AssetsError(code, error.message, { cause: error }), ok: false };
-}
-
-/** Checks the session user's access to the workspace, returning its id. */
-async function authorize(userId: string, workspaceId: string, permission: WorkspacePermission): Promise<AssetsResult<string>> {
-	const access = await requireWorkspaceAccess(userId, workspaceId, permission);
-	return access.ok ? success(access.data.workspaceId) : fromAuthError(access.error);
-}
 
 /**
  * Starts an image upload. Requires `template:update` (owners, admins and editors).
@@ -61,15 +45,29 @@ export async function confirmAssetUpload(userId: string, workspaceId: string, as
 }
 
 /**
- * Lists the workspace's images, newest first. Any member.
+ * Lists the workspace's images, newest first: every image or those of one folder. Any member.
  *
  * @param userId - The session user's id; never from the client.
  * @param workspaceId - The workspace.
  * @param query - The parsed `cursor` and `limit`.
+ * @param scope - Every image (`'all'`, the default) or one folder (`null` for the root).
  */
-export async function listAssets(userId: string, workspaceId: string, query: PageQuery): Promise<AssetsResult<AssetPage>> {
+export async function listAssets(userId: string, workspaceId: string, query: PageQuery, scope: AssetScope = 'all'): Promise<AssetsResult<AssetPage>> {
 	const workspace = await authorize(userId, workspaceId, READ);
-	return workspace.ok ? await workspaceAssets.list(workspace.data, query) : workspace;
+	return workspace.ok ? await workspaceAssets.list(workspace.data, query, scope) : workspace;
+}
+
+/**
+ * Changes the description of an image, moves it to another folder, or both. Requires `template:update`.
+ *
+ * @param userId - The session user's id; never from the client.
+ * @param workspaceId - The workspace.
+ * @param assetId - The asset.
+ * @param input - The new description and folder; a missing field is kept.
+ */
+export async function updateAsset(userId: string, workspaceId: string, assetId: string, input: UpdateAssetInput): Promise<AssetsResult<Asset>> {
+	const workspace = await authorize(userId, workspaceId, WRITE);
+	return workspace.ok ? await workspaceAssets.update(workspace.data, assetId, input) : workspace;
 }
 
 /**

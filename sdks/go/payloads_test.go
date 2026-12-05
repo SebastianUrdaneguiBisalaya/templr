@@ -78,6 +78,7 @@ func assetPayload() object {
 	return object{
 		"id": assetID, "workspaceId": workspaceID, "contentType": "image/png", "name": "logo.png", "sizeBytes": 2048,
 		"url": "https://cdn.example.com/assets/logo.png", "createdAt": "2026-11-04T09:00:00.000Z",
+		"folderId": nil, "description": nil, "width": 128, "height": 64,
 	}
 }
 
