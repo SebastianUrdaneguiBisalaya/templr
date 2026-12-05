@@ -82,7 +82,7 @@ export {
 	type OAuthConsentRedirect,
 	type OAuthConsentRequest,
 } from './mcp/consent';
-export { MCP_RESOURCE_METADATA_URL, oauthDiscovery, openIdConfiguration } from './mcp/discovery';
+export { MCP_RESOURCE_METADATA_URL, MCP_SERVER_URL, oauthDiscovery, openIdConfiguration } from './mcp/discovery';
 export {
 	accessOfScopes,
 	approvableAccesses,

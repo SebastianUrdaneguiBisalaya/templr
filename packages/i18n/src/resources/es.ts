@@ -1143,6 +1143,14 @@ export const es: Translation = {
 			saved: 'Perfil guardado.',
 			failed: 'No pudimos guardar tu perfil. Inténtalo de nuevo.',
 		},
+		mcp: {
+			title: 'Conecta tu IA',
+			description: 'Usa este espacio de trabajo desde Claude, ChatGPT, Codex o cualquier cliente compatible con MCP.',
+			url: 'URL del servidor MCP',
+			copy: 'Copiar URL',
+			copyFailed: 'No pudimos copiar la URL. Selecciónala y cópiala a mano.',
+			guide: 'Ver la guía de configuración',
+		},
 		deleteAccount: {
 			title: 'Eliminar cuenta',
 			description: 'Tu cuenta se elimina y se cierra tu sesión. Tu suscripción, si tienes una, se cancela.',

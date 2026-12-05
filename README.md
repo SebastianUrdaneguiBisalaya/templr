@@ -188,6 +188,19 @@ Migrations run automatically before the app starts.
 
 `make help` lists every command. The most common ones: `make up`, `make down` and `make logs`.
 
+## Using MCP
+
+Every instance serves an MCP server at `/api/mcp` (Streamable HTTP), so an AI client can read your
+workspace and create email drafts. Each workspace shows its URL in **Settings**.
+
+- Claude and ChatGPT connect with OAuth: you sign in, pick a workspace and approve read or write
+  access. Both reach your instance from their own servers, so `BETTER_AUTH_URL` must be its public
+  HTTPS URL.
+- Claude Code and Codex connect with a workspace API key, and also work with a local instance.
+
+There is nothing extra to enable. Uploading images through MCP needs the same bucket as image uploads
+in the app. See the [setup guide](https://templr.sebastianurdanegui.com/en/docs/mcp).
+
 ## Using the API
 
 Create an API key in **API keys** inside your workspace, then call the API with the

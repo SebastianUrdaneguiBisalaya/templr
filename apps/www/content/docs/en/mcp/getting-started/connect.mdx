@@ -1,0 +1,51 @@
+---
+title: Connect your client
+description: Setup steps for Claude Desktop, ChatGPT, Claude Code and Codex.
+---
+
+Replace the URL in these examples with the one of your instance. Menu names belong to each client and
+may change; its own documentation has the latest ones.
+
+Claude Desktop and ChatGPT reach Templr from their providers' servers, so a self-hosted instance needs a
+public HTTPS URL.
+
+## Claude Desktop
+
+1. Open **Customize** > **Connectors**.
+2. Click **+ Add** and then **Add custom connector**.
+3. Paste the server URL, choose **OAuth** as the sign-in method and click **Add**.
+4. Click **Connect**, sign in to Templr, pick the workspace and the access, and approve.
+
+On Team and Enterprise plans, an owner first adds the connector in **Organization settings** >
+**Connectors**; then each member connects it.
+
+## ChatGPT
+
+1. Open **Plugins**, click **+** and add a custom MCP server.
+2. Paste the server URL and choose **OAuth**.
+3. Sign in to Templr, pick the workspace and the access, and approve.
+
+## Claude Code
+
+Create a key in **API keys**, with the `write` scope if the AI should create templates. Then run:
+
+```bash
+claude mcp add --transport http templr https://app-templr.sebastianurdanegui.com/api/mcp \
+  --header "Authorization: Bearer YOUR_API_KEY"
+```
+
+Run `/mcp` in Claude Code to check the connection.
+
+## Codex
+
+Create a key in **API keys** and export it in the environment Codex runs in:
+
+```bash
+export TEMPLR_API_KEY="YOUR_API_KEY"
+codex mcp add templr --url https://app-templr.sebastianurdanegui.com/api/mcp \
+  --bearer-token-env-var TEMPLR_API_KEY
+```
+
+Run `/mcp` in Codex to check the connection.
+
+Next: [example prompts](../guides/prompts.mdx).

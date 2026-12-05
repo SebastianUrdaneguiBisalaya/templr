@@ -1,0 +1,35 @@
+---
+title: Introduction
+description: Connect your AI to Templr with the Model Context Protocol.
+---
+
+Templr has an MCP server. With it, an AI client such as Claude or ChatGPT can read your workspace and
+create email drafts with your brand kit and your images. Nothing is published or sent: you review each
+draft and publish it from the editor.
+
+## What the AI can do
+
+- Read the brand kits, reusable components, asset folders, images and templates of one workspace.
+- Preview a template.
+- Create and update template drafts, upload images from a public URL and describe images. This needs
+  write access.
+
+## Server URL
+
+Copy it from **Settings** in your workspace. It is your Templr address followed by `/api/mcp`. In
+Templr Cloud:
+
+```txt
+https://app-templr.sebastianurdanegui.com/api/mcp
+```
+
+## Access
+
+A connection only sees one workspace, with `read` or `write` access.
+
+- With **OAuth** (Claude, ChatGPT) you pick the workspace and the access when you approve the app. A
+  viewer can only grant read access. Disconnect apps in **Connected apps**.
+- With an **API key** (Claude Code, Codex) the key sets the workspace and the access. Create and revoke
+  keys in **API keys**.
+
+Next: [connect your client](./connect.mdx).
