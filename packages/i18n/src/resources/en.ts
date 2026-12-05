@@ -64,6 +64,7 @@ export const en = {
 		nav: {
 			apiKeys: 'API keys',
 			assets: 'Assets',
+			audit: 'Audit log',
 			billing: 'Billing',
 			components: 'Components',
 			members: 'Members',
@@ -820,65 +821,69 @@ export const en = {
 			saved: 'Default rate limit saved.',
 			failed: 'We could not save the rate limit. Please try again.',
 		},
-		audit: {
-			title: 'Audit log',
-			description: 'Who did what in this workspace. Events cannot be changed or deleted.',
-			loadFailed: 'We could not load the audit log. Please try again.',
-			empty: {
-				title: 'No activity yet',
-				description: 'Changes to templates, components, assets, members and API keys will show here.',
-			},
-			columns: {
-				date: 'Date',
-				actor: 'By',
-				action: 'Action',
-				details: 'Details',
-			},
-			apiKey: 'API key {{name}}',
-			revokedKey: '(revoked)',
-			formerMember: 'Former member',
-			action: {
-				api_key: {
-					created: 'API key created',
-					rate_limit_changed: 'API key rate limit changed',
-					revoked: 'API key revoked',
-				},
-				asset: {
-					deleted: 'Image deleted',
-					uploaded: 'Image uploaded',
-				},
-				component: {
-					created: 'Component created',
-					deleted: 'Component deleted',
-					updated: 'Component updated',
-				},
-				invitation: {
-					sent: 'Invitation sent',
-				},
-				member: {
-					removed: 'Member removed',
-					role_changed: 'Member role changed',
-				},
-				template: {
-					created: 'Template created',
-					deleted: 'Template deleted',
-					published: 'Template published',
-					updated: 'Template updated',
-				},
-				workspace: {
-					ownership_transferred: 'Ownership transferred',
-					rate_limit_changed: 'Default rate limit changed',
-				},
-			},
-			total_one: '{{count}} event',
-			total_other: '{{count}} events',
-			retention_one: 'Showing the last day of activity, the history your plan includes.',
-			retention_other: 'Showing the last {{count}} days of activity, the history your plan includes.',
-			retentionNone: 'Your plan does not include the activity history.',
-			pagination: 'Audit log pages',
-			firstPage: 'First page',
-			nextPage: 'Next page',
+	},
+	audit: {
+		title: 'Audit log',
+		description: 'Who did what in this workspace. Events cannot be changed or deleted.',
+		forbidden: {
+			title: 'Only owners and admins see the audit log',
+			description: 'Ask an owner or admin of this workspace if you need to know who changed something.',
 		},
+		loadFailed: 'We could not load the audit log. Please try again.',
+		empty: {
+			title: 'No activity yet',
+			description: 'Changes to templates, components, assets, members and API keys will show here.',
+		},
+		columns: {
+			date: 'Date',
+			actor: 'By',
+			action: 'Action',
+			details: 'Details',
+		},
+		apiKey: 'API key {{name}}',
+		revokedKey: '(revoked)',
+		formerMember: 'Former member',
+		action: {
+			api_key: {
+				created: 'API key created',
+				rate_limit_changed: 'API key rate limit changed',
+				revoked: 'API key revoked',
+			},
+			asset: {
+				deleted: 'Image deleted',
+				uploaded: 'Image uploaded',
+			},
+			component: {
+				created: 'Component created',
+				deleted: 'Component deleted',
+				updated: 'Component updated',
+			},
+			invitation: {
+				sent: 'Invitation sent',
+			},
+			member: {
+				removed: 'Member removed',
+				role_changed: 'Member role changed',
+			},
+			template: {
+				created: 'Template created',
+				deleted: 'Template deleted',
+				published: 'Template published',
+				updated: 'Template updated',
+			},
+			workspace: {
+				ownership_transferred: 'Ownership transferred',
+				rate_limit_changed: 'Default rate limit changed',
+			},
+		},
+		total_one: '{{count}} event',
+		total_other: '{{count}} events',
+		retention_one: 'Showing the last day of activity, the history your plan includes.',
+		retention_other: 'Showing the last {{count}} days of activity, the history your plan includes.',
+		retentionNone: 'Your plan does not include the activity history.',
+		pagination: 'Audit log pages',
+		firstPage: 'First page',
+		nextPage: 'Next page',
 	},
 	billing: {
 		title: 'Billing',

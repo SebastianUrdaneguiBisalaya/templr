@@ -66,6 +66,7 @@ export const es: Translation = {
 		nav: {
 			apiKeys: 'API keys',
 			assets: 'Assets',
+			audit: 'Auditoría',
 			billing: 'Facturación',
 			components: 'Componentes',
 			members: 'Miembros',
@@ -823,65 +824,69 @@ export const es: Translation = {
 			saved: 'Límite de peticiones por defecto guardado.',
 			failed: 'No pudimos guardar el límite de peticiones. Inténtalo de nuevo.',
 		},
-		audit: {
-			title: 'Registro de auditoría',
-			description: 'Quién hizo qué en este workspace. Los eventos no se pueden cambiar ni eliminar.',
-			loadFailed: 'No pudimos cargar el registro de auditoría. Inténtalo de nuevo.',
-			empty: {
-				title: 'Aún no hay actividad',
-				description: 'Aquí aparecerán los cambios en plantillas, componentes, imágenes, miembros y API keys.',
-			},
-			columns: {
-				date: 'Fecha',
-				actor: 'Por',
-				action: 'Acción',
-				details: 'Detalles',
-			},
-			apiKey: 'API key {{name}}',
-			revokedKey: '(revocada)',
-			formerMember: 'Exmiembro',
-			action: {
-				api_key: {
-					created: 'API key creada',
-					rate_limit_changed: 'Límite de peticiones de API key cambiado',
-					revoked: 'API key revocada',
-				},
-				asset: {
-					deleted: 'Imagen eliminada',
-					uploaded: 'Imagen subida',
-				},
-				component: {
-					created: 'Componente creado',
-					deleted: 'Componente eliminado',
-					updated: 'Componente actualizado',
-				},
-				invitation: {
-					sent: 'Invitación enviada',
-				},
-				member: {
-					removed: 'Miembro eliminado',
-					role_changed: 'Rol de miembro cambiado',
-				},
-				template: {
-					created: 'Plantilla creada',
-					deleted: 'Plantilla eliminada',
-					published: 'Plantilla publicada',
-					updated: 'Plantilla actualizada',
-				},
-				workspace: {
-					ownership_transferred: 'Propiedad transferida',
-					rate_limit_changed: 'Límite de peticiones por defecto cambiado',
-				},
-			},
-			total_one: '{{count}} evento',
-			total_other: '{{count}} eventos',
-			retention_one: 'Se muestra el último día de actividad, el historial que incluye tu plan.',
-			retention_other: 'Se muestran los últimos {{count}} días de actividad, el historial que incluye tu plan.',
-			retentionNone: 'Tu plan no incluye el historial de actividad.',
-			pagination: 'Páginas del registro de auditoría',
-			firstPage: 'Primera página',
-			nextPage: 'Página siguiente',
+	},
+	audit: {
+		title: 'Auditoría',
+		description: 'Quién hizo qué en este workspace. Los eventos no se pueden cambiar ni eliminar.',
+		forbidden: {
+			title: 'Solo los owners y admins ven la auditoría',
+			description: 'Pide a un owner o admin de este workspace si necesitas saber quién cambió algo.',
 		},
+		loadFailed: 'No pudimos cargar el registro de auditoría. Inténtalo de nuevo.',
+		empty: {
+			title: 'Aún no hay actividad',
+			description: 'Aquí aparecerán los cambios en plantillas, componentes, imágenes, miembros y API keys.',
+		},
+		columns: {
+			date: 'Fecha',
+			actor: 'Por',
+			action: 'Acción',
+			details: 'Detalles',
+		},
+		apiKey: 'API key {{name}}',
+		revokedKey: '(revocada)',
+		formerMember: 'Exmiembro',
+		action: {
+			api_key: {
+				created: 'API key creada',
+				rate_limit_changed: 'Límite de peticiones de API key cambiado',
+				revoked: 'API key revocada',
+			},
+			asset: {
+				deleted: 'Imagen eliminada',
+				uploaded: 'Imagen subida',
+			},
+			component: {
+				created: 'Componente creado',
+				deleted: 'Componente eliminado',
+				updated: 'Componente actualizado',
+			},
+			invitation: {
+				sent: 'Invitación enviada',
+			},
+			member: {
+				removed: 'Miembro eliminado',
+				role_changed: 'Rol de miembro cambiado',
+			},
+			template: {
+				created: 'Plantilla creada',
+				deleted: 'Plantilla eliminada',
+				published: 'Plantilla publicada',
+				updated: 'Plantilla actualizada',
+			},
+			workspace: {
+				ownership_transferred: 'Propiedad transferida',
+				rate_limit_changed: 'Límite de peticiones por defecto cambiado',
+			},
+		},
+		total_one: '{{count}} evento',
+		total_other: '{{count}} eventos',
+		retention_one: 'Se muestra el último día de actividad, el historial que incluye tu plan.',
+		retention_other: 'Se muestran los últimos {{count}} días de actividad, el historial que incluye tu plan.',
+		retentionNone: 'Tu plan no incluye el historial de actividad.',
+		pagination: 'Páginas del registro de auditoría',
+		firstPage: 'Primera página',
+		nextPage: 'Página siguiente',
 	},
 	billing: {
 		title: 'Facturación',
