@@ -25,6 +25,7 @@
  */
 
 import { apiKeyClient } from '@better-auth/api-key/client';
+import { oauthProviderClient } from '@better-auth/oauth-provider/client';
 import { emailOTPClient, organizationClient } from 'better-auth/client/plugins';
 import { createAuthClient as createBetterAuthClient } from 'better-auth/react';
 import { accessControl, WORKSPACE_ROLES } from '../authorization/permissions';
@@ -43,6 +44,11 @@ export interface AuthClientOptions {
 export function createAuthClient(options: AuthClientOptions = {}) {
 	return createBetterAuthClient({
 		baseURL: options.baseURL,
-		plugins: [apiKeyClient(), emailOTPClient(), organizationClient({ ac: accessControl, roles: WORKSPACE_ROLES })],
+		/**
+		 * `oauthProviderClient` sends the signed OAuth query of the page with the
+		 * sign-in requests, so signing in resumes the authorization of the MCP
+		 * client that sent the user there.
+		 */
+		plugins: [apiKeyClient(), emailOTPClient(), oauthProviderClient(), organizationClient({ ac: accessControl, roles: WORKSPACE_ROLES })],
 	});
 }

@@ -43,6 +43,8 @@
       "recharts": "3.8.0",
       "nodemailer": "10.6.1",
       "@better-auth/api-key": "1.7.27",
+      "@better-auth/mcp": "1.7.27",
+      "@better-auth/oauth-provider": "1.7.27",
       "@react-email/editor": "1.8.12",
       "@tiptap/core": "3.35.1",
       "@tiptap/extension-drag-handle": "3.35.1",
@@ -97,6 +99,9 @@
     "prepare": "husky",
     "test": "bun test --pass-with-no-tests ./apps ./packages",
     "typecheck": "bun run --filter '@templr/*' typecheck"
+  },
+  "overrides": {
+    "@better-auth/oauth-provider": "1.7.27"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
