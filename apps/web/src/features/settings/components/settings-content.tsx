@@ -14,7 +14,7 @@ import { RateLimitSettingsForm } from './rate-limit-settings-form';
  * The settings page body, one section under another: the user's profile
  * (every member), then the workspace's name and slug and the default API rate
  * limit, each only for the roles that may change it, and deleting the
- * account as a last row. The audit log has its own page. It reads the
+ * account as a last section. The audit log has its own page. It reads the
  * request, so the page renders it inside `<Suspense>`.
  */
 export async function SettingsContent() {
@@ -63,13 +63,11 @@ export async function SettingsContent() {
 						</div>
 					</PageSection>
 				)}
-				<section className='flex flex-wrap items-center justify-between gap-x-12 gap-y-4 border-t py-8'>
-					<div className='flex max-w-xl flex-[1_1_20rem] flex-col gap-1'>
-						<h2 className='text-sm font-medium text-destructive'>{t('settings.deleteAccount.title')}</h2>
-						<p className='text-[13px] leading-relaxed text-muted-foreground'>{t('settings.deleteAccount.description')}</p>
+				<PageSection description={t('settings.deleteAccount.description')} destructive title={t('settings.deleteAccount.title')}>
+					<div className='max-w-xl'>
+						<DeleteAccountButton />
 					</div>
-					<DeleteAccountButton />
-				</section>
+				</PageSection>
 			</div>
 		</div>
 	);

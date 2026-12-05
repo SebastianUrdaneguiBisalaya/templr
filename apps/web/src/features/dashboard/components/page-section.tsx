@@ -6,6 +6,8 @@ interface PageSectionProps {
 	readonly children: ReactNode;
 	readonly className?: string;
 	readonly description: string;
+	/** Shows the title in the destructive color, for a section that deletes something. */
+	readonly destructive?: boolean;
 	readonly title: string;
 }
 
@@ -15,11 +17,11 @@ interface PageSectionProps {
  * screens. No box or background: a hairline separates it from the section
  * above; the first one, right under the page heading, has none.
  */
-export function PageSection({ children, className, description, title }: PageSectionProps) {
+export function PageSection({ children, className, description, destructive = false, title }: PageSectionProps) {
 	return (
 		<section className={cn('flex flex-wrap gap-x-12 gap-y-6 border-t py-8 first-of-type:border-t-0 first-of-type:pt-0', className)}>
 			<div className='flex flex-[1_1_12rem] flex-col gap-1'>
-				<h2 className='text-sm font-medium'>{title}</h2>
+				<h2 className={cn('text-sm font-medium', destructive && 'text-destructive')}>{title}</h2>
 				<p className='text-[13px] leading-relaxed text-muted-foreground'>{description}</p>
 			</div>
 			<div className='flex min-w-0 flex-[999_1_32rem] flex-col'>{children}</div>
