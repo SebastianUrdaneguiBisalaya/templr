@@ -49,6 +49,7 @@ Templr under the workspace settings.
 
 - A `read` key can list, get and render templates, and list images.
 - A `write` key can also upload and delete images.
+- A key with the `audit` grant (given by an owner or admin when creating it) can also list the audit log.
 
 Keys have a fixed expiration and are never renewed automatically. Keep them secret: use the SDK only on
 your server, never in a browser or mobile app, and read the key from the environment instead of
@@ -154,6 +155,18 @@ const confirmed = await templr.assets.confirm(upload.assetId);
 ```ts
 const images = await templr.assets.list();
 await templr.assets.delete(asset.id); // Templates that use it will show a broken image
+```
+
+### Audit log
+
+With a key that has the `audit` grant, `auditEvents.list` returns one page of the workspace audit log,
+newest first, and `auditEvents.listAll` iterates over every event, page by page. In the cloud only the
+events within the audit history of the workspace owner's plan are listed.
+
+```ts
+for await (const event of templr.auditEvents.listAll({ limit: 100 })) {
+	console.log(event.createdAt, event.actor.type, event.action, event.resourceType, event.metadata);
+}
 ```
 
 ## Error handling

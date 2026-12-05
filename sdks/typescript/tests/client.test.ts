@@ -282,6 +282,26 @@ describe('assets', () => {
 		expect(requests[1]?.method).toBe('DELETE');
 	});
 
+	test('lists audit events', async () => {
+		const { client, requests } = clientWith(json(200, payloads.AUDIT_EVENT_PAGE));
+		const page = await client.auditEvents.list({ limit: 10 });
+		expect(requests[0]?.url.pathname).toBe('/api/v1/audit-events');
+		expect(requests[0]?.url.searchParams.get('limit')).toBe('10');
+		expect(page.items[0]?.createdAt).toEqual(new Date('2026-12-01T10:00:00.000Z'));
+		expect(page.items[0]?.actor).toEqual({ id: 'user-1', type: 'user' });
+	});
+
+	test('iterates over every audit event, page by page', async () => {
+		const first = { ...payloads.AUDIT_EVENT_PAGE, nextCursor: 'next', total: 2 };
+		const second = { items: [{ ...payloads.AUDIT_EVENT, id: 'second' }], nextCursor: null, total: 2 };
+		const { client, requests } = clientWith(json(200, first), json(200, second));
+		const ids: string[] = [];
+		for await (const event of client.auditEvents.listAll({ limit: 1 })) ids.push(event.id);
+		expect(ids).toEqual([payloads.AUDIT_EVENT.id, 'second']);
+		expect(requests.map(request => request.url.searchParams.get('cursor'))).toEqual([null, 'next']);
+		expect(requests.every(request => request.url.searchParams.get('limit') === '1')).toBe(true);
+	});
+
 	test('gets the OpenAPI document', async () => {
 		const { client } = clientWith(json(200, { openapi: '3.1.0' }));
 		expect((await client.getOpenApiDocument())['openapi']).toBe('3.1.0');

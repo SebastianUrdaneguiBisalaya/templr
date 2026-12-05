@@ -5,6 +5,7 @@
  */
 
 import { Assets } from './resources/assets.js';
+import { AuditEvents } from './resources/audit-events.js';
 import { Templates } from './resources/templates.js';
 import { type OpenApiDocument, openApiDocumentSchema } from './schemas.js';
 import { DEFAULT_TIMEOUT_MS, type Fetch, Transport } from './transport.js';
@@ -38,6 +39,8 @@ export class Templr {
 	readonly templates: Templates;
 	/** Upload, list and delete images. */
 	readonly assets: Assets;
+	/** Read the audit log; requires a key with the `audit` grant. */
+	readonly auditEvents: AuditEvents;
 	readonly #transport: Transport;
 
 	/**
@@ -54,6 +57,7 @@ export class Templr {
 		});
 		this.templates = new Templates(this.#transport);
 		this.assets = new Assets(this.#transport);
+		this.auditEvents = new AuditEvents(this.#transport);
 	}
 
 	/** Gets the OpenAPI 3.1 document of the API served by this instance. */

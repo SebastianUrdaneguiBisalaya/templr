@@ -32,10 +32,12 @@ export {
 	UploadError,
 } from './errors.js';
 export type { Assets, CreateUploadOptions, UploadOptions } from './resources/assets.js';
+export type { AuditEvents } from './resources/audit-events.js';
 export type { ListOptions, ListTemplatesOptions, ListVariablesOptions, RenderOptions, SortOrder, Templates, UpdateVariableOptions } from './resources/templates.js';
 export type {
 	Asset,
 	AssetUpload,
+	AuditEvent,
 	Deleted,
 	ImageContentType,
 	JsonValue,

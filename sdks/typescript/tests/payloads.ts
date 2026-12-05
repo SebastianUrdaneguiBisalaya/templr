@@ -74,6 +74,19 @@ export const ASSET_UPLOAD = {
 
 export const DELETED = { id: ASSET_ID } satisfies JsonValue;
 
+export const AUDIT_EVENT = {
+	action: 'template.updated',
+	actor: { id: 'user-1', type: 'user' },
+	createdAt: '2026-12-01T10:00:00.000Z',
+	id: '8f7e6d5c-4b3a-4291-8f7e-6d5c4b3a2918',
+	metadata: { documentChanged: true, name: 'Welcome' },
+	resourceExists: true,
+	resourceId: TEMPLATE_ID,
+	resourceType: 'template',
+} satisfies JsonValue;
+
+export const AUDIT_EVENT_PAGE = { items: [AUDIT_EVENT], nextCursor: null, total: 1 } satisfies JsonValue;
+
 /** An error response body. */
 export function errorBody(code: string, message: string, issues: readonly string[] = []): JsonValue {
 	return { error: { code, issues, message } };
@@ -84,6 +97,8 @@ export const SAMPLES: Readonly<Record<string, JsonValue>> = {
 	Asset: ASSET,
 	AssetPage: ASSET_PAGE,
 	AssetUpload: ASSET_UPLOAD,
+	AuditEvent: AUDIT_EVENT,
+	AuditEventPage: AUDIT_EVENT_PAGE,
 	Deleted: DELETED,
 	Error: errorBody('validation_error', 'Invalid body.', ['values.name: expected string']),
 	RenderedTemplate: RENDERED_TEMPLATE,
