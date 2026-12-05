@@ -8,6 +8,7 @@
 
 import { index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { organization } from './auth';
+import { brandKitRecords } from './brand-kits';
 import { deletedAtColumn } from './soft-delete';
 
 /**
@@ -23,6 +24,11 @@ export const templateColumns = () => ({
 		.references(() => organization.id, { onDelete: 'cascade' }),
 	name: text('name').notNull(),
 	document: jsonb('document').notNull(),
+	/**
+	 * The brand kit whose tokens the template renders with; `null` for the
+	 * workspace's default. A deleted brand kit also falls back to the default.
+	 */
+	brandKitId: uuid('brand_kit_id').references(() => brandKitRecords.id, { onDelete: 'set null' }),
 	createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 	updatedAt: timestamp('updated_at', { withTimezone: true })
 		.defaultNow()
