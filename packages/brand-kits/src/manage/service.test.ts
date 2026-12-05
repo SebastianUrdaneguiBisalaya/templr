@@ -28,6 +28,10 @@ function memoryRepository() {
 		const row = rows.get(id);
 		return row?.workspaceId === workspaceId ? row : undefined;
 	};
+	const sorted = (workspaceId: string) => {
+		workspaces.push(workspaceId);
+		return inWorkspace(workspaceId).sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name));
+	};
 	const repository: BrandKitRepository = {
 		find: (workspaceId, id) => Promise.resolve(owned(workspaceId, id)),
 		insert: values => {
@@ -37,13 +41,8 @@ function memoryRepository() {
 			rows.set(row.id, row);
 			return Promise.resolve(row);
 		},
-		list: workspaceId => {
-			workspaces.push(workspaceId);
-			const items = inWorkspace(workspaceId)
-				.sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name))
-				.map(({ settings: _, ...row }) => row);
-			return Promise.resolve(items);
-		},
+		list: workspaceId => Promise.resolve(sorted(workspaceId).map(({ settings: _, ...row }) => row)),
+		listWithSettings: workspaceId => Promise.resolve(sorted(workspaceId)),
 		makeDefault: (workspaceId, id) => {
 			const row = owned(workspaceId, id);
 			if (row === undefined) return Promise.resolve(undefined);
@@ -129,6 +128,24 @@ describe('brandKitService', () => {
 		if (!listed.ok) throw listed.error;
 		expect(listed.data.map(kit => kit.name)).toEqual(['Zeta', 'Alpha', 'Beta']);
 		expect(listed.data[0]).not.toHaveProperty('settings');
+	});
+
+	test('reads every brand kit of a workspace with its settings, the default first', async () => {
+		seed(EDITOR_WORKSPACE, 'Beta');
+		seed(EDITOR_WORKSPACE, 'Zeta', true);
+		seed(VIEWER_WORKSPACE, 'Other');
+		const read = await service.read(EDITOR_WORKSPACE);
+		if (!read.ok) throw read.error;
+		expect(read.data.map(kit => [kit.name, kit.settings])).toEqual([
+			['Zeta', defaults],
+			['Beta', defaults],
+		]);
+	});
+
+	test('read reports stored settings that are no longer valid', async () => {
+		const row = seed(EDITOR_WORKSPACE);
+		store.rows.set(row.id, { ...row, settings: { radius: 'round' } });
+		expect((await service.read(EDITOR_WORKSPACE)).error?.code).toBe('invalid_settings');
 	});
 
 	test('changes the default brand kit, keeping a single one', async () => {

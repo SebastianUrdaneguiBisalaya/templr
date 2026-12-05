@@ -62,6 +62,14 @@ export interface Asset {
 	readonly workspaceId: string;
 }
 
+/** The small preview of an image, as {@link AssetService.preview} reads it. */
+export interface AssetPreview {
+	/** The WebP file. */
+	readonly body: Uint8Array;
+	/** Always `image/webp`. */
+	readonly contentType: typeof PREVIEW_CONTENT_TYPE;
+}
+
 /** A pending upload: send `fields` and then the file as `multipart/form-data` to `upload.url`. */
 export interface AssetUpload {
 	readonly assetId: string;
@@ -323,6 +331,33 @@ export function assetService(deps: AssetServiceDeps) {
 			const page = await attempt('database_error', 'Could not list the images.', () => repository.listReady(workspaceId, query, scope, text));
 			if (!page.ok) return page;
 			return success({ ...page.data, items: page.data.items.map(record => toAsset(storage.data, record)) });
+		},
+
+		/**
+		 * Reads the small WebP preview of a confirmed image, e.g. for an AI
+		 * client to look at. Images confirmed before previews existed get one
+		 * made from the image, which is not stored.
+		 *
+		 * @param workspaceId - An authorized workspace.
+		 * @param assetId - The image.
+		 * @returns The preview, or `not_found` for a pending, missing or malformed image or one of another workspace.
+		 */
+		async preview(workspaceId: string, assetId: string): Promise<AssetsResult<AssetPreview>> {
+			const bucket = deps.storage();
+			if (!bucket.ok) return bucket;
+			if (!idSchema.safeParse(assetId).success) return notFound();
+			const record = await attempt('database_error', 'Could not read the image.', () => repository.find(workspaceId, assetId));
+			if (!record.ok) return record;
+			if (record.data === null || record.data.status !== 'ready') return notFound();
+
+			const key = record.data.previewKey ?? record.data.key;
+			const file = await attempt('storage_error', 'Could not read the image.', () => bucket.data.get(key));
+			if (!file.ok) return file;
+			if (file.data === null) return notFound();
+			if (record.data.previewKey !== null) return success({ body: file.data.body, contentType: PREVIEW_CONTENT_TYPE });
+
+			const preview = await createPreview(file.data.body);
+			return preview.ok ? success({ body: preview.data, contentType: PREVIEW_CONTENT_TYPE }) : preview;
 		},
 
 		/**

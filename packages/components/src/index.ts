@@ -17,7 +17,7 @@
  */
 
 export { ComponentsError, type ComponentsErrorCode, type ComponentsFailure, type ComponentsResult } from './errors';
-export { createComponent, deleteComponent, getComponent, listComponents, previewComponent, updateComponent } from './manage/manage';
+export { createComponent, deleteComponent, getComponent, listComponents, previewComponent, readComponents, updateComponent } from './manage/manage';
 export { COMPONENT_PERMISSIONS, type ComponentOperation, fromAuthError } from './manage/permissions';
 export {
 	type Component,

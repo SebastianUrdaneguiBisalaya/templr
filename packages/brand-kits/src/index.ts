@@ -18,7 +18,7 @@
  */
 
 export { BrandKitsError, type BrandKitsErrorCode, type BrandKitsFailure, type BrandKitsResult } from './errors';
-export { createBrandKit, deleteBrandKit, getBrandKit, listBrandKits, setDefaultBrandKit, updateBrandKit } from './manage/manage';
+export { createBrandKit, deleteBrandKit, getBrandKit, listBrandKits, readBrandKits, setDefaultBrandKit, updateBrandKit } from './manage/manage';
 export { BRAND_KIT_PERMISSIONS, type BrandKitOperation, fromAuthError } from './manage/permissions';
 export {
 	BRAND_COLOR_NAMES,

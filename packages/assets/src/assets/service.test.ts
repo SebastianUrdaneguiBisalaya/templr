@@ -256,6 +256,42 @@ describe('confirmUpload', () => {
 	});
 });
 
+describe('preview', () => {
+	test('reads the stored preview of a confirmed image', async () => {
+		const context = setup();
+		const created = await upload(context);
+		await context.service.confirmUpload(WORKSPACE_ID, created.assetId, ACTOR);
+
+		const preview = await context.service.preview(WORKSPACE_ID, created.assetId);
+
+		expect(preview.data?.contentType).toBe('image/webp');
+		expect(await sharp(preview.data?.body).metadata()).toMatchObject({ format: 'webp', height: 128, width: 256 });
+	});
+
+	test('makes a preview without storing it for images confirmed before previews existed', async () => {
+		const context = setup();
+		const created = await upload(context);
+		const record = context.repository.records.get(created.assetId);
+		if (!record) throw new Error('The upload was not recorded.');
+		context.repository.records.set(created.assetId, { ...record, status: 'ready' });
+
+		const preview = await context.service.preview(WORKSPACE_ID, created.assetId);
+
+		expect(await sharp(preview.data?.body).metadata()).toMatchObject({ format: 'webp', height: 128, width: 256 });
+		expect(context.bucket.objects.size).toBe(1);
+	});
+
+	test('returns not_found for pending images, other workspaces and malformed ids', async () => {
+		const context = setup();
+		const created = await upload(context);
+
+		expect((await context.service.preview(WORKSPACE_ID, created.assetId)).error?.code).toBe('not_found');
+		await context.service.confirmUpload(WORKSPACE_ID, created.assetId, ACTOR);
+		expect((await context.service.preview(OTHER_WORKSPACE_ID, created.assetId)).error?.code).toBe('not_found');
+		expect((await context.service.preview(WORKSPACE_ID, 'nope')).error?.code).toBe('not_found');
+	});
+});
+
 describe('list and remove', () => {
 	test('list only confirmed images of the workspace with their public URL', async () => {
 		const context = setup();

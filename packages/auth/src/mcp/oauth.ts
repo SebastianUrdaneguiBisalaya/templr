@@ -37,6 +37,16 @@ export function mcpResourceOf(baseUrl: string): string {
 }
 
 /**
+ * The URL of the MCP server's protected resource metadata (RFC 9728), which
+ * a `401` points MCP clients to so they can find where to authorize.
+ *
+ * @param baseUrl - The public base URL of the app, e.g. `https://app.templr.dev`.
+ */
+export function mcpResourceMetadataUrlOf(baseUrl: string): string {
+	return new URL(`/.well-known/oauth-protected-resource${MCP_PATH}`, baseUrl).toString();
+}
+
+/**
  * The access that a set of granted scopes gives: `write` includes reading.
  *
  * @param scopes - The scopes of the token or the consent.

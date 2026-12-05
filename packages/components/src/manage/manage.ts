@@ -37,6 +37,9 @@ export const getComponent = service.get;
 /** Lists the components of a workspace, most recently updated first. Requires `template:read`. */
 export const listComponents = service.list;
 
+/** Lists the components of an already authorized workspace, like {@link listComponents}; no access check. */
+export const readComponents = service.read;
+
 /** Updates the name, the document or both. Requires `template:update`. */
 export const updateComponent = service.update;
 

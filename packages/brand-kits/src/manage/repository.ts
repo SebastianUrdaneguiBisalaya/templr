@@ -25,6 +25,9 @@ const summaryColumns = {
 
 const byId = (workspaceId: string, id: string) => and(eq(brandKits.workspaceId, workspaceId), eq(brandKits.id, id));
 
+/** The order of the lists: the default first, then by name. */
+const listOrder = [desc(brandKits.isDefault), asc(sql`lower(${brandKits.name})`), asc(brandKits.id)];
+
 /** Changing which brand kit is the default does not count as an edit: `updated_at` keeps its value. */
 const keepUpdatedAt = sql`${brandKits.updatedAt}`;
 
@@ -62,7 +65,15 @@ export const databaseBrandKitRepository: BrandKitRepository = {
 			.select(summaryColumns)
 			.from(brandKits)
 			.where(eq(brandKits.workspaceId, workspaceId))
-			.orderBy(desc(brandKits.isDefault), asc(sql`lower(${brandKits.name})`), asc(brandKits.id));
+			.orderBy(...listOrder);
+	},
+
+	async listWithSettings(workspaceId) {
+		return await db
+			.select()
+			.from(brandKits)
+			.where(eq(brandKits.workspaceId, workspaceId))
+			.orderBy(...listOrder);
 	},
 
 	async makeDefault(workspaceId, id) {

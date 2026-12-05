@@ -30,6 +30,9 @@ export const getBrandKit = service.get;
 /** Lists every brand kit of a workspace, the default first. Requires `template:read`. */
 export const listBrandKits = service.list;
 
+/** Reads every brand kit of an already authorized workspace with its settings, the default first; no access check. */
+export const readBrandKits = service.read;
+
 /** Makes a brand kit the workspace's default. Requires `template:update`. */
 export const setDefaultBrandKit = service.setDefault;
 

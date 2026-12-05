@@ -45,6 +45,8 @@
       "@better-auth/api-key": "1.7.27",
       "@better-auth/mcp": "1.7.27",
       "@better-auth/oauth-provider": "1.7.27",
+      "mcp-handler": "2.5.0",
+      "@modelcontextprotocol/server": "2.4.0",
       "@react-email/editor": "1.8.12",
       "@tiptap/core": "3.35.1",
       "@tiptap/extension-drag-handle": "3.35.1",

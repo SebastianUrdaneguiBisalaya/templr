@@ -159,6 +159,19 @@ export function componentService(deps: ComponentServiceDeps) {
 		},
 
 		/**
+		 * Lists the components of a workspace like {@link list}, without
+		 * checking access. Callers must have authorized the workspace already,
+		 * e.g. with `requireApiKey` or `requireMcpAccess`, whose `workspaceId`
+		 * is safe to pass here.
+		 *
+		 * @param workspaceId - An authorized workspace id.
+		 * @param query - The parsed `cursor`, `limit` and `order` (`componentListQuerySchema`).
+		 */
+		async read(workspaceId: string, query: SortablePageQuery): Promise<ComponentsResult<Page<ComponentSummary>>> {
+			return await attempt('Could not list the components.', () => repository.list(workspaceId, query));
+		},
+
+		/**
 		 * Updates the name, the document or both. Requires `template:update`
 		 * (`viewer` gets `forbidden`). Recorded as `component.updated`.
 		 *
