@@ -10,12 +10,12 @@ export async function generateMetadata(): Promise<Metadata> {
 	return { title: t('settings.title') };
 }
 
-/** `/settings`: the settings and audit log of the active workspace. */
-export default function SettingsPage({ searchParams }: PageProps<'/[lang]/settings'>) {
+/** `/settings`: the profile and the settings of the active workspace. */
+export default function SettingsPage() {
 	return (
 		<Suspense fallback={<SettingsSkeleton />}>
 			<WorkspaceGate>
-				<SettingsContent searchParams={searchParams} />
+				<SettingsContent />
 			</WorkspaceGate>
 		</Suspense>
 	);

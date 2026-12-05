@@ -36,8 +36,10 @@ export function GeneralSettingsForm({ name, slug, workspaceId }: GeneralSettings
 	return (
 		<form noValidate onSubmit={form.handleSubmit(onSubmit)}>
 			<FieldGroup>
-				<TextField control={form.control} label={t('dashboard.workspace.form.name')} name='name' placeholder={t('dashboard.workspace.form.namePlaceholder')} required />
-				<TextField control={form.control} label={t('dashboard.workspace.form.slug')} name='slug' placeholder={t('dashboard.workspace.form.slugPlaceholder')} required />
+				<div className='grid gap-4 sm:grid-cols-2'>
+					<TextField control={form.control} label={t('dashboard.workspace.form.name')} name='name' placeholder={t('dashboard.workspace.form.namePlaceholder')} required />
+					<TextField control={form.control} label={t('dashboard.workspace.form.slug')} name='slug' placeholder={t('dashboard.workspace.form.slugPlaceholder')} required />
+				</div>
 				<div>
 					<Button disabled={form.formState.isSubmitting || !form.formState.isDirty} type='submit'>
 						{form.formState.isSubmitting && <Spinner data-icon='inline-start' />}
