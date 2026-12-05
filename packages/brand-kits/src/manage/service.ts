@@ -34,6 +34,8 @@ export interface BrandKitRepository {
 	readonly insert: (values: { readonly name: string; readonly settings: BrandKitSettings; readonly workspaceId: string }) => Promise<BrandKitRow>;
 	/** Every brand kit of the workspace without settings: the default first, then by name. */
 	readonly list: (workspaceId: string) => Promise<readonly BrandKitSummary[]>;
+	/** Every brand kit of the workspace with its settings, in the order of {@link BrandKitRepository.list}. */
+	readonly listWithSettings: (workspaceId: string) => Promise<readonly BrandKitRow[]>;
 	/** Makes the brand kit with this id the workspace's only default and returns its row, or `undefined`. */
 	readonly makeDefault: (workspaceId: string, id: string) => Promise<BrandKitRow | undefined>;
 	/**
@@ -133,6 +135,27 @@ export function brandKitService(deps: BrandKitServiceDeps) {
 			const workspace = await authorize(userId, workspaceId, 'list');
 			if (!workspace.ok) return workspace;
 			return await attempt('Could not list the brand kits.', () => repository.list(workspace.data));
+		},
+
+		/**
+		 * Reads every brand kit of a workspace with its settings, the default
+		 * first, without checking access. Callers must have authorized the
+		 * workspace already, e.g. with `requireApiKey` or `requireMcpAccess`,
+		 * whose `workspaceId` is safe to pass here.
+		 *
+		 * @param workspaceId - An authorized workspace id.
+		 * @returns The brand kits, or `invalid_settings` when stored settings are invalid.
+		 */
+		async read(workspaceId: string): Promise<BrandKitsResult<readonly BrandKit[]>> {
+			const rows = await attempt('Could not list the brand kits.', () => repository.listWithSettings(workspaceId));
+			if (!rows.ok) return rows;
+			const kits: BrandKit[] = [];
+			for (const row of rows.data) {
+				const kit = toBrandKit(row);
+				if (!kit.ok) return kit;
+				kits.push(kit.data);
+			}
+			return success(kits);
 		},
 
 		/**
