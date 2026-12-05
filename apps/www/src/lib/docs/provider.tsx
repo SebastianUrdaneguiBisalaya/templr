@@ -5,6 +5,14 @@ import type { I18nProviderProps } from 'fumadocs-ui/contexts/i18n';
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import type { ReactNode } from 'react';
 
+/**
+ * next-themes renders an inline script that sets the theme before the first
+ * paint. React 19 warns when a client render creates it, e.g. when the docs are
+ * opened from the landing page. On the client it is marked as data, which does
+ * not warn; the script of the server render stays executable.
+ */
+const SCRIPT_PROPS = typeof window === 'undefined' ? {} : { type: 'application/json' };
+
 interface DocsProviderProps {
 	readonly children: ReactNode;
 	/** The locale, languages and UI texts of the docs, from `i18nProvider`. */
@@ -27,5 +35,9 @@ export function DocsProvider({ children, i18n }: DocsProviderProps) {
 		window.location.assign(`/${[parsed.data, ...rest].join('/')}`);
 	}
 
-	return <RootProvider i18n={{ ...i18n, onLocaleChange: changeLanguage }}>{children}</RootProvider>;
+	return (
+		<RootProvider i18n={{ ...i18n, onLocaleChange: changeLanguage }} theme={{ scriptProps: SCRIPT_PROPS }}>
+			{children}
+		</RootProvider>
+	);
 }

@@ -48,12 +48,7 @@ email, err := client.Templates.Render(ctx, templateID,
 	},
 ] as const;
 
-const RESPONSE = `{
-  "html": "<!DOCTYPE html …",
-  "text": "Hi John Doe, …"
-}`;
-
-/** The render call and its answer: a window with a tab per language, as the design draws it. */
+/** The render call: a window with a tab per language, as the design draws it. */
 export function ApiPreview() {
 	const [language, setLanguage] = useState<string>(SNIPPETS[0].value);
 	const current = SNIPPETS.find(snippet => snippet.value === language) ?? SNIPPETS[0];
@@ -72,24 +67,13 @@ export function ApiPreview() {
 			</div>
 			{SNIPPETS.map(snippet => (
 				<TabsContent key={snippet.value} value={snippet.value}>
-					<CodeBlock className='min-h-48 rounded-none border-0' size='sm'>
+					<CodeBlock className='min-h-44 rounded-none border-0' size='sm'>
 						<CodeBlockContent className='px-4.5 py-4'>
 							<span>{highlight(snippet.code)}</span>
 						</CodeBlockContent>
 					</CodeBlock>
 				</TabsContent>
 			))}
-			<div className='grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 border-t border-dashed px-4.5 py-3.5'>
-				<span className='flex items-center gap-1.5 pt-1 font-mono text-[11px]'>
-					<span aria-hidden className='size-1.5 rounded-full bg-emerald-500' />
-					200
-				</span>
-				<CodeBlock className='rounded-none border-0' size='sm'>
-					<CodeBlockContent className='p-0'>
-						<span>{highlight(RESPONSE)}</span>
-					</CodeBlockContent>
-				</CodeBlock>
-			</div>
 		</Tabs>
 	);
 }

@@ -73,3 +73,13 @@
 	--color-pink: #ffc8e6;
 	--color-line-strong: #d6d5cc;
 }
+
+/*
+ * The landing page is always light: so is what shows behind it when scrolling
+ * past its top or bottom, also with the system or the docs theme in dark.
+ */
+html:has([data-landing]),
+html:has([data-landing]) body {
+	background-color: var(--color-paper);
+	color-scheme: light;
+}

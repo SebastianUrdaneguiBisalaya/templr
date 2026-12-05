@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-/** The look of a button: filled in ink, or outlined. */
-export type ButtonVariant = 'primary' | 'ghost';
+/** The look of a button: filled in ink, or outlined in gray (`ghost`) or ink (`outline`). */
+export type ButtonVariant = 'primary' | 'ghost' | 'outline';
 
 /** The height of a button. */
 export type ButtonSize = 'default' | 'sm';
@@ -10,6 +10,7 @@ export type ButtonSize = 'default' | 'sm';
 const VARIANT_CLASSES: Readonly<Record<ButtonVariant, string>> = {
 	primary: 'bg-ink text-white hover:bg-ink-soft',
 	ghost: 'bg-transparent text-ink ring-1 ring-inset ring-line-strong hover:bg-wash',
+	outline: 'bg-transparent text-ink ring-1 ring-inset ring-ink hover:bg-wash',
 };
 
 const SIZE_CLASSES: Readonly<Record<ButtonSize, string>> = {

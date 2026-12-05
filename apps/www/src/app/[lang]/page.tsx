@@ -1,10 +1,12 @@
 import { CtaSection } from '@/features/cta/components/cta-section';
 import { DevelopersSection } from '@/features/developers/components/developers-section';
 import { MockupStage } from '@/features/editor-mockup/components/mockup-stage';
+import { EmailWallSection } from '@/features/email-wall/components/email-wall-section';
 import { FaqSection } from '@/features/faq/components/faq-section';
 import { Footer } from '@/features/footer/components/footer';
 import { HeroSection } from '@/features/hero/components/hero-section';
 import { HowItWorksSection } from '@/features/how-it-works/components/how-it-works-section';
+import { McpSection } from '@/features/mcp/components/mcp-section';
 import { Navbar } from '@/features/navbar/components/navbar';
 import { PricingSection } from '@/features/pricing/components/pricing-section';
 import { ProductSection } from '@/features/product/components/product-section';
@@ -23,7 +25,7 @@ import { TeamsSection } from '@/features/teams/components/teams-section';
  */
 export default function LandingPage() {
 	return (
-		<div className='flex flex-1 flex-col bg-paper text-ink scheme-light'>
+		<div className='flex flex-1 flex-col bg-paper text-ink scheme-light' data-landing>
 			<Navbar />
 			<main className='flex-1'>
 				<HeroSection />
@@ -31,8 +33,10 @@ export default function LandingPage() {
 				<ProvidersSection />
 				<HowItWorksSection />
 				<ProductSection />
+				<EmailWallSection />
 				<TeamsSection />
 				<DevelopersSection />
+				<McpSection />
 				<SecuritySection />
 				<SelfHostingSection />
 				<PricingSection />
