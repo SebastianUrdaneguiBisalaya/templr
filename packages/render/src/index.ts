@@ -78,6 +78,23 @@ export { fillHtmlBlocks, sanitizeHtmlBlock, sanitizeHtmlBlocks } from './render/
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
 export { savedTemplateDocumentSchema } from './render/saved';
 export {
+	fillSection,
+	MAX_SECTION_TEXT_LENGTH,
+	MAX_SECTION_URL_LENGTH,
+	SECTION_KEYS,
+	SECTIONS,
+	type SectionContent,
+	type SectionContentInput,
+	type SectionDefinition,
+	type SectionInput,
+	type SectionKey,
+	sectionImageSlotSchema,
+	sectionInputSchema,
+	sectionLinkSlotSchema,
+	sectionSlotSchemas,
+	sectionTextSlotSchema,
+} from './render/sections';
+export {
 	countInvalidSocialBlocks,
 	MAX_SOCIAL_ICON_SIZE,
 	MAX_SOCIAL_LINKS,
