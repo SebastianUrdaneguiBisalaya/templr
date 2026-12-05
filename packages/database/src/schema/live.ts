@@ -12,7 +12,7 @@
  */
 
 import { relations } from 'drizzle-orm';
-import { assetColumns } from './assets';
+import { assetColumns, assetFolderColumns } from './assets';
 import { account, apikeyColumns, invitation, memberColumns, organization, session, userColumns } from './auth';
 import { componentColumns } from './components';
 import { liveTable } from './soft-delete';
@@ -39,6 +39,9 @@ export const components = liveTable('components', componentColumns());
 
 /** The assets that are not deleted. */
 export const assets = liveTable('assets', assetColumns());
+
+/** The asset folders that are not deleted. */
+export const assetFolders = liveTable('asset_folders', assetFolderColumns());
 
 export const userRelations = relations(user, ({ many }) => ({
 	sessions: many(session),
