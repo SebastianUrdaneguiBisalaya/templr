@@ -41,6 +41,7 @@ export {
 	templateMarkSchema,
 	templateNodeSchema,
 } from '@templr/render/document';
+export { templateDocumentJsonSchema, templateDocumentModelSchema, validateTemplateDocument } from '@templr/render/model';
 export { savedTemplateDocumentSchema } from '@templr/render/saved';
 export {
 	countInvalidSocialBlocks,
@@ -75,13 +76,19 @@ export {
 } from '@templr/render/variables';
 export { MAX_TEMPLATE_SEARCH_LENGTH, type TemplateBrowseQuery, type TemplateListItem, templateBrowseQuerySchema } from './browse/schemas';
 export { MAX_IMPORT_HTML_BYTES } from './import/limits';
+export { templateEditorUrl } from './manage/editor-url';
 export {
 	createTemplateInputSchema,
 	MAX_TEMPLATE_NAME_LENGTH,
+	templateBrandKitIdSchema,
 	templateIdSchema,
 	templateListQuerySchema,
 	templateNameSchema,
 	updateTemplateInputSchema,
+	type WriteTemplateChanges,
+	type WriteTemplateInput,
+	writeTemplateChangesSchema,
+	writeTemplateInputSchema,
 } from './manage/schemas';
 export {
 	SECTION_PRESET_CATEGORIES,

@@ -7,7 +7,7 @@
 
 import { sortablePageQuerySchema } from '@templr/database/pagination';
 import type { templates } from '@templr/database/schema';
-import { savedTemplateDocumentSchema, type TemplateDocument, templateDocumentSchema } from '@templr/render';
+import { savedTemplateDocumentSchema, type TemplateDocument, templateAttributeValueSchema, templateDocumentSchema } from '@templr/render';
 import { z } from 'zod';
 import { failure, fromZodError, success, TemplatesError } from '../errors';
 import type { TemplatesResult } from '../types';
@@ -21,8 +21,12 @@ export const templateNameSchema = z.string().trim().min(1).max(MAX_TEMPLATE_NAME
 /** A template id. Anything else is reported as `not_found`. */
 export const templateIdSchema = z.uuid();
 
+/** The brand kit a template renders with; `null` for the workspace's default. It must belong to the template's workspace. */
+export const templateBrandKitIdSchema = z.uuid().nullable();
+
 /** The fields of a new template. */
 export const createTemplateInputSchema = z.object({
+	brandKitId: templateBrandKitIdSchema.optional(),
 	document: savedTemplateDocumentSchema,
 	name: templateNameSchema,
 });
@@ -30,9 +34,28 @@ export const createTemplateInputSchema = z.object({
 /** The fields of a template update; at least one is required. */
 export const updateTemplateInputSchema = z
 	.object({
-		/** The brand kit the template renders with; `null` for the workspace's default. */
-		brandKitId: z.uuid().nullable().optional(),
+		brandKitId: templateBrandKitIdSchema.optional(),
 		document: savedTemplateDocumentSchema.optional(),
+		name: templateNameSchema.optional(),
+	})
+	.refine(input => input.brandKitId !== undefined || input.document !== undefined || input.name !== undefined, { message: 'Nothing to update.' });
+
+/**
+ * The fields of a new template written outside the editor, e.g. through the
+ * REST API or the MCP. The document is any JSON here; it is checked against
+ * the document model with `validateTemplateDocument` before it is stored.
+ */
+export const writeTemplateInputSchema = z.strictObject({
+	brandKitId: templateBrandKitIdSchema.optional(),
+	document: templateAttributeValueSchema,
+	name: templateNameSchema,
+});
+
+/** The fields of a template update written outside the editor, like {@link writeTemplateInputSchema}; at least one is required. */
+export const writeTemplateChangesSchema = z
+	.strictObject({
+		brandKitId: templateBrandKitIdSchema.optional(),
+		document: templateAttributeValueSchema.optional(),
 		name: templateNameSchema.optional(),
 	})
 	.refine(input => input.brandKitId !== undefined || input.document !== undefined || input.name !== undefined, { message: 'Nothing to update.' });
@@ -42,6 +65,18 @@ export type CreateTemplateInput = z.input<typeof createTemplateInputSchema>;
 
 /** The fields of a template update. */
 export type UpdateTemplateInput = z.input<typeof updateTemplateInputSchema>;
+
+/** The validated fields of a new template, ready to store. */
+export type CreateTemplateRow = z.output<typeof createTemplateInputSchema>;
+
+/** The validated fields of a template update, ready to store. */
+export type UpdateTemplateRow = z.output<typeof updateTemplateInputSchema>;
+
+/** The fields of a new template written outside the editor. */
+export type WriteTemplateInput = z.input<typeof writeTemplateInputSchema>;
+
+/** The fields of a template update written outside the editor. */
+export type WriteTemplateChanges = z.input<typeof writeTemplateChangesSchema>;
 
 /** A template without its document, as listed. */
 export interface TemplateSummary {
@@ -68,7 +103,7 @@ export type TemplateRow = typeof templates.$inferSelect;
  *
  * @param input - The raw input.
  */
-export function parseCreateInput(input: CreateTemplateInput): TemplatesResult<z.output<typeof createTemplateInputSchema>> {
+export function parseCreateInput(input: CreateTemplateInput): TemplatesResult<CreateTemplateRow> {
 	const parsed = createTemplateInputSchema.safeParse(input);
 	return parsed.success ? success(parsed.data) : failure(fromInputError(parsed.error));
 }
@@ -78,7 +113,7 @@ export function parseCreateInput(input: CreateTemplateInput): TemplatesResult<z.
  *
  * @param input - The raw input.
  */
-export function parseUpdateInput(input: UpdateTemplateInput): TemplatesResult<z.output<typeof updateTemplateInputSchema>> {
+export function parseUpdateInput(input: UpdateTemplateInput): TemplatesResult<UpdateTemplateRow> {
 	const parsed = updateTemplateInputSchema.safeParse(input);
 	return parsed.success ? success(parsed.data) : failure(fromInputError(parsed.error));
 }
