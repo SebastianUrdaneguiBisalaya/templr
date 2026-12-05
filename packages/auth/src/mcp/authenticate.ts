@@ -24,6 +24,8 @@ export interface McpAccess {
 	readonly access: ApiKeyScope;
 	/** The OAuth client of the token; `null` for API keys. */
 	readonly clientId: string | null;
+	/** The id of the API key, for the audit log; `null` for OAuth tokens. */
+	readonly keyId: string | null;
 	/** How the request authenticated. */
 	readonly method: McpCredentialKind;
 	/** The user's roles in the workspace; `null` for API keys, which belong to the workspace. */
@@ -67,7 +69,7 @@ export async function requireMcpAccess(request: Request): Promise<AuthResult<Mcp
 async function withApiKey(headers: Headers): Promise<AuthResult<McpAccess>> {
 	const key = await requireApiKey(headers, { template: ['read'] });
 	if (!key.ok) return key;
-	return success({ access: key.data.scope, clientId: null, method: 'api_key', roles: null, userId: null, workspaceId: key.data.workspaceId });
+	return success({ access: key.data.scope, clientId: null, keyId: key.data.keyId, method: 'api_key', roles: null, userId: null, workspaceId: key.data.workspaceId });
 }
 
 /** Authenticates an OAuth access token issued for the MCP server. */
@@ -95,7 +97,7 @@ async function withOAuthToken(request: Request): Promise<AuthResult<McpAccess>> 
 
 	const decision = decideOAuthAccess({ connected: consents.length > 0, memberRole: members[0]?.role, scopes: scope.split(' ').filter(Boolean) });
 	if (!decision.ok) return decision;
-	return success({ access: decision.data.access, clientId, method: 'oauth', roles: decision.data.roles, userId, workspaceId });
+	return success({ access: decision.data.access, clientId, keyId: null, method: 'oauth', roles: decision.data.roles, userId, workspaceId });
 }
 
 /**

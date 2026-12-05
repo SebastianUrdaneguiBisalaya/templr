@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { McpAccess } from '@templr/auth';
 import { AuthError, type AuthResult } from '@templr/auth/errors';
-import { fakeData, memoryReader, READ_ACCESS } from '../test-support';
+import { fakeData, memoryReader, memoryWriter, READ_ACCESS } from '../test-support';
 import { createMcpRoute } from './route';
 
 const URL = 'https://app.templr.dev/api/mcp';
@@ -9,7 +9,7 @@ const METADATA_URL = 'https://app.templr.dev/.well-known/oauth-protected-resourc
 
 /** A route whose authentication answers `result`. */
 function route(result: AuthResult<McpAccess>) {
-	return createMcpRoute({ authenticate: () => Promise.resolve(result), reader: memoryReader(fakeData()), resourceMetadataUrl: METADATA_URL });
+	return createMcpRoute({ authenticate: () => Promise.resolve(result), reader: memoryReader(fakeData()), resourceMetadataUrl: METADATA_URL, writer: memoryWriter(fakeData()).writer });
 }
 
 /** A JSON-RPC request to the route. */
@@ -48,13 +48,28 @@ describe('createMcpRoute', () => {
 		expect(response.headers.get('retry-after')).toBe('30');
 	});
 
-	test('lists the read tools to an authenticated caller', async () => {
+	test('lists the tools to an authenticated caller', async () => {
 		const response = await route({ data: READ_ACCESS, ok: true })(rpc('tools/list'));
 
 		expect(response.status).toBe(200);
 		const result = await resultOf(response);
-		expect(result.tools.map((tool: { name: string }) => tool.name)).toEqual(['get_workspace_context', 'list_assets', 'list_templates', 'get_template']);
-		expect(result.tools.every((tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint)).toBeTrue();
+		expect(result.tools.map((tool: { name: string }) => tool.name)).toEqual([
+			'get_workspace_context',
+			'list_assets',
+			'list_templates',
+			'get_template',
+			'preview_template',
+			'create_template',
+			'update_template',
+			'upload_asset',
+			'describe_assets',
+		]);
+		expect(result.tools.filter((tool: { annotations: { readOnlyHint: boolean } }) => !tool.annotations.readOnlyHint).map((tool: { name: string }) => tool.name)).toEqual([
+			'create_template',
+			'update_template',
+			'upload_asset',
+			'describe_assets',
+		]);
 	});
 
 	test('calls a tool with the caller workspace', async () => {

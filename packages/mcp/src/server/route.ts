@@ -12,11 +12,12 @@ import type { AuthError, AuthResult, McpAccess } from '@templr/auth';
 import { createMcpHandler } from 'mcp-handler';
 import type { McpReader } from '../tools/reader';
 import { SERVER_ERROR_MESSAGE } from '../tools/results';
-import { registerReadTools } from './tools';
+import type { McpWriter } from '../tools/writer';
+import { registerReadTools, registerWriteTools } from './tools';
 
 /** What the client is told about the server when it connects. */
 export const MCP_INSTRUCTIONS =
-	'Templr stores the email templates of a workspace. Call get_workspace_context first: emails are built from its sections, styled by a brand kit, with the images of list_assets.';
+	'Templr stores the email templates of a workspace. Call get_workspace_context first: emails are built from its sections, styled by a brand kit, with the images of list_assets. Then create_template saves a draft: check it with preview_template and give the user its editorUrl. Nothing is published or sent.';
 
 /** The name and version the server reports to clients. */
 const SERVER_INFO = { name: 'templr', version: '1.0.0' } as const;
@@ -29,6 +30,8 @@ export interface McpRouteDeps {
 	readonly reader: McpReader;
 	/** Where the protected resource metadata is, for the `WWW-Authenticate` header of a `401`. */
 	readonly resourceMetadataUrl: string;
+	/** The writes of the tools. */
+	readonly writer: McpWriter;
 }
 
 /**
@@ -51,18 +54,24 @@ function refusal(error: AuthError, resourceMetadataUrl: string): Response {
  * authenticates the request, then answers it with a server whose tools are
  * bound to the caller's workspace.
  *
- * @param deps - The authentication, the reads and the metadata URL.
+ * @param deps - The authentication, the reads, the writes and the metadata URL.
  */
 export function createMcpRoute(deps: McpRouteDeps): (request: Request) => Promise<Response> {
 	return async request => {
 		const caller = await deps.authenticate(request);
 		if (!caller.ok) return refusal(caller.error, deps.resourceMetadataUrl);
 
-		const handler = createMcpHandler((server: McpServer) => registerReadTools(server, deps.reader, caller.data), {
-			instructions: MCP_INSTRUCTIONS,
-			serverInfo: SERVER_INFO,
-			telemetry: false,
-		});
+		const handler = createMcpHandler(
+			(server: McpServer) => {
+				registerReadTools(server, deps.reader, caller.data);
+				registerWriteTools(server, deps.writer, caller.data);
+			},
+			{
+				instructions: MCP_INSTRUCTIONS,
+				serverInfo: SERVER_INFO,
+				telemetry: false,
+			}
+		);
 		return await handler(request);
 	};
 }
