@@ -233,6 +233,7 @@ export const es: Translation = {
 				gallery: { title: 'Imagen de assets', description: 'Elige una imagen de este workspace' },
 				component: { title: 'Componente', description: 'Reutiliza un componente de este workspace' },
 				html: { title: 'HTML', description: 'Pega tu propio HTML y CSS' },
+				container: { title: 'Contenedor', description: 'Caja centrada con ancho máximo' },
 				spacer: { title: 'Espaciador', description: 'Espacio vertical vacío' },
 				social: { title: 'Redes sociales', description: 'Iconos que enlazan a tus perfiles sociales' },
 			},

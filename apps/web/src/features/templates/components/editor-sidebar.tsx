@@ -3,7 +3,7 @@
 import '@react-email/editor/styles/inspector.css';
 import { EditorFocusScope, Inspector, type SlashCommandItem } from '@react-email/editor/ui';
 import { useTranslation } from '@templr/i18n/react';
-import { COMPONENT_NODE_TYPE, DEFAULT_SPACER_HEIGHT, HTML_NODE_TYPE, SOCIAL_NODE_TYPE, SPACER_NODE_TYPE, socialAttributesSchema } from '@templr/templates/schemas';
+import { COMPONENT_NODE_TYPE, CONTAINER_BLOCK_NODE_TYPE, DEFAULT_SPACER_HEIGHT, HTML_NODE_TYPE, SOCIAL_NODE_TYPE, SPACER_NODE_TYPE, socialAttributesSchema } from '@templr/templates/schemas';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@templr/ui/components/tabs';
 import { useCurrentEditor } from '@tiptap/react';
 import { BlockBrandProperties } from './block-brand-properties';
@@ -116,6 +116,18 @@ export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 										);
 									}
 									if (context.nodeType === COMPONENT_NODE_TYPE || context.nodeType === HTML_NODE_TYPE) return <Inspector.Node />;
+									if (context.nodeType === CONTAINER_BLOCK_NODE_TYPE) {
+										const style = context.getAttr('style');
+										return (
+											<>
+												<Inspector.Size {...context} />
+												<Inspector.Padding {...context} />
+												<Inspector.Background {...context} />
+												<Inspector.Border {...context} />
+												<BlockBrandProperties onStyleChange={next => context.setAttr('style', next)} style={typeof style === 'string' ? style : ''} />
+											</>
+										);
+									}
 									if (context.nodeType !== SPACER_NODE_TYPE) {
 										const style = context.getAttr('style');
 										return (

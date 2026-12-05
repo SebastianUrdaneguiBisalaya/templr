@@ -10,10 +10,10 @@ import { EmailNode } from '@react-email/editor/core';
 import { StarterKit } from '@react-email/editor/extensions';
 import { EmailTheming } from '@react-email/editor/plugins';
 import type { Extensions } from '@tiptap/core';
-import { Img, Link } from 'react-email';
+import { Container, Img, Link } from 'react-email';
 import { z } from 'zod';
 import type { TemplateBrand } from './brand';
-import { COMPONENT_NODE_TYPE, DEFAULT_SPACER_HEIGHT, HTML_NODE_TYPE, SPACER_NODE_TYPE, spacerHeightSchema } from './document';
+import { COMPONENT_NODE_TYPE, CONTAINER_BLOCK_NODE_TYPE, DEFAULT_CONTAINER_BLOCK_WIDTH, DEFAULT_SPACER_HEIGHT, HTML_NODE_TYPE, SPACER_NODE_TYPE, spacerHeightSchema } from './document';
 import { SOCIAL_NETWORKS, SOCIAL_NODE_TYPE, type SocialLink, socialAttributesSchema, socialIconPath } from './social';
 import type { TemplateValues } from './values';
 
@@ -223,6 +223,46 @@ export const HtmlNode = EmailNode.create({
 	},
 });
 
+const containerBlockAttributesSchema = z.object({
+	class: z.string().default(''),
+	style: z.string().default(''),
+});
+
+/**
+ * The Container block: a centered box with a maximum width that holds other
+ * blocks. The width the inspector writes in its `style` is that maximum, so the
+ * box still shrinks on narrow screens.
+ */
+export const ContainerBlockNode = EmailNode.create({
+	addAttributes() {
+		return {
+			class: { default: '' },
+			style: { default: `width:${DEFAULT_CONTAINER_BLOCK_WIDTH}` },
+		};
+	},
+	content: 'block+',
+	defining: true,
+	group: 'block',
+	name: CONTAINER_BLOCK_NODE_TYPE,
+	parseHTML() {
+		return [{ tag: 'div[data-container-block]' }];
+	},
+	renderHTML({ node }) {
+		const { class: className, style } = containerBlockAttributesSchema.parse(node.attrs);
+		// The block's own styles go last, so a margin set by the user wins over the centering.
+		return ['div', { class: `node-${CONTAINER_BLOCK_NODE_TYPE} ${className}`.trim(), 'data-container-block': '', style: `margin-left:auto;margin-right:auto;max-width:100%;${style}` }, 0];
+	},
+	renderToReactEmail: ({ children, node, style }) => {
+		const attributes = containerBlockAttributesSchema.parse(node.attrs ?? {});
+		const { width, ...styles } = inlineStyleToObject(attributes.style);
+		return (
+			<Container className={attributes.class || undefined} style={{ ...style, maxWidth: width ?? DEFAULT_CONTAINER_BLOCK_WIDTH, ...styles }}>
+				{children}
+			</Container>
+		);
+	},
+});
+
 const spacerAttributesSchema = z.object({
 	height: spacerHeightSchema.default(DEFAULT_SPACER_HEIGHT),
 });
@@ -359,6 +399,7 @@ export function createTemplateExtensions(values: TemplateValues = {}, options: T
 		ImageNode,
 		ComponentNode,
 		HtmlNode,
+		ContainerBlockNode,
 		SpacerNode,
 		createSocialNode(options.publicUrl ?? '', options.brand?.socialLinks),
 		createVariableNode(values),

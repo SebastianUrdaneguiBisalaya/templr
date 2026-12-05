@@ -53,6 +53,16 @@ export const HTML_NODE_TYPE = 'htmlBlock';
 /** The largest HTML an HTML block may hold, in bytes (UTF-8): 50 KB. */
 export const MAX_HTML_BLOCK_BYTES = 50 * 1024;
 
+/**
+ * The node type of the Container block: a centered box with a maximum width, like
+ * React Email's `Container`. Its type is not `container`, which is the single
+ * wrapper of the whole email.
+ */
+export const CONTAINER_BLOCK_NODE_TYPE = 'containerBlock';
+
+/** The maximum width of a new Container block. */
+export const DEFAULT_CONTAINER_BLOCK_WIDTH = '480px';
+
 /** The node type of a spacer: empty vertical space, as tall as its `height` attribute (pixels). */
 export const SPACER_NODE_TYPE = 'spacer';
 
