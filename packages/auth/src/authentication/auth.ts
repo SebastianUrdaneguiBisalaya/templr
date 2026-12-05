@@ -11,6 +11,10 @@
  *   `authorization/permissions.ts`; members are invited by email.
  * - **API keys**: owned by a workspace, with a `read` or `write` scope and a
  *   fixed expiration (`api-keys/`). Only hashes are stored.
+ * - **OAuth for MCP clients**: Templr is the authorization server of the MCP
+ *   server (`mcp/`). Clients register dynamically; the user signs in, picks a
+ *   workspace and approves `read` or `write` access. Access tokens are JWTs
+ *   bound to the MCP server and carry the workspace.
  * - **Rate limiting**: by client IP, stored in PostgreSQL (`rate-limit.ts`).
  * - **Sessions**: cached for a few minutes in a signed cookie, so most
  *   session reads do not hit the database.
@@ -21,17 +25,20 @@
  */
 
 import { apiKey } from '@better-auth/api-key';
+import { mcp } from '@better-auth/mcp';
 import { db } from '@templr/database';
 import * as schema from '@templr/database/schema';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
-import { emailOTP, organization } from 'better-auth/plugins';
+import { emailOTP, jwt, organization } from 'better-auth/plugins';
 import { MAX_EXPIRATION_DAYS, MIN_EXPIRATION_DAYS } from '../api-keys/expiration';
 import { API_KEY_HEADER, API_KEY_PREFIX } from '../api-keys/request';
 import { permissionsOf } from '../api-keys/scopes';
 import { INVITATION_EXPIRES_IN_SECONDS, invitationUrl } from '../authorization/invitation';
 import { accessControl, CREATOR_ROLE, WORKSPACE_ROLES } from '../authorization/permissions';
+import { consentWorkspaceOf } from '../mcp/consent-workspace';
+import { mcpResourceOf, OAUTH_CONSENT_PAGE, OAUTH_LOGIN_PAGE, OAUTH_SCOPES, WORKSPACE_CLAIM } from '../mcp/oauth';
 import { DISABLED_AUTH_PATHS } from './disabled-paths';
 import { rejectEmailCodeForGoogleAccounts } from './email-code-guard';
 import { sendInvitationEmail, sendOtpEmail, sendWelcomeEmail } from './emails';
@@ -108,6 +115,28 @@ export const auth = betterAuth({
 					workspaceName: workspace.name,
 				});
 			},
+		}),
+		/** Signs the MCP access tokens; the session JWT header is not needed. */
+		jwt({ disableSettingJwtHeader: true }),
+		mcp({
+			/** MCP clients (Claude Desktop, ChatGPT) register themselves, without a session (RFC 7591). */
+			allowDynamicClientRegistration: true,
+			allowUnauthenticatedClientRegistration: true,
+			/** Native clients with a loopback or custom scheme callback often omit `application_type`. */
+			clientRegistrationDefaultApplicationType: 'infer',
+			consentPage: OAUTH_CONSENT_PAGE,
+			/** The approved workspace travels in the token; the role is checked again on every request (`mcp/authenticate.ts`). */
+			customAccessTokenClaims: ({ referenceId }) => (referenceId ? { [WORKSPACE_CLAIM]: referenceId } : {}),
+			loginPage: OAUTH_LOGIN_PAGE,
+			postLogin: {
+				/** The consent is stored per workspace: the one the user picked on the consent page, which made it active. */
+				consentReferenceId: ({ session }) => consentWorkspaceOf(session),
+				page: OAUTH_CONSENT_PAGE,
+				/** The workspace is picked on the consent page itself. */
+				shouldRedirect: () => false,
+			},
+			resource: mcpResourceOf(env.BETTER_AUTH_URL),
+			scopes: OAUTH_SCOPES,
 		}),
 		nextCookies(),
 	],

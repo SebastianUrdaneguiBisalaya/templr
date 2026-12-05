@@ -18,6 +18,12 @@ describe('DISABLED_AUTH_PATHS', () => {
 		expect(DISABLED_AUTH_PATHS).toEqual(expect.arrayContaining(['/organization/create', '/organization/invite-member', '/organization/update-member-role']));
 	});
 
+	test('turns off OAuth client and consent management, so revoking an app always revokes its tokens', () => {
+		expect(DISABLED_AUTH_PATHS).toEqual(expect.arrayContaining(['/oauth2/create-client', '/oauth2/delete-consent', '/oauth2/update-consent', '/token']));
+		expect(DISABLED_AUTH_PATHS).not.toContain('/oauth2/register');
+		expect(DISABLED_AUTH_PATHS).not.toContain('/oauth2/consent');
+	});
+
 	test('keeps verification available to the server', () => {
 		expect(DISABLED_AUTH_PATHS).not.toContain('/api-key/verify');
 	});

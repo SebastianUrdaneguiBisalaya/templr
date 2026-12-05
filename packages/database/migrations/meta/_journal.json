@@ -148,6 +148,13 @@
       "when": 1796483025056,
       "tag": "0020_asset_previews",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796494371533,
+      "tag": "0021_oauth_mcp_clients",
+      "breakpoints": true
     }
   ]
 }

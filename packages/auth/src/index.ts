@@ -20,6 +20,10 @@
  * // Public API routes: authenticate the API key instead of the session.
  * const key = await requireApiKey(request.headers, { template: ['read'] });
  * if (!key.ok) return toResponse(key.error);
+ *
+ * // The MCP server: an OAuth access token or an API key.
+ * const caller = await requireMcpAccess(request);
+ * if (!caller.ok) return toResponse(caller.error);
  * ```
  *
  * @packageDocumentation
@@ -64,6 +68,33 @@ export {
 } from './authorization/permissions';
 export { decideAccess, requireWorkspaceAccess, type WorkspaceAccess } from './authorization/workspace-access';
 export { AuthError, type AuthErrorCode, type AuthFailure, type AuthResult, type AuthSuccess } from './errors';
+export { type AccessTokenClaims, accessTokenClaimsSchema, canWriteTemplates, credentialKindOf, decideOAuthAccess, type McpCredentialKind, type OAuthAccessDecision } from './mcp/access';
+export { type McpAccess, requireMcpAccess } from './mcp/authenticate';
+export { type ConnectedApp, listConnectedApps, type RevokedConnectedApp, revokeConnectedApp } from './mcp/connected-apps';
+export {
+	type ApproveOAuthConsentInput,
+	approveOAuthConsent,
+	approveOAuthConsentInputSchema,
+	type ConsentClient,
+	type ConsentWorkspace,
+	denyOAuthConsent,
+	getOAuthConsentRequest,
+	type OAuthConsentRedirect,
+	type OAuthConsentRequest,
+} from './mcp/consent';
+export { oauthDiscovery, openIdConfiguration } from './mcp/discovery';
+export {
+	accessOfScopes,
+	approvableAccesses,
+	MCP_PATH,
+	MCP_SCOPES,
+	mcpResourceOf,
+	OAUTH_CONSENT_PAGE,
+	OAUTH_LOGIN_PAGE,
+	OAUTH_SCOPES,
+	scopesForAccess,
+	WORKSPACE_CLAIM,
+} from './mcp/oauth';
 export { ACCESS_PASS_SECONDS, issueAccessPass, verifyAccessPass } from './passes/access';
 export { checkAccountDeletion, type DeletedAccount, deleteAccount } from './profile/delete';
 export { type WorkspaceMembership, workspacesBlockingDeletion } from './profile/deletion';

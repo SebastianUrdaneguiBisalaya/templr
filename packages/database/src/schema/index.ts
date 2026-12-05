@@ -9,7 +9,22 @@
 
 export { ASSET_STATUSES } from './assets';
 export * from './audit';
-export { account, invitation, organization, rateLimit, session, verification } from './auth';
+export {
+	account,
+	invitation,
+	jwks,
+	oauthAccessToken,
+	oauthClient,
+	oauthClientAssertion,
+	oauthClientResource,
+	oauthConsent,
+	oauthRefreshToken,
+	oauthResource,
+	organization,
+	rateLimit,
+	session,
+	verification,
+} from './auth';
 export * from './billing';
 export * from './live';
 export * from './platform-templates';
