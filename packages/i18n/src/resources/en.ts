@@ -714,6 +714,11 @@ export const en = {
 		actions: 'Member actions',
 		you: '(you)',
 		cancel: 'Cancel',
+		tabs: {
+			label: 'Members and invitations',
+			members: 'Members',
+			invitations: 'Invitations',
+		},
 		columns: {
 			member: 'Member',
 			role: 'Role',
@@ -757,7 +762,6 @@ export const en = {
 			quotaExceeded: 'Their plan does not allow another workspace.',
 		},
 		invitations: {
-			title: 'Pending invitations',
 			none: 'There are no pending invitations.',
 			loadFailed: 'We could not load the invitations. Please try again.',
 			columns: {
