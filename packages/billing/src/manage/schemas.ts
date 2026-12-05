@@ -47,8 +47,17 @@ export type BillingSubscription = Pick<
 	'amount' | 'cancelledAt' | 'createdAt' | 'currency' | 'frequency' | 'frequencyType' | 'id' | 'nextPaymentAt' | 'paidUntil' | 'planId' | 'status'
 >;
 
+/** A stored payment, with whether it has a receipt. */
+export type BillingPaymentListRow = BillingPaymentRow & {
+	/** Whether a receipt was queued for the payment (only approved payments get one). */
+	readonly hasReceipt: boolean;
+};
+
 /** A payment of the user. Never holds card numbers or tokens. */
-export type BillingPayment = Pick<BillingPaymentRow, 'amount' | 'amountRefunded' | 'cardLastFourDigits' | 'createdAt' | 'currency' | 'id' | 'paidAt' | 'paymentMethodId' | 'status' | 'statusDetail'>;
+export type BillingPayment = Pick<
+	BillingPaymentListRow,
+	'amount' | 'amountRefunded' | 'cardLastFourDigits' | 'createdAt' | 'currency' | 'hasReceipt' | 'id' | 'paidAt' | 'paymentMethodId' | 'status' | 'statusDetail'
+>;
 
 /** Everything the billing page shows. */
 export interface BillingOverview {
@@ -120,13 +129,14 @@ export function toBillingSubscription(row: BillingSubscriptionRow): BillingSubsc
 }
 
 /** Picks the public fields of a payment row. */
-export function toBillingPayment(row: BillingPaymentRow): BillingPayment {
+export function toBillingPayment(row: BillingPaymentListRow): BillingPayment {
 	return {
 		amount: row.amount,
 		amountRefunded: row.amountRefunded,
 		cardLastFourDigits: row.cardLastFourDigits,
 		createdAt: row.createdAt,
 		currency: row.currency,
+		hasReceipt: row.hasReceipt,
 		id: row.id,
 		paidAt: row.paidAt,
 		paymentMethodId: row.paymentMethodId,

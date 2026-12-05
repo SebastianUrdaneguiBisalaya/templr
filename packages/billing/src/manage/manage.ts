@@ -10,18 +10,21 @@ import { createMercadoPago, type MercadoPago } from '@templr/mercadopago';
 import { platformTemplates } from '@templr/platform-templates';
 import { type BillingConfig, type BillingEnvironment, billingConfigFromEnv } from '../config/env';
 import { BillingError, type BillingResult, failure, success } from '../errors';
+import { type ReceiptDocuments, receiptDocuments } from '../receipts/document';
 import { type ReceiptOutbox, receiptOutbox } from '../receipts/outbox';
-import { databaseReceiptRepository } from '../receipts/repository';
+import { databaseReceiptDocumentRepository, databaseReceiptRepository } from '../receipts/repository';
 import { mailReceipts } from '../receipts/sender';
 import { databaseTierRepository } from '../tiers/repository';
 import { type TierService, tierService } from '../tiers/service';
 import { databaseBillingRepository } from './repository';
 import { type BillingService, billingService } from './service';
 
-/** Billing of the instance: the operations, the Mercado Pago client (for webhooks), the public key (for the browser), the receipt outbox and the tiers. */
+/** Billing of the instance: the operations, the Mercado Pago client (for webhooks), the public key (for the browser), the receipt outbox, the receipt documents and the tiers. */
 export interface Billing {
 	readonly config: BillingConfig;
 	readonly mercadoPago: MercadoPago;
+	/** The receipts of the payments, as pages to view and print. */
+	readonly receiptDocuments: ReceiptDocuments;
 	readonly receipts: ReceiptOutbox;
 	readonly service: BillingService;
 	readonly tiers: TierService;
@@ -48,6 +51,7 @@ export function createBilling(source: BillingEnvironment = process.env): Billing
 	return success({
 		config: config.data,
 		mercadoPago: mercadoPago.data,
+		receiptDocuments: receiptDocuments({ repository: databaseReceiptDocumentRepository, templates: platformTemplates }),
 		receipts: receiptOutbox({ now: () => new Date(), repository: databaseReceiptRepository, send }),
 		service: billingService({ mercadoPago: mercadoPago.data, now: () => new Date(), repository: databaseBillingRepository }),
 		tiers: tierService({ now: () => new Date(), repository: databaseTierRepository }),
