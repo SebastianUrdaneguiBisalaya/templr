@@ -28,7 +28,7 @@ export async function SecuritySection() {
 							<span className='font-mono text-[11px] text-muted'>
 								{String(index + 1).padStart(2, '0')} / {t(`landing.security.items.${item}.label`)}
 							</span>
-							<h3 className='mt-auto text-[17px] font-medium tracking-[-0.02em]'>{t(`landing.security.items.${item}.title`)}</h3>
+							<h3 className='mt-3 text-[17px] font-medium tracking-[-0.02em]'>{t(`landing.security.items.${item}.title`)}</h3>
 							<p className='text-[13.5px] text-ink-soft'>{t(`landing.security.items.${item}.text`)}</p>
 						</li>
 					))}
