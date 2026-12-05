@@ -2,17 +2,18 @@ import type { AuditAction } from '@templr/audit/events';
 import { can } from '@templr/auth/permissions';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@templr/ui/components/empty';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@templr/ui/components/pagination';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@templr/ui/components/table';
 import { LockIcon, ScrollTextIcon } from 'lucide-react';
-import { type BadgeTone, ToneBadge } from '@/features/dashboard/components/tone-badge';
+import type { BadgeTone } from '@/features/dashboard/components/tone-badge';
 import { apiKeysForRequest } from '@/lib/api-keys/server';
 import { auditForRequest } from '@/lib/audit/server';
 import { getLocale, getT } from '@/lib/i18n';
 import { getActiveWorkspace } from '@/lib/workspaces/active';
 import { workspacesForRequest } from '@/lib/workspaces/server';
 import { isAuditAction } from '../actions';
+import { describeAuditEvent } from '../describe';
 import { auditPath } from '../paths';
 import { loadAuditSearchParams } from '../search-params';
+import { AuditTable, type AuditTableRow } from './audit-table';
 
 interface AuditContentProps {
 	/** The page's search params: the page `cursor`. */
@@ -43,7 +44,8 @@ const AUDIT_ACTION_TONES: Readonly<Record<AuditAction, BadgeTone>> = {
 /**
  * The audit page body: the audit log of the active workspace, newest first,
  * with who did what and when, one page at a time. Members and API keys are
- * shown by name; removed ones by their kind. In the cloud, a note beside the
+ * shown by name; removed ones by their kind. Each row sums up what changed
+ * and opens a sheet with every detail of the event. In the cloud, a note beside the
  * title says how many days of history the plan shows. Only roles that may
  * read the audit log (owners and admins) see it; others see a notice. It
  * reads the request, so the page renders it inside `<Suspense>`.
@@ -114,43 +116,20 @@ export async function AuditContent({ searchParams }: AuditContentProps) {
 	const memberNames = new Map(members.ok ? members.data.map(member => [member.userId, member.name]) : []);
 	const keyNames = new Map(keys.ok ? keys.data.map(key => [key.id, key.name ?? t('apiKeys.unnamed')]) : []);
 	const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+	const names = { keys: keyNames, locale, members: memberNames };
+	const rows: AuditTableRow[] = page.data.items.map(event => ({
+		action: isAuditAction(event.action) ? t(`audit.action.${event.action}`) : event.action,
+		actor: event.actor.type === 'user' ? (memberNames.get(event.actor.id) ?? t('audit.formerMember')) : t('audit.apiKey', { name: keyNames.get(event.actor.id) ?? t('audit.revokedKey') }),
+		date: dates.format(event.createdAt),
+		description: describeAuditEvent(t, event, names),
+		id: event.id,
+		tone: isAuditAction(event.action) ? AUDIT_ACTION_TONES[event.action] : 'gray',
+	}));
 
 	return (
 		<div className='flex flex-1 flex-col gap-4 p-4'>
 			{heading(page.data.retentionDays)}
-			<Table>
-				<TableHeader>
-					<TableRow>
-						<TableHead>{t('audit.columns.date')}</TableHead>
-						<TableHead>{t('audit.columns.actor')}</TableHead>
-						<TableHead>{t('audit.columns.action')}</TableHead>
-						<TableHead>{t('audit.columns.details')}</TableHead>
-					</TableRow>
-				</TableHeader>
-				<TableBody>
-					{page.data.items.map(event => {
-						const actor =
-							event.actor.type === 'user'
-								? (memberNames.get(event.actor.id) ?? t('audit.formerMember'))
-								: t('audit.apiKey', { name: keyNames.get(event.actor.id) ?? t('audit.revokedKey') });
-						const name = event.metadata.name;
-						return (
-							<TableRow key={event.id}>
-								<TableCell className='font-mono text-[13px] text-muted-foreground tabular-nums'>{dates.format(event.createdAt)}</TableCell>
-								<TableCell>{actor}</TableCell>
-								<TableCell>
-									{isAuditAction(event.action) ? (
-										<ToneBadge tone={AUDIT_ACTION_TONES[event.action]}>{t(`audit.action.${event.action}`)}</ToneBadge>
-									) : (
-										<ToneBadge tone='gray'>{event.action}</ToneBadge>
-									)}
-								</TableCell>
-								<TableCell className='text-muted-foreground'>{typeof name === 'string' ? name : '—'}</TableCell>
-							</TableRow>
-						);
-					})}
-				</TableBody>
-			</Table>
+			<AuditTable rows={rows} />
 			<div className='flex items-center justify-between gap-4 text-sm text-muted-foreground'>
 				<span>{t('audit.total', { count: page.data.total })}</span>
 				{(cursor || page.data.nextCursor) && (
