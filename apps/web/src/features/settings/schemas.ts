@@ -1,12 +1,10 @@
 /**
  * Zod schemas of the settings forms, built with the `t` function so the
- * validation messages shown under the fields are translated, and the helpers
- * of the audit log.
+ * validation messages shown under the fields are translated.
  *
  * @module
  */
 
-import { AUDIT_ACTIONS, type AuditAction } from '@templr/audit/events';
 import { MAX_PROFILE_NAME_LENGTH } from '@templr/auth/profile/schemas';
 import { MAX_WORKSPACE_NAME_LENGTH, MAX_WORKSPACE_SLUG_LENGTH, MIN_WORKSPACE_SLUG_LENGTH, WORKSPACE_SLUG_PATTERN } from '@templr/auth/workspaces/schemas';
 import type { Translator } from '@templr/i18n';
@@ -45,12 +43,3 @@ export function profileSchema(t: Translator) {
 
 /** Values of the profile form. */
 export type ProfileValues = z.infer<ReturnType<typeof profileSchema>>;
-
-/**
- * Whether `action` is one the app records, so it has a translated label.
- *
- * @param action - The action of a stored event.
- */
-export function isAuditAction(action: string): action is AuditAction {
-	return Object.hasOwn(AUDIT_ACTIONS, action);
-}
