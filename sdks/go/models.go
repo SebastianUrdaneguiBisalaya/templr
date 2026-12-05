@@ -98,12 +98,15 @@ type TemplateVariable struct {
 
 // Asset is an uploaded image with its public URL.
 type Asset struct {
-	ID          string    `json:"id"`
-	WorkspaceID string    `json:"workspaceId"`
-	ContentType string    `json:"contentType"`
-	SizeBytes   int64     `json:"sizeBytes"`
-	URL         string    `json:"url"`
-	CreatedAt   time.Time `json:"createdAt"`
+	ID          string `json:"id"`
+	WorkspaceID string `json:"workspaceId"`
+	ContentType string `json:"contentType"`
+	// Name is the uploaded file's name; nil when the image was uploaded
+	// without one or the instance does not return it.
+	Name      *string   `json:"name"`
+	SizeBytes int64     `json:"sizeBytes"`
+	URL       string    `json:"url"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 // PresignedUpload tells where and how to upload the file of a pending image

@@ -153,7 +153,7 @@ for {
 
 ```go
 file, err := os.ReadFile("logo.png")
-asset, err := client.Assets.Upload(ctx, file, templr.ImagePNG)
+asset, err := client.Assets.Upload(ctx, file, templr.ImagePNG, templr.WithFileName("logo.png"))
 fmt.Println(asset.URL)
 ```
 
