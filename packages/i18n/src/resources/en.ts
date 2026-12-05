@@ -1056,6 +1056,14 @@ export const en = {
 			status: 'Status',
 			card: 'Card',
 			refunded: '{{amount}} refunded',
+			receipt: 'Receipt',
+		},
+		paymentReceipt: {
+			open: 'View receipt',
+			title: 'Receipt',
+			description: 'To download it, choose “Save as PDF” in the print dialog.',
+			download: 'Download PDF',
+			failed: 'The receipt could not be loaded.',
 		},
 		paymentStatus: {
 			pending: 'Pending',
