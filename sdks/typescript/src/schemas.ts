@@ -138,6 +138,21 @@ export const auditEventSchema = z
 	})
 	.readonly();
 
+export const paymentSchema = z
+	.object({
+		amount: z.number(),
+		amountRefunded: z.number(),
+		cardLastFourDigits: z.string().nullable(),
+		createdAt: timestamp,
+		currency: z.string(),
+		id: z.string(),
+		paidAt: timestamp.nullable(),
+		paymentMethodId: z.string().nullable(),
+		receiptUrl: z.string().nullable(),
+		status: z.string(),
+	})
+	.readonly();
+
 /** The body of every error response. */
 export const errorBodySchema = z.object({ error: z.object({ code: z.string(), issues: z.array(z.string()), message: z.string() }) });
 
@@ -180,6 +195,18 @@ export type Asset = z.output<typeof assetSchema>;
  * template or component still exists; it is always `false` for other resources.
  */
 export type AuditEvent = z.output<typeof auditEventSchema>;
+
+/**
+ * A payment of the workspace owner's subscription: its `amount`, the
+ * `amountRefunded` (`0` when nothing was refunded) and the `currency` (an ISO
+ * 4217 code, e.g. `USD`); the card brand (`paymentMethodId`, e.g. `visa`) and
+ * its last four digits, when known; its `status` as Mercado Pago reports it
+ * (e.g. `approved`, `rejected`, `refunded`); when it was created and, once
+ * approved, paid (`paidAt`). `receiptUrl` opens the receipt in the app, where
+ * the workspace owner can print it as PDF; it is `null` when the payment has
+ * no receipt (only approved payments get one).
+ */
+export type Payment = z.output<typeof paymentSchema>;
 
 /**
  * Where and how to upload the file of a pending image upload: send every

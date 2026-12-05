@@ -87,6 +87,21 @@ export const AUDIT_EVENT = {
 
 export const AUDIT_EVENT_PAGE = { items: [AUDIT_EVENT], nextCursor: null, total: 1 } satisfies JsonValue;
 
+export const PAYMENT = {
+	amount: 19.9,
+	amountRefunded: 0,
+	cardLastFourDigits: '4242',
+	createdAt: '2026-12-01T10:00:00.000Z',
+	currency: 'USD',
+	id: '3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a',
+	paidAt: '2026-12-01T10:00:05.000Z',
+	paymentMethodId: 'visa',
+	receiptUrl: 'https://app.example.com/subscription?receipt=3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a',
+	status: 'approved',
+} satisfies JsonValue;
+
+export const PAYMENT_PAGE = { items: [PAYMENT], nextCursor: null, total: 1 } satisfies JsonValue;
+
 /** An error response body. */
 export function errorBody(code: string, message: string, issues: readonly string[] = []): JsonValue {
 	return { error: { code, issues, message } };
@@ -99,6 +114,8 @@ export const SAMPLES: Readonly<Record<string, JsonValue>> = {
 	AssetUpload: ASSET_UPLOAD,
 	AuditEvent: AUDIT_EVENT,
 	AuditEventPage: AUDIT_EVENT_PAGE,
+	Payment: PAYMENT,
+	PaymentPage: PAYMENT_PAGE,
 	Deleted: DELETED,
 	Error: errorBody('validation_error', 'Invalid body.', ['values.name: expected string']),
 	RenderedTemplate: RENDERED_TEMPLATE,

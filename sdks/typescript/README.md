@@ -50,6 +50,8 @@ Templr under the workspace settings.
 - A `read` key can list, get and render templates, and list images.
 - A `write` key can also upload and delete images.
 - A key with the `audit` grant (given by an owner or admin when creating it) can also list the audit log.
+- A key with the `billing` grant (given only by the workspace owner when creating it) can also list the payments
+  of the owner's subscription.
 
 Keys have a fixed expiration and are never renewed automatically. Keep them secret: use the SDK only on
 your server, never in a browser or mobile app, and read the key from the environment instead of
@@ -166,6 +168,19 @@ events within the audit history of the workspace owner's plan are listed.
 ```ts
 for await (const event of templr.auditEvents.listAll({ limit: 100 })) {
 	console.log(event.createdAt, event.actor.type, event.action, event.resourceType, event.metadata);
+}
+```
+
+### Payments
+
+With a key that has the `billing` grant, `payments.list` returns one page of the payments of the workspace
+owner's subscription, newest first, and `payments.listAll` iterates over every payment, page by page. Each
+payment has a `receiptUrl` that opens its receipt in the app, where the owner can print it as PDF (`null` when
+the payment has no receipt: only approved payments get one).
+
+```ts
+for await (const payment of templr.payments.listAll({ limit: 100 })) {
+	console.log(payment.paidAt ?? payment.createdAt, payment.status, payment.amount, payment.currency, payment.receiptUrl);
 }
 ```
 
