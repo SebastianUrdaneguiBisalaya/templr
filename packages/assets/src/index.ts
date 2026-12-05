@@ -42,7 +42,7 @@ export {
 	type UpdateAssetInput,
 	updateAssetInputSchema,
 } from './assets/schemas';
-export { type Asset, type AssetPage, type AssetService, type AssetServiceDeps, type AssetUpload, assetListQuerySchema, assetService } from './assets/service';
+export { type Asset, type AssetPage, type AssetPreview, type AssetService, type AssetServiceDeps, type AssetUpload, assetListQuerySchema, assetService } from './assets/service';
 export { confirmAvatarUpload, createAvatarUpload } from './avatars/manage';
 export { avatarContentType, avatarFolder, avatarKey } from './avatars/schemas';
 export { type Avatar, type AvatarProfile, type AvatarService, type AvatarServiceDeps, type AvatarUpload, avatarService } from './avatars/service';
