@@ -13,6 +13,7 @@
  * queues one receipt email; `receipts.sendDue` sends the queued ones, right
  * after the webhook and on a schedule for retries, and
  * `receiptDocuments.forPayment` renders a receipt for the user to view and print.
+ * `readWorkspacePayments` lists the payments of a workspace owner, a page at a time.
  *
  * @example
  * ```ts
@@ -44,6 +45,7 @@ export {
 	subscribeInputSchema,
 } from './manage/schemas';
 export { type AppliedEvent, type BillingMercadoPago, type BillingRepository, type BillingService, type BillingServiceDeps, billingService, OVERVIEW_PAYMENT_LIMIT } from './manage/service';
+export { readWorkspacePayments } from './payments/read';
 export { configuredQuotas, createQuotas } from './quotas/configured';
 export {
 	type AuditRetention,
