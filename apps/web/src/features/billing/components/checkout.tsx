@@ -27,6 +27,7 @@ import { useCurrentUser } from '@/lib/current-user';
 import { formatMoney, periodLabel } from '../format';
 import { SUBSCRIPTION_PATH } from '../paths';
 import { type CheckoutValues, checkoutSchema } from '../schemas';
+import { CardBrandIcon } from './card-brand-icon';
 import { ReceiptPreview } from './receipt-preview';
 
 /** The secure fields of Mercado Pago. */
@@ -53,6 +54,13 @@ interface SecureFieldStyle {
 	readonly fontFamily: string;
 	readonly fontSize: string;
 	readonly placeholderColor: string;
+}
+
+/** The card brand Mercado Pago detected from the first digits of the card number. */
+interface CardBrand {
+	/** Mercado Pago's payment method id, e.g. `visa` or `debmaster`. */
+	readonly id: string;
+	readonly name: string;
 }
 
 /** The id of Mercado Pago's catch-all document type, named in Spanish. */
@@ -96,18 +104,30 @@ function Step({ children, index, title }: { readonly children: ReactNode; readon
 }
 
 /** The frame of a secure field: looks like an input, while Mercado Pago's iframe holds the value. */
-function SecureFieldFrame({ children, label, state }: { readonly children: ReactNode; readonly label: string; readonly state: SecureFieldState }) {
+function SecureFieldFrame({
+	adornment,
+	children,
+	label,
+	state,
+}: {
+	/** Shown at the end of the field, e.g. the card brand. */
+	readonly adornment?: ReactNode;
+	readonly children: ReactNode;
+	readonly label: string;
+	readonly state: SecureFieldState;
+}) {
 	return (
 		<Field data-invalid={state.invalid}>
 			<FieldLabel>{label}</FieldLabel>
 			<div
 				className={cn(
-					'h-9 w-full rounded-md border border-input px-2.5 shadow-xs transition-[color,box-shadow] dark:bg-input/30 [&>div]:h-full [&_iframe]:h-full [&_iframe]:w-full',
+					'flex h-9 w-full items-center gap-2 rounded-md border border-input px-2.5 shadow-xs transition-[color,box-shadow] dark:bg-input/30 [&>div]:h-full [&>div]:min-w-0 [&>div]:flex-1 [&_iframe]:h-full [&_iframe]:w-full',
 					state.focused && 'border-ring ring-3 ring-ring/50',
 					state.invalid && 'border-destructive ring-destructive/20 dark:border-destructive/50'
 				)}
 			>
 				{children}
+				{adornment}
 			</div>
 		</Field>
 	);
@@ -130,7 +150,7 @@ export function Checkout({ plansByPeriod, publicKey }: CheckoutProps) {
 	const [documentTypes, setDocumentTypes] = useState<readonly DocumentType[]>([]);
 	const [fieldStyle, setFieldStyle] = useState<SecureFieldStyle | null>(null);
 	const [fields, setFields] = useState<Readonly<Record<SecureFieldName, SecureFieldState>>>({ cardNumber: IDLE_FIELD, expirationDate: IDLE_FIELD, securityCode: IDLE_FIELD });
-	const [cardBrand, setCardBrand] = useState<string | null>(null);
+	const [cardBrand, setCardBrand] = useState<CardBrand | null>(null);
 	const [outcome, setOutcome] = useState<CheckoutOutcome | null>(null);
 	const [period, setPeriod] = useState<BillingPeriod>(plansByPeriod.monthly.length > 0 ? 'monthly' : 'annual');
 	const plans = plansByPeriod[period];
@@ -212,7 +232,10 @@ export function Checkout({ plansByPeriod, publicKey }: CheckoutProps) {
 						return;
 					}
 					getPaymentMethods({ bin })
-						.then(methods => setCardBrand(methods?.results[0]?.name ?? null))
+						.then(methods => {
+							const method = methods?.results[0];
+							setCardBrand(method ? { id: method.id, name: method.name } : null);
+						})
 						.catch(() => setCardBrand(null));
 				},
 			},
@@ -351,7 +374,11 @@ export function Checkout({ plansByPeriod, publicKey }: CheckoutProps) {
 							{sdk === 'ready' && fieldStyle ? (
 								// Remounted on theme changes, so the iframes get the new colors.
 								<div className='flex flex-col gap-4' key={resolvedTheme}>
-									<SecureFieldFrame label={t('billing.checkout.cardNumber')} state={fields.cardNumber}>
+									<SecureFieldFrame
+										adornment={cardBrand ? <CardBrandIcon className='size-5 shrink-0 text-muted-foreground' name={cardBrand.name} paymentMethodId={cardBrand.id} /> : null}
+										label={t('billing.checkout.cardNumber')}
+										state={fields.cardNumber}
+									>
 										<CardNumber {...secureProps.cardNumber} placeholder='0000 0000 0000 0000' />
 									</SecureFieldFrame>
 									<div className='grid grid-cols-2 gap-4'>
@@ -403,7 +430,7 @@ export function Checkout({ plansByPeriod, publicKey }: CheckoutProps) {
 			{/* Sticks below the billing header (sticky, h-14), with some space. */}
 			<div className='lg:sticky lg:top-20'>
 				<ReceiptPreview
-					cardBrand={cardBrand}
+					cardBrand={cardBrand?.name ?? null}
 					cardholderName={values.cardholderName}
 					document={[documentTypeName, values.documentNumber.trim()].filter(Boolean).join(' ')}
 					payerEmail={values.payerEmail}
