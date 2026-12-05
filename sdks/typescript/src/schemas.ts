@@ -72,8 +72,18 @@ const templateVersionSummaryShape = {
 /** A template without its document (the draft editors work on). */
 export const templateSummarySchema = z.object(templateSummaryShape).readonly();
 
+const templateShape = {
+	...templateSummaryShape,
+	// Instances older than brand kits return no `brandKitId`.
+	brandKitId: z.string().nullable().default(null),
+	document: templateDocument,
+};
+
 /** A template with its draft document. */
-export const templateSchema = z.object({ ...templateSummaryShape, document: templateDocument }).readonly();
+export const templateSchema = z.object(templateShape).readonly();
+
+/** A template created or updated through the API, with the link that opens it in the editor. */
+export const savedTemplateSchema = z.object({ ...templateShape, editorUrl: z.string() }).readonly();
 
 /** A published version of a template, without its document. */
 export const templateVersionSummarySchema = z.object(templateVersionSummaryShape).readonly();
@@ -171,6 +181,13 @@ export type TemplateSummary = z.output<typeof templateSummarySchema>;
 
 /** A template with its draft document. */
 export type Template = z.output<typeof templateSchema>;
+
+/**
+ * A template created or updated through the API, with `editorUrl`: the page
+ * of the app that opens it in the editor (the editor shows the templates of
+ * the user's active workspace).
+ */
+export type SavedTemplate = z.output<typeof savedTemplateSchema>;
 
 /** A published version of a template, without its document. */
 export type TemplateVersionSummary = z.output<typeof templateVersionSummarySchema>;

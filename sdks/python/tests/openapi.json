@@ -515,6 +515,65 @@
         ],
         "additionalProperties": false
       },
+      "SavedTemplate": {
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "brandKitId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "document": {
+            "$ref": "#/components/schemas/TemplateDocument"
+          },
+          "editorUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "The page of the app that opens the template in the editor. The editor shows the templates of the user's active workspace."
+          }
+        },
+        "required": [
+          "createdAt",
+          "id",
+          "name",
+          "updatedAt",
+          "workspaceId",
+          "brandKitId",
+          "document",
+          "editorUrl"
+        ],
+        "additionalProperties": false
+      },
       "Template": {
         "type": "object",
         "properties": {
@@ -541,6 +600,18 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "brandKitId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "document": {
             "$ref": "#/components/schemas/TemplateDocument"
           }
@@ -551,6 +622,7 @@
           "name",
           "updatedAt",
           "workspaceId",
+          "brandKitId",
           "document"
         ],
         "additionalProperties": false
@@ -848,6 +920,3081 @@
           "total"
         ],
         "additionalProperties": false
+      },
+      "TemplateDocumentModel": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.__schema0"
+            },
+            "description": "The blocks of the email, top to bottom."
+          },
+          "type": {
+            "type": "string",
+            "const": "doc"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A Templr email template: TipTap JSON with a \"doc\" root. Styles may reference brand kit tokens with var(--brand-<name>).",
+        "title": "Template document"
+      },
+      "TemplateDocumentModel.__schema0": {
+        "$ref": "#/components/schemas/TemplateDocumentModel.block"
+      },
+      "TemplateDocumentModel.block": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.paragraph"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.heading"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.orderedList"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.bulletList"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.blockquote"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.codeBlock"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.button"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.image"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.horizontalRule"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.section"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.container"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.body"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.div"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.twoColumns"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.threeColumns"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.fourColumns"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.table"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.previewText"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.globalContent"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.component"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.htmlBlock"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.spacer"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.social"
+          }
+        ]
+      },
+      "TemplateDocumentModel.paragraph": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.inline"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "paragraph"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A paragraph of text."
+      },
+      "TemplateDocumentModel.inline": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.text"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.hardBreak"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateDocumentModel.variable"
+          }
+        ]
+      },
+      "TemplateDocumentModel.text": {
+        "type": "object",
+        "properties": {
+          "marks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.mark"
+            }
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The text. It may contain {{variables}}."
+          },
+          "type": {
+            "type": "string",
+            "const": "text"
+          }
+        },
+        "required": [
+          "text",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A run of text with the same marks."
+      },
+      "TemplateDocumentModel.mark": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "attrs": {
+                "type": "object",
+                "properties": {
+                  "class": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "href": {
+                    "description": "Where the link goes: an absolute URL, e.g. \"https://acme.com\", or a {{variable}}.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "rel": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "ses:no-track": {
+                    "type": [
+                      "string",
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "style": {
+                    "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "target": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "type": {
+                "type": "string",
+                "const": "link"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "description": "A link."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "attrs": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "type": {
+                "type": "string",
+                "const": "bold"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "description": "Bold text."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "attrs": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "type": {
+                "type": "string",
+                "const": "italic"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "description": "Italic text."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "attrs": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "type": {
+                "type": "string",
+                "const": "underline"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "description": "Underlined text."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "attrs": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "type": {
+                "type": "string",
+                "const": "strike"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "description": "Struck-through text."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "attrs": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "type": {
+                "type": "string",
+                "const": "code"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "description": "Inline code."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "attrs": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "type": {
+                "type": "string",
+                "const": "sup"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "description": "Superscript text."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "attrs": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "type": {
+                "type": "string",
+                "const": "uppercase"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "description": "Upper-case text."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "attrs": {
+                "type": "object",
+                "properties": {
+                  "style": {
+                    "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "type": {
+                "type": "string",
+                "const": "preservedStyle"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "description": "Inline CSS kept from pasted content."
+          }
+        ]
+      },
+      "TemplateDocumentModel.hardBreak": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "type": {
+            "type": "string",
+            "const": "hardBreak"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A line break."
+      },
+      "TemplateDocumentModel.variable": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "fallback": {
+                "description": "What is shown when no value is given.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                "description": "The key of the variable, e.g. \"first_name\"."
+              }
+            },
+            "required": [
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          "type": {
+            "type": "string",
+            "const": "variable"
+          }
+        },
+        "required": [
+          "attrs",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A variable, filled with its value when the email is rendered."
+      },
+      "TemplateDocumentModel.heading": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "level": {
+                "description": "The level of the heading, from 1 (largest) to 6.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.inline"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "heading"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A heading."
+      },
+      "TemplateDocumentModel.orderedList": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "start": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.listItem"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "orderedList"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A numbered list."
+      },
+      "TemplateDocumentModel.listItem": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "$ref": "#/components/schemas/TemplateDocumentModel.paragraph"
+              }
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.__schema0"
+            },
+            "minItems": 1
+          },
+          "type": {
+            "type": "string",
+            "const": "listItem"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "An item of a list: a paragraph, then any blocks."
+      },
+      "TemplateDocumentModel.bulletList": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.listItem"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "bulletList"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A bulleted list."
+      },
+      "TemplateDocumentModel.blockquote": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.__schema0"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "blockquote"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A quote."
+      },
+      "TemplateDocumentModel.codeBlock": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "language": {
+                "type": "string"
+              },
+              "theme": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.text"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "codeBlock"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A block of code."
+      },
+      "TemplateDocumentModel.button": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "alignment": {
+                "description": "Where the button is placed.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "href": {
+                "description": "Where the button goes: an absolute URL or a {{variable}}.",
+                "type": "string"
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.inline"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "button"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A button: a link styled as a button. Its text is its content; only the bold mark is allowed."
+      },
+      "TemplateDocumentModel.image": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "alignment": {
+                "description": "Where the image is placed.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "alt": {
+                "description": "The alternative text of the image.",
+                "type": "string"
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "height": {
+                "description": "The height, e.g. \"200\", or \"auto\".",
+                "type": "string"
+              },
+              "href": {
+                "description": "Where the image links to, or null for no link.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "src": {
+                "description": "The absolute URL of the image (PNG, JPG or GIF).",
+                "type": "string"
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "width": {
+                "description": "The width, e.g. \"600\", or \"auto\".",
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "type": {
+            "type": "string",
+            "const": "image"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "An image."
+      },
+      "TemplateDocumentModel.horizontalRule": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "type": {
+            "type": "string",
+            "const": "horizontalRule"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A horizontal divider."
+      },
+      "TemplateDocumentModel.section": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.__schema0"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "section"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A section: blocks grouped with their own background, padding and border."
+      },
+      "TemplateDocumentModel.container": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.__schema0"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "container"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A container of blocks."
+      },
+      "TemplateDocumentModel.body": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "align": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bgcolor": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "border": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellpadding": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellspacing": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "colspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "data-id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "dir": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "height": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "lang": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "rowspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "scope": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "valign": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "width": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.__schema0"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "body"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "The body of the email."
+      },
+      "TemplateDocumentModel.div": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "align": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bgcolor": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "border": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellpadding": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellspacing": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "colspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "data-id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "dir": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "height": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "lang": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "rowspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "scope": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "valign": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "width": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.__schema0"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "div"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A generic container of blocks."
+      },
+      "TemplateDocumentModel.twoColumns": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "align": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bgcolor": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "border": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellpadding": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellspacing": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "colspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "data-id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "dir": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "height": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "lang": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "rowspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "scope": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "valign": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "width": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 2,
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.columnsColumn"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "twoColumns"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "2 columns side by side."
+      },
+      "TemplateDocumentModel.columnsColumn": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "align": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bgcolor": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "border": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellpadding": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellspacing": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "colspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "data-id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "dir": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "height": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "lang": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "rowspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "scope": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "valign": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "width": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.__schema0"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "columnsColumn"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A column of a columns block."
+      },
+      "TemplateDocumentModel.threeColumns": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "align": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bgcolor": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "border": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellpadding": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellspacing": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "colspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "data-id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "dir": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "height": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "lang": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "rowspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "scope": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "valign": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "width": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 3,
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.columnsColumn"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "threeColumns"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "3 columns side by side."
+      },
+      "TemplateDocumentModel.fourColumns": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "align": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bgcolor": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "border": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellpadding": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellspacing": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "colspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "data-id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "dir": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "height": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "lang": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "rowspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "scope": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "valign": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "width": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 4,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.columnsColumn"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "fourColumns"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "4 columns side by side."
+      },
+      "TemplateDocumentModel.table": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "align": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bgcolor": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "border": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellpadding": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellspacing": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "colspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "data-id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "dir": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "height": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "lang": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "rowspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "scope": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "valign": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "width": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.tableRow"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "table"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A table."
+      },
+      "TemplateDocumentModel.tableRow": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "align": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bgcolor": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "border": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellpadding": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellspacing": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "colspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "data-id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "dir": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "height": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "lang": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "rowspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "scope": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "valign": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "width": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TemplateDocumentModel.tableCell"
+                },
+                {
+                  "$ref": "#/components/schemas/TemplateDocumentModel.tableHeader"
+                }
+              ]
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "tableRow"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A row of a table."
+      },
+      "TemplateDocumentModel.tableCell": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "align": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bgcolor": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "border": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellpadding": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellspacing": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "colspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "data-id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "dir": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "height": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "lang": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "rowspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "scope": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "valign": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "width": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.__schema0"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "tableCell"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A cell of a table."
+      },
+      "TemplateDocumentModel.tableHeader": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "align": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "alignment": {
+                "description": "The alignment of the text.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bgcolor": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "border": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellpadding": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "cellspacing": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "colspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "data-id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "dir": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "height": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "lang": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "rowspan": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "scope": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "style": {
+                "description": "Inline CSS, e.g. \"color:#18181b;padding:8px 0\". Any value may reference a brand kit token instead of a fixed value: \"var(--brand-<name>)\" or, with a fallback, \"var(--brand-<name>, #18181b)\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "valign": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "width": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "content": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.__schema0"
+            }
+          },
+          "type": {
+            "type": "string",
+            "const": "tableHeader"
+          }
+        },
+        "required": [
+          "content",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A header cell of a table."
+      },
+      "TemplateDocumentModel.previewText": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "type": {
+            "type": "string",
+            "const": "previewText"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "The preview text of the email."
+      },
+      "TemplateDocumentModel.globalContent": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "data": {
+                "description": "The settings of the email: its theme styles and dark mode colors.",
+                "type": "object",
+                "properties": {
+                  "darkColors": {
+                    "type": "object",
+                    "properties": {
+                      "background": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      },
+                      "buttonBackground": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      },
+                      "buttonText": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      },
+                      "link": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      },
+                      "text": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/TemplateDocumentModel.__schema1"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "type": {
+            "type": "string",
+            "const": "globalContent"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "The settings of the whole email, such as its dark mode colors."
+      },
+      "TemplateDocumentModel.__schema1": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.__schema1"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TemplateDocumentModel.__schema1"
+            }
+          }
+        ]
+      },
+      "TemplateDocumentModel.component": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "componentId": {
+                "description": "The ID of a reusable component of the workspace.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "type": {
+            "type": "string",
+            "const": "component"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A reusable component of the workspace (a header, a footer…), referenced by its ID."
+      },
+      "TemplateDocumentModel.htmlBlock": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "html": {
+                "description": "The HTML, with its CSS.",
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "type": {
+            "type": "string",
+            "const": "htmlBlock"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "HTML kept as it is, apart from sanitization."
+      },
+      "TemplateDocumentModel.spacer": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "height": {
+                "description": "The height in pixels.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 400
+              }
+            },
+            "additionalProperties": false
+          },
+          "type": {
+            "type": "string",
+            "const": "spacer"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "Empty vertical space."
+      },
+      "TemplateDocumentModel.social": {
+        "type": "object",
+        "properties": {
+          "attrs": {
+            "type": "object",
+            "properties": {
+              "alignment": {
+                "default": "center",
+                "type": "string",
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ]
+              },
+              "brandLinks": {
+                "default": false,
+                "type": "boolean"
+              },
+              "links": {
+                "default": [],
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "network": {
+                      "type": "string",
+                      "enum": [
+                        "behance",
+                        "bluesky",
+                        "discord",
+                        "dribbble",
+                        "facebook",
+                        "github",
+                        "instagram",
+                        "linkedin",
+                        "mastodon",
+                        "pinterest",
+                        "reddit",
+                        "snapchat",
+                        "spotify",
+                        "telegram",
+                        "threads",
+                        "tiktok",
+                        "twitch",
+                        "whatsapp",
+                        "x",
+                        "youtube"
+                      ]
+                    },
+                    "url": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "const": ""
+                        },
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "network",
+                    "url"
+                  ]
+                }
+              },
+              "size": {
+                "default": 32,
+                "type": "integer",
+                "minimum": 16,
+                "maximum": 64
+              },
+              "style": {
+                "default": "color",
+                "type": "string",
+                "enum": [
+                  "color",
+                  "black",
+                  "gray",
+                  "white"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "type": {
+            "type": "string",
+            "const": "social"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "Icons linking to social networks; set brandLinks to use the brand kit's links."
       }
     },
     "securitySchemes": {
@@ -994,6 +4141,144 @@
         "tags": [
           "Templates"
         ]
+      },
+      "post": {
+        "description": "Creates a template from a name, a document and optionally a brand kit (the workspace default without one), as a draft: nothing is published until someone publishes it in the editor. The document must match `TemplateDocumentModel`; otherwise 422 `invalid_document` lists every issue, each naming the block it is in. Returns the template with `editorUrl`, the link that opens it in the editor. On Templr Cloud, 402 `quota_exceeded` when the plan of the workspace owner allows no more templates. Recorded in the audit log. Requires a `write` key.",
+        "operationId": "createTemplate",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "brandKitId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "document": {
+                    "$ref": "#/components/schemas/TemplateDocumentModel"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "document",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedTemplate"
+                }
+              }
+            },
+            "description": "The new template."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request (`invalid_input`, `validation_error`)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing, unknown or expired API key (`unauthorized`)."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The plan of the workspace owner does not allow more, or its renders of this month are used up (`quota_exceeded`). Only on Templr Cloud."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key scope does not allow this (`forbidden`)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The body is over 1048576 bytes (`payload_too_large`)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The template document does not match `TemplateDocumentModel` (`invalid_document`); `issues` lists every problem."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key is over its rate limit (`rate_limited`); see `Retry-After`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unexpected error (`internal_error`, `database_error`, `render_failed`)."
+          }
+        },
+        "summary": "Create a template",
+        "tags": [
+          "Templates"
+        ]
       }
     },
     "/api/v1/templates/{id}": {
@@ -1102,11 +4387,155 @@
         "tags": [
           "Templates"
         ]
+      },
+      "patch": {
+        "description": "Changes the name, the document, the brand kit (`null` for the workspace default) or several of them in the draft, like an autosave of the editor: published versions are not changed. A document must match `TemplateDocumentModel`; otherwise 422 `invalid_document` lists every issue. Returns the template with `editorUrl`. Recorded in the audit log. Requires a `write` key.",
+        "operationId": "updateTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "brandKitId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "document": {
+                    "$ref": "#/components/schemas/TemplateDocumentModel"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedTemplate"
+                }
+              }
+            },
+            "description": "The updated template."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request (`invalid_input`, `validation_error`)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing, unknown or expired API key (`unauthorized`)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key scope does not allow this (`forbidden`)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not found, or it belongs to another workspace (`not_found`)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The body is over 1048576 bytes (`payload_too_large`)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The template document does not match `TemplateDocumentModel` (`invalid_document`); `issues` lists every problem."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API key is over its rate limit (`rate_limited`); see `Retry-After`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unexpected error (`internal_error`, `database_error`, `render_failed`)."
+          }
+        },
+        "summary": "Update a template",
+        "tags": [
+          "Templates"
+        ]
       }
     },
     "/api/v1/templates/{id}/render": {
       "post": {
-        "description": "Renders the latest published version (404 when never published), or the draft with `draft=true`, to email HTML and plain text. Placeholders without a value use their fallback. On Templr Cloud each successful render counts against the monthly renders of the workspace owner's plan, reset each calendar month (UTC); once they are used up the render answers 402 `quota_exceeded`. Requires a `read` or `write` key.",
+        "description": "Renders the latest published version (404 when never published), or the draft with `draft=true`, to email HTML and plain text, with the brand kit of the template (or the workspace default): its tokens style the email and its legal links fill the `brand_*` placeholders, unless values are sent for them. Placeholders without a value use their fallback. On Templr Cloud each successful render counts against the monthly renders of the workspace owner's plan, reset each calendar month (UTC); once they are used up the render answers 402 `quota_exceeded`. Requires a `read` or `write` key.",
         "operationId": "renderTemplate",
         "parameters": [
           {

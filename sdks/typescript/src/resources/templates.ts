@@ -1,14 +1,17 @@
 /**
- * The `templates` resource: list, get and render templates, and manage their variables.
+ * The `templates` resource: create, update, list, get and render templates, and manage their variables.
  *
  * @module
  */
 
 import {
+	type JsonValue,
 	type Page,
 	pageSchema,
 	type RenderedTemplate,
 	renderedTemplateSchema,
+	type SavedTemplate,
+	savedTemplateSchema,
 	type Template,
 	type TemplateSummary,
 	type TemplateVariable,
@@ -62,11 +65,37 @@ export interface UpdateVariableOptions {
 	readonly key?: string;
 }
 
+/** A new template. */
+export interface CreateTemplateOptions {
+	/** The brand kit the template renders with, from the same workspace; omit it or pass `null` for the workspace default. */
+	readonly brandKitId?: string | null;
+	/**
+	 * The document: TipTap JSON with a `doc` root that matches the
+	 * `TemplateDocumentModel` schema of the OpenAPI document. The API checks it
+	 * and answers 422 with every problem when it does not.
+	 */
+	readonly document: JsonValue;
+	/** The name, from 1 to 200 characters. */
+	readonly name: string;
+}
+
+/** A change to the draft of a template; give at least one field. */
+export interface UpdateTemplateOptions {
+	/** The brand kit the template renders with, from the same workspace; `null` for the workspace default. Omit it to keep the current one. */
+	readonly brandKitId?: string | null;
+	/** The new document, like {@link CreateTemplateOptions.document}. Omit it to keep the current one. */
+	readonly document?: JsonValue;
+	/** The new name. Omit it to keep the current one. */
+	readonly name?: string;
+}
+
 const versionPage = pageSchema(templateVersionSummarySchema);
 const draftPage = pageSchema(templateSummarySchema);
 
 /**
- * Templates of the workspace. Requires a `read` or `write` API key.
+ * Templates of the workspace. Reads require a `read` or `write` API key;
+ * {@link Templates.create}, {@link Templates.update} and
+ * {@link Templates.updateVariable} require a `write` key.
  *
  * By default the API serves the latest **published** version of each template;
  * the `*Draft*` methods and `draft: true` serve the draft editors work on.
@@ -77,6 +106,50 @@ export class Templates {
 	/** @internal */
 	constructor(transport: Transport) {
 		this.#transport = transport;
+	}
+
+	/**
+	 * Creates a template as a draft: nothing is published until someone
+	 * publishes it in the editor. Returns it with `editorUrl`, the link that
+	 * opens it in the editor. Requires a `write` API key.
+	 *
+	 * @throws BadRequestError when the name is invalid or the brand kit is not in the workspace.
+	 * @throws UnprocessableEntityError when the document does not match the document model; `issues` lists every problem.
+	 * @throws APIError with status 402 (`quota_exceeded`) on Templr Cloud when the plan allows no more templates.
+	 */
+	create(template: CreateTemplateOptions): Promise<SavedTemplate> {
+		return this.#transport.send(
+			{
+				body: { ...(template.brandKitId === undefined ? {} : { brandKitId: template.brandKitId }), document: template.document, name: template.name },
+				method: 'POST',
+				path: '/api/v1/templates',
+			},
+			savedTemplateSchema
+		);
+	}
+
+	/**
+	 * Changes the name, the document, the brand kit or several of them in the
+	 * draft of a template, like an autosave of the editor: published versions
+	 * are not changed. Returns it with `editorUrl`. Requires a `write` API key.
+	 *
+	 * @throws BadRequestError when no field is given, the name is invalid or the brand kit is not in the workspace.
+	 * @throws NotFoundError when the template does not exist.
+	 * @throws UnprocessableEntityError when the document does not match the document model; `issues` lists every problem.
+	 */
+	update(templateId: string, change: UpdateTemplateOptions): Promise<SavedTemplate> {
+		return this.#transport.send(
+			{
+				body: {
+					...(change.brandKitId === undefined ? {} : { brandKitId: change.brandKitId }),
+					...(change.document === undefined ? {} : { document: change.document }),
+					...(change.name === undefined ? {} : { name: change.name }),
+				},
+				method: 'PATCH',
+				path: `/api/v1/templates/${pathId(templateId)}`,
+			},
+			savedTemplateSchema
+		);
 	}
 
 	/** Lists the published templates, each with its latest version, most recently published first (oldest first with `order: 'asc'`). */

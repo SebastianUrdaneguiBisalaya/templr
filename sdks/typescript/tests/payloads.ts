@@ -30,7 +30,24 @@ export const TEMPLATE_SUMMARY = {
 	workspaceId: WORKSPACE_ID,
 } satisfies JsonValue;
 
-export const TEMPLATE = { ...TEMPLATE_SUMMARY, document: DOCUMENT } satisfies JsonValue;
+export const TEMPLATE = { ...TEMPLATE_SUMMARY, brandKitId: null, document: DOCUMENT } satisfies JsonValue;
+
+/** A document as clients write it: it matches the document model. */
+export const WRITTEN_DOCUMENT = {
+	content: [
+		{
+			content: [
+				{ text: 'Hello ', type: 'text' },
+				{ attrs: { fallback: 'there', key: 'name' }, type: 'variable' },
+				{ marks: [{ type: 'bold' }], text: '!', type: 'text' },
+			],
+			type: 'paragraph',
+		},
+	],
+	type: 'doc',
+} satisfies JsonValue;
+
+export const SAVED_TEMPLATE = { ...TEMPLATE, document: WRITTEN_DOCUMENT, editorUrl: `https://templr.example.com/templates/${TEMPLATE_ID}` } satisfies JsonValue;
 
 export const TEMPLATE_VERSION_SUMMARY = {
 	id: VERSION_ID,
@@ -123,7 +140,9 @@ export const SAMPLES: Readonly<Record<string, JsonValue>> = {
 	Deleted: DELETED,
 	Error: errorBody('validation_error', 'Invalid body.', ['values.name: expected string']),
 	RenderedTemplate: RENDERED_TEMPLATE,
+	SavedTemplate: SAVED_TEMPLATE,
 	Template: TEMPLATE,
+	TemplateDocumentModel: WRITTEN_DOCUMENT,
 	TemplateDocument: DOCUMENT,
 	TemplateSummary: TEMPLATE_SUMMARY,
 	TemplateSummaryPage: TEMPLATE_SUMMARY_PAGE,

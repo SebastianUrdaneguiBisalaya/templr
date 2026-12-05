@@ -39,6 +39,26 @@ class Operation:
 
 OPERATIONS = [
     Operation(
+        "createTemplate",
+        lambda c: c.templates.create(name="Welcome", document=payloads.WRITTEN_DOCUMENT),
+        payloads.SAVED_TEMPLATE,
+        status=201,
+    ),
+    Operation(
+        "createTemplate",
+        lambda c: c.templates.create(name="Welcome", document=payloads.WRITTEN_DOCUMENT, brand_kit_id=None),
+        payloads.SAVED_TEMPLATE,
+        status=201,
+    ),
+    Operation(
+        "updateTemplate",
+        lambda c: c.templates.update(payloads.TEMPLATE_ID, name="Welcome", document=payloads.WRITTEN_DOCUMENT),
+        payloads.SAVED_TEMPLATE,
+    ),
+    Operation(
+        "updateTemplate", lambda c: c.templates.update(payloads.TEMPLATE_ID, brand_kit_id=None), payloads.SAVED_TEMPLATE
+    ),
+    Operation(
         "listTemplates", lambda c: c.templates.list(cursor="abc", limit=5), payloads.TEMPLATE_VERSION_SUMMARY_PAGE
     ),
     Operation("listTemplates", lambda c: c.templates.list_drafts(limit=5), payloads.TEMPLATE_SUMMARY_PAGE),

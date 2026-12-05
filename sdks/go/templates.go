@@ -7,13 +7,44 @@ import (
 	"net/url"
 )
 
-// TemplatesService lists, gets and renders the templates of the workspace,
-// and manages their variables. It requires a read or write API key.
+// TemplatesService creates, updates, lists, gets and renders the templates of
+// the workspace, and manages their variables. Reads require a read or write
+// API key; Create, Update and UpdateVariable require a write key.
 //
 // By default the API serves the latest published version of each template;
 // the *Draft methods and [RenderParams.Draft] serve the draft editors work on.
 type TemplatesService struct {
 	client *Client
+}
+
+// CreateTemplateParams is a new template.
+type CreateTemplateParams struct {
+	// Name is the name, from 1 to 200 characters.
+	Name string
+	// Document is TipTap JSON with a "doc" root that matches the
+	// TemplateDocumentModel schema of the OpenAPI document: a
+	// [TemplateDocument], a [encoding/json.RawMessage] or any value that
+	// encodes to it.
+	Document any
+	// BrandKitID is the brand kit the template renders with, from the same
+	// workspace; nil for the workspace default.
+	BrandKitID *string
+}
+
+// UpdateTemplateParams is a change to the draft of a template; set at least
+// one field.
+type UpdateTemplateParams struct {
+	// Name is the new name. Empty keeps the current name.
+	Name string
+	// Document is the new document, like [CreateTemplateParams.Document]. Nil
+	// keeps the current document.
+	Document any
+	// BrandKitID is the new brand kit, from the same workspace. Nil keeps the
+	// current one.
+	BrandKitID *string
+	// DefaultBrandKit makes the template render with the workspace default
+	// brand kit. It takes precedence over BrandKitID.
+	DefaultBrandKit bool
 }
 
 // RenderParams are the options of [TemplatesService.Render].
@@ -67,6 +98,56 @@ type templateSummaryPage struct{ Page[TemplateSummary] }
 
 func (p *templateSummaryPage) validate() error {
 	return validatePage(&p.Page, (*TemplateSummary).validate)
+}
+
+// Create creates a template as a draft: nothing is published until someone
+// publishes it in the editor. It returns the template with its
+// [SavedTemplate.EditorURL]. It requires a write API key.
+//
+// It returns an error matching [ErrBadRequest] when the name is invalid or the
+// brand kit is not in the workspace, and [ErrUnprocessable] when the document
+// does not match the document model, with every problem in [APIError.Issues].
+// On Templr Cloud it returns an [*APIError] with status 402 (quota_exceeded)
+// when the plan allows no more templates.
+func (s *TemplatesService) Create(ctx context.Context, params CreateTemplateParams) (*SavedTemplate, error) {
+	body := map[string]any{"name": params.Name, "document": params.Document}
+	if params.BrandKitID != nil {
+		body["brandKitId"] = *params.BrandKitID
+	}
+	var template SavedTemplate
+	if err := s.client.send(ctx, request{method: http.MethodPost, path: "/api/v1/templates", body: body}, &template); err != nil {
+		return nil, err
+	}
+	return &template, nil
+}
+
+// Update changes the name, the document, the brand kit or several of them in
+// the draft of a template, like an autosave of the editor: published versions
+// are not changed. It returns the template with its [SavedTemplate.EditorURL].
+// It requires a write API key.
+//
+// It returns an error matching [ErrBadRequest] when params changes nothing,
+// the name is invalid or the brand kit is not in the workspace, [ErrNotFound]
+// when the template does not exist, and [ErrUnprocessable] when the document
+// does not match the document model.
+func (s *TemplatesService) Update(ctx context.Context, templateID string, params UpdateTemplateParams) (*SavedTemplate, error) {
+	body := map[string]any{}
+	if params.Name != "" {
+		body["name"] = params.Name
+	}
+	if params.Document != nil {
+		body["document"] = params.Document
+	}
+	if params.DefaultBrandKit {
+		body["brandKitId"] = nil
+	} else if params.BrandKitID != nil {
+		body["brandKitId"] = *params.BrandKitID
+	}
+	var template SavedTemplate
+	if err := s.client.send(ctx, request{method: http.MethodPatch, path: "/api/v1/templates/" + pathID(templateID), body: body}, &template); err != nil {
+		return nil, err
+	}
+	return &template, nil
 }
 
 // List lists the published templates, each with its latest version, most

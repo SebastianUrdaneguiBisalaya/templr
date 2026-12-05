@@ -58,6 +58,32 @@ interface Operation {
 }
 
 const OPERATIONS: readonly Operation[] = [
+	{
+		call: c => c.templates.create({ document: payloads.WRITTEN_DOCUMENT, name: 'Welcome' }),
+		name: 'templates.create',
+		operationId: 'createTemplate',
+		response: payloads.SAVED_TEMPLATE,
+		status: 201,
+	},
+	{
+		call: c => c.templates.create({ brandKitId: null, document: payloads.WRITTEN_DOCUMENT, name: 'Welcome' }),
+		name: 'templates.create (brand kit)',
+		operationId: 'createTemplate',
+		response: payloads.SAVED_TEMPLATE,
+		status: 201,
+	},
+	{
+		call: c => c.templates.update(payloads.TEMPLATE_ID, { document: payloads.WRITTEN_DOCUMENT, name: 'Welcome' }),
+		name: 'templates.update',
+		operationId: 'updateTemplate',
+		response: payloads.SAVED_TEMPLATE,
+	},
+	{
+		call: c => c.templates.update(payloads.TEMPLATE_ID, { brandKitId: null }),
+		name: 'templates.update (brand kit)',
+		operationId: 'updateTemplate',
+		response: payloads.SAVED_TEMPLATE,
+	},
 	{ call: c => c.templates.list({ cursor: 'abc', limit: 5 }), name: 'templates.list', operationId: 'listTemplates', response: payloads.TEMPLATE_VERSION_SUMMARY_PAGE },
 	{ call: c => c.templates.listDrafts({ limit: 5 }), name: 'templates.listDrafts', operationId: 'listTemplates', response: payloads.TEMPLATE_SUMMARY_PAGE },
 	{ call: c => c.templates.get(payloads.TEMPLATE_ID), name: 'templates.get', operationId: 'getTemplate', response: payloads.TEMPLATE_VERSION },

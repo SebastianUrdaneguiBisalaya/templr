@@ -62,6 +62,18 @@ type TemplateSummary struct {
 type Template struct {
 	TemplateSummary
 	Document TemplateDocument `json:"document"`
+	// BrandKitID is the brand kit the template renders with; nil for the
+	// workspace default (or when the instance does not return it).
+	BrandKitID *string `json:"brandKitId"`
+}
+
+// SavedTemplate is a template created or updated through the API, with the
+// link that opens it in the editor.
+type SavedTemplate struct {
+	Template
+	// EditorURL is the page of the app that opens the template in the editor,
+	// which shows the templates of the user's active workspace.
+	EditorURL string `json:"editorUrl"`
 }
 
 // TemplateVersionSummary is a published version of a template, without its document.
@@ -229,6 +241,12 @@ func (t *TemplateSummary) validate() error {
 
 func (t *Template) validate() error {
 	return errors.Join(t.TemplateSummary.validate(), t.Document.validate())
+}
+
+func (t *SavedTemplate) validate() error {
+	var m missingFields
+	m.check("editorUrl", t.EditorURL == "")
+	return errors.Join(t.Template.validate(), m.err())
 }
 
 func (v *TemplateVersionSummary) validate() error {

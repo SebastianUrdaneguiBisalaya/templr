@@ -141,6 +141,19 @@ type operation struct {
 func ignore[T any](_ T, err error) error { return err }
 
 var operations = []operation{
+	{"Templates.Create", "createTemplate", func(ctx context.Context, c *templr.Client) error {
+		return ignore(c.Templates.Create(ctx, templr.CreateTemplateParams{Name: "Welcome", Document: writtenDocumentPayload()}))
+	}, savedTemplatePayload(), 201},
+	{"Templates.Create/brandKit", "createTemplate", func(ctx context.Context, c *templr.Client) error {
+		brandKitID := "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b"
+		return ignore(c.Templates.Create(ctx, templr.CreateTemplateParams{Name: "Welcome", Document: writtenDocumentPayload(), BrandKitID: &brandKitID}))
+	}, savedTemplatePayload(), 201},
+	{"Templates.Update", "updateTemplate", func(ctx context.Context, c *templr.Client) error {
+		return ignore(c.Templates.Update(ctx, templateID, templr.UpdateTemplateParams{Name: "Welcome", Document: writtenDocumentPayload()}))
+	}, savedTemplatePayload(), 200},
+	{"Templates.Update/defaultBrandKit", "updateTemplate", func(ctx context.Context, c *templr.Client) error {
+		return ignore(c.Templates.Update(ctx, templateID, templr.UpdateTemplateParams{DefaultBrandKit: true}))
+	}, savedTemplatePayload(), 200},
 	{"Templates.List", "listTemplates", func(ctx context.Context, c *templr.Client) error {
 		return ignore(c.Templates.List(ctx, &templr.ListParams{Cursor: "abc", Limit: 5}))
 	}, templateVersionSummaryPagePayload(), 200},

@@ -7,6 +7,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `templates.create` and `templates.update` (also on `AsyncTemplr`) to create templates as drafts and change
+  their name, document or brand kit, with the `SavedTemplate` model. They return `editor_url`, the link that
+  opens the template in the editor, and require a `write` key.
+- `UnprocessableEntityError` for 422 responses: a template document that does not match the document model
+  (`invalid_document`), with every problem in `issues`.
+- `brand_kit_id` field in `Template` (`None` for the workspace default brand kit, or when the instance does
+  not return it).
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

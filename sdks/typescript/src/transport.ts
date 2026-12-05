@@ -20,6 +20,7 @@ import {
 	PermissionDeniedError,
 	RateLimitError,
 	UnexpectedResponseError,
+	UnprocessableEntityError,
 	UploadError,
 } from './errors.js';
 import { errorBodySchema, type JsonValue } from './schemas.js';
@@ -122,6 +123,8 @@ export function errorFromResponse(response: Response, text: string): APIError {
 			return new ConflictError(details);
 		case 413:
 			return new PayloadTooLargeError(details);
+		case 422:
+			return new UnprocessableEntityError(details);
 		case 429:
 			return new RateLimitError(details, retryAfter(response));
 		default:

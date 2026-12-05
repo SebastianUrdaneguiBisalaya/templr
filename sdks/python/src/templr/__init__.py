@@ -24,6 +24,7 @@ from .errors import (
     RateLimitError,
     TemplrError,
     UnexpectedResponseError,
+    UnprocessableEntityError,
     UploadError,
 )
 from .models import (
@@ -37,6 +38,7 @@ from .models import (
     Payment,
     PresignedUpload,
     RenderedTemplate,
+    SavedTemplate,
     SortOrder,
     Template,
     TemplateDocument,
@@ -73,6 +75,7 @@ __all__ = [
     "PresignedUpload",
     "RateLimitError",
     "RenderedTemplate",
+    "SavedTemplate",
     "SortOrder",
     "Template",
     "TemplateDocument",
@@ -85,6 +88,7 @@ __all__ = [
     "Templr",
     "TemplrError",
     "UnexpectedResponseError",
+    "UnprocessableEntityError",
     "UploadError",
     "__version__",
 ]

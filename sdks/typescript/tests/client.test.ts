@@ -17,6 +17,7 @@ import {
 	Templr,
 	TemplrError,
 	UnexpectedResponseError,
+	UnprocessableEntityError,
 	UploadError,
 	VERSION,
 } from '../src/index.js';
@@ -195,6 +196,19 @@ describe('template variables', () => {
 		expect(error).toBeInstanceOf(ConflictError);
 		expect(error).toHaveProperty('code', 'conflict');
 	});
+
+	test('creates a template without a brand kit unless one is given', async () => {
+		const { client, requests } = clientWith(json(201, payloads.SAVED_TEMPLATE));
+		const created = await client.templates.create({ document: payloads.WRITTEN_DOCUMENT, name: 'Welcome' });
+		expect(JSON.parse(only(requests).body ?? '')).toEqual({ document: payloads.WRITTEN_DOCUMENT, name: 'Welcome' });
+		expect(created.editorUrl).toBe(payloads.SAVED_TEMPLATE.editorUrl);
+	});
+
+	test('updates only the given fields of the draft', async () => {
+		const { client, requests } = clientWith(json(200, payloads.SAVED_TEMPLATE));
+		await client.templates.update(payloads.TEMPLATE_ID, { brandKitId: null });
+		expect(only(requests).body).toBe('{"brandKitId":null}');
+	});
 });
 
 describe('assets', () => {
@@ -343,6 +357,7 @@ describe('errors', () => {
 		[409, 'upload_missing', ConflictError],
 		[413, 'payload_too_large', PayloadTooLargeError],
 		[418, 'teapot', APIError],
+		[422, 'invalid_document', UnprocessableEntityError],
 		[500, 'render_failed', InternalServerError],
 		[503, 'storage_not_configured', InternalServerError],
 	] as const;

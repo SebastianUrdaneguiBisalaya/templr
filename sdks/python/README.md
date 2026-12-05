@@ -89,6 +89,24 @@ email = client.templates.render(template_id, values={"name": "Ada", "plan": "Pro
 preview = client.templates.render(template_id, values={"name": "Ada"}, draft=True)
 ```
 
+### Creating and updating templates
+
+With a `write` key you can create templates and change their drafts. The document is TipTap JSON that
+must match the `TemplateDocumentModel` schema of the OpenAPI document; otherwise the API answers with an
+`UnprocessableEntityError` whose `issues` list every problem. Nothing is published: templates are
+published from the editor, at the returned `editor_url`.
+
+```python
+created = client.templates.create(
+    name="Welcome",
+    document={"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Hello"}]}]},
+)  # brand_kit_id="..." for a brand kit other than the workspace default
+print(created.editor_url)
+
+# Change the name, the document, the brand kit (None for the workspace default) or several of them
+client.templates.update(created.id, name="Welcome email")
+```
+
 ### Variables
 
 The variables of a template are the values `render` takes. Each key appears once, in document order.
@@ -221,20 +239,21 @@ except APIConnectionError:
     ...  # The server could not be reached, or the request timed out (`APITimeoutError`)
 ```
 
-| Error                     | Status | API codes                                                                                      |
-| ------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
-| `BadRequestError`         | 400    | `invalid_input`, `validation_error`                                                            |
-| `AuthenticationError`     | 401    | `unauthorized`                                                                                 |
-| `PermissionDeniedError`   | 403    | `forbidden`                                                                                    |
-| `NotFoundError`           | 404    | `not_found`                                                                                    |
-| `ConflictError`           | 409    | `upload_missing`, `conflict`                                                                   |
-| `PayloadTooLargeError`    | 413    | `payload_too_large`                                                                            |
-| `RateLimitError`          | 429    | `rate_limited`                                                                                 |
-| `InternalServerError`     | 5xx    | `internal_error`, `database_error`, `render_failed`, `storage_error`, `storage_not_configured` |
-| `UploadError`             | bucket | `upload_failed`: the storage bucket rejected the file sent by `assets.upload`                  |
-| `APIConnectionError`      | none   | `connection_error`                                                                             |
-| `APITimeoutError`         | none   | `timeout`                                                                                      |
-| `UnexpectedResponseError` | 2xx    | `unexpected_response`: the server answered with a body this SDK does not understand            |
+| Error                      | Status | API codes                                                                                      |
+| -------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `BadRequestError`          | 400    | `invalid_input`, `validation_error`                                                            |
+| `AuthenticationError`      | 401    | `unauthorized`                                                                                 |
+| `PermissionDeniedError`    | 403    | `forbidden`                                                                                    |
+| `NotFoundError`            | 404    | `not_found`                                                                                    |
+| `ConflictError`            | 409    | `upload_missing`, `conflict`                                                                   |
+| `PayloadTooLargeError`     | 413    | `payload_too_large`                                                                            |
+| `UnprocessableEntityError` | 422    | `invalid_document`                                                                             |
+| `RateLimitError`           | 429    | `rate_limited`                                                                                 |
+| `InternalServerError`      | 5xx    | `internal_error`, `database_error`, `render_failed`, `storage_error`, `storage_not_configured` |
+| `UploadError`              | bucket | `upload_failed`: the storage bucket rejected the file sent by `assets.upload`                  |
+| `APIConnectionError`       | none   | `connection_error`                                                                             |
+| `APITimeoutError`          | none   | `timeout`                                                                                      |
+| `UnexpectedResponseError`  | 2xx    | `unexpected_response`: the server answered with a body this SDK does not understand            |
 
 An error response without a Templr error body (for example, an HTML page from a proxy) raises the
 class of its status with the code `unknown_error`.

@@ -83,9 +83,23 @@ class TemplateSummary(TemplrModel):
 
 
 class Template(TemplateSummary):
-    """A template with its draft document."""
+    """A template with its draft document.
+
+    ``brand_kit_id`` is the brand kit the template renders with; ``None`` for the workspace default (or when the
+    instance does not return it).
+    """
 
     document: TemplateDocument
+    brand_kit_id: str | None = None
+
+
+class SavedTemplate(Template):
+    """A template created or updated through the API, with the link that opens it in the editor.
+
+    The editor shows the templates of the user's active workspace.
+    """
+
+    editor_url: str
 
 
 class TemplateVersionSummary(TemplrModel):
@@ -248,6 +262,7 @@ __all__ = [
     "Page",
     "PresignedUpload",
     "RenderedTemplate",
+    "SavedTemplate",
     "SortOrder",
     "Template",
     "TemplateDocument",

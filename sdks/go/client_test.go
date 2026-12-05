@@ -544,6 +544,7 @@ func TestMapsErrorStatuses(t *testing.T) {
 		{404, "not_found", templr.ErrNotFound},
 		{409, "upload_missing", templr.ErrConflict},
 		{413, "payload_too_large", templr.ErrPayloadTooLarge},
+		{422, "invalid_document", templr.ErrUnprocessable},
 		{429, "rate_limited", templr.ErrRateLimited},
 		{500, "render_failed", templr.ErrServer},
 		{503, "storage_not_configured", templr.ErrServer},
