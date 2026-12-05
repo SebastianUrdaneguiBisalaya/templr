@@ -15,7 +15,9 @@
   "dependencies": {
     "@modelcontextprotocol/server": "catalog:",
     "@templr/assets": "workspace:*",
+    "@templr/audit": "workspace:*",
     "@templr/auth": "workspace:*",
+    "@templr/billing": "workspace:*",
     "@templr/brand-kits": "workspace:*",
     "@templr/components": "workspace:*",
     "@templr/database": "workspace:*",

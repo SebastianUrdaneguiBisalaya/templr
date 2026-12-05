@@ -10,12 +10,15 @@ import type { Asset, AssetFolder, AssetPage, AssetPreview, AssetScope } from '@t
 import type { BrandKit } from '@templr/brand-kits';
 import type { ComponentSummary } from '@templr/components';
 import type { Page, PageQuery, SortablePageQuery } from '@templr/database/pagination';
-import type { Template, TemplateSummary } from '@templr/templates';
+import type { TemplateValues } from '@templr/render/values';
+import type { RenderedTemplate, Template, TemplateSummary } from '@templr/templates';
 
 /** The error of a failed read: the code and message of the domain package's error. */
 export interface ReadError {
 	/** A machine-readable code, e.g. `not_found`. */
 	readonly code: string;
+	/** Every validation problem found, so the model can fix them. */
+	readonly issues?: readonly string[];
 	/** A human-readable description. */
 	readonly message: string;
 }
@@ -38,6 +41,8 @@ export interface McpReader {
 	readonly brandKits: (workspaceId: string) => Promise<ReadResult<readonly BrandKit[]>>;
 	/** A page of the workspace's reusable components, without their documents. */
 	readonly components: (workspaceId: string, query: SortablePageQuery) => Promise<ReadResult<Page<ComponentSummary>>>;
+	/** The draft of a template of the workspace rendered to email HTML. */
+	readonly preview: (workspaceId: string, templateId: string, values: TemplateValues | undefined) => Promise<ReadResult<RenderedTemplate>>;
 	/** A template of the workspace with its document. */
 	readonly template: (workspaceId: string, templateId: string) => Promise<ReadResult<Template>>;
 	/** A page of the workspace's templates, without their documents. */
