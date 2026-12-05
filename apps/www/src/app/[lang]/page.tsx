@@ -25,7 +25,7 @@ import { TeamsSection } from '@/features/teams/components/teams-section';
  */
 export default function LandingPage() {
 	return (
-		<div className='flex flex-1 flex-col bg-paper text-ink scheme-light'>
+		<div className='flex flex-1 flex-col bg-paper text-ink scheme-light' data-landing>
 			<Navbar />
 			<main className='flex-1'>
 				<HeroSection />
