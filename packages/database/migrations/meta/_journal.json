@@ -127,6 +127,13 @@
       "when": 1796447586723,
       "tag": "0017_asset_folders",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796476150776,
+      "tag": "0018_brand_kits",
+      "breakpoints": true
     }
   ]
 }
