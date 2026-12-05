@@ -964,6 +964,7 @@ export const en = {
 		},
 		subscription: {
 			title: 'Current plan',
+			description: 'What you pay and when it renews.',
 			status: 'Status',
 			price: 'Price',
 			nextCharge: 'Next charge',
@@ -988,9 +989,10 @@ export const en = {
 			cancelled: 'Cancelled',
 		},
 		usage: {
-			title: 'Your plan',
+			title: 'Plan usage',
 			description: 'Everything in the workspaces you own counts against your plan, and only that.',
 			loadFailed: 'We could not load the usage of your plan. Please try again.',
+			account: 'Account',
 			limited: '{{used}} of {{limit}}',
 			unlimited: '{{used}} · Unlimited',
 			workspaces: 'Workspaces',
@@ -1007,7 +1009,8 @@ export const en = {
 			},
 		},
 		payments: {
-			title: 'Payment history',
+			title: 'Payments',
+			description: 'The charges of your subscription, newest first.',
 			date: 'Date',
 			amount: 'Amount',
 			status: 'Status',

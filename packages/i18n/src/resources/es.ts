@@ -968,6 +968,7 @@ export const es: Translation = {
 		},
 		subscription: {
 			title: 'Plan actual',
+			description: 'Lo que pagas y cuándo se renueva.',
 			status: 'Estado',
 			price: 'Precio',
 			nextCharge: 'Próximo cobro',
@@ -992,9 +993,10 @@ export const es: Translation = {
 			cancelled: 'Cancelada',
 		},
 		usage: {
-			title: 'Tu plan',
+			title: 'Uso del plan',
 			description: 'Todo lo que hay en los workspaces de los que eres dueño cuenta contra tu plan, y solo eso.',
 			loadFailed: 'No pudimos cargar el uso de tu plan. Inténtalo de nuevo.',
+			account: 'Cuenta',
 			limited: '{{used}} de {{limit}}',
 			unlimited: '{{used}} · Ilimitado',
 			workspaces: 'Workspaces',
@@ -1011,7 +1013,8 @@ export const es: Translation = {
 			},
 		},
 		payments: {
-			title: 'Historial de pagos',
+			title: 'Pagos',
+			description: 'Los cobros de tu suscripción, del más reciente al más antiguo.',
 			date: 'Fecha',
 			amount: 'Monto',
 			status: 'Estado',
