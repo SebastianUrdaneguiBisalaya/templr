@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
 		'@templr/assets',
 		'@templr/audit',
 		'@templr/auth',
+		'@templr/brand-kits',
 		'@templr/components',
 		'@templr/database',
 		'@templr/i18n',

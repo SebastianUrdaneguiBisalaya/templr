@@ -26,6 +26,7 @@
         "@templr/audit": "workspace:*",
         "@templr/auth": "workspace:*",
         "@templr/billing": "workspace:*",
+        "@templr/brand-kits": "workspace:*",
         "@templr/components": "workspace:*",
         "@templr/database": "workspace:*",
         "@templr/i18n": "workspace:*",
@@ -106,6 +107,7 @@
         "@templr/audit": "workspace:*",
         "@templr/auth": "workspace:*",
         "@templr/billing": "workspace:*",
+        "@templr/brand-kits": "workspace:*",
         "@templr/components": "workspace:*",
         "@templr/database": "workspace:*",
         "@templr/logging": "workspace:*",
@@ -172,6 +174,20 @@
         "@templr/mailing": "workspace:*",
         "@templr/mercadopago": "workspace:*",
         "@templr/platform-templates": "workspace:*",
+        "drizzle-orm": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "packages/brand-kits": {
+      "name": "@templr/brand-kits",
+      "dependencies": {
+        "@templr/audit": "workspace:*",
+        "@templr/auth": "workspace:*",
+        "@templr/database": "workspace:*",
+        "@templr/render": "workspace:*",
         "drizzle-orm": "catalog:",
         "zod": "catalog:",
       },
@@ -990,6 +1006,8 @@
     "@templr/auth": ["@templr/auth@workspace:packages/auth"],
 
     "@templr/billing": ["@templr/billing@workspace:packages/billing"],
+
+    "@templr/brand-kits": ["@templr/brand-kits@workspace:packages/brand-kits"],
 
     "@templr/components": ["@templr/components@workspace:packages/components"],
 
