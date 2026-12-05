@@ -42,8 +42,8 @@ export const updateVariableBody = templateVariableChangeSchema;
 /** `GET /api/v1/assets`: `cursor` and `limit`. */
 export const assetListQuery = pageQuerySchema;
 
-/** `POST /api/v1/assets`: the image about to be uploaded. */
-export const createUploadBody = createUploadInputSchema;
+/** `POST /api/v1/assets`: the image about to be uploaded. The file name is only sent by the app, so the API (and its SDKs) keep their contract. */
+export const createUploadBody = createUploadInputSchema.omit({ name: true });
 
 /* Responses (dates are ISO 8601 strings in JSON) */
 

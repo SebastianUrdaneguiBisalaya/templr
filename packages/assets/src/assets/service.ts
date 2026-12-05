@@ -64,6 +64,11 @@ export interface AssetServiceDeps {
 }
 
 const idSchema = z.uuid();
+
+/** The file name of an asset as an audit detail, left out when it has none. */
+function nameDetail(record: AssetRecord): { readonly name?: string } {
+	return record.name === null ? {} : { name: record.name };
+}
 const notFound = () => failure('not_found', 'Asset not found.');
 
 /**
@@ -89,7 +94,7 @@ export function assetService(deps: AssetServiceDeps) {
 		 * Records a pending image and signs its upload.
 		 *
 		 * @param workspaceId - An authorized workspace.
-		 * @param input - The image's content type and size.
+		 * @param input - The image's content type, size and optional file name.
 		 */
 		async createUpload(workspaceId: string, input: CreateUploadInput): Promise<AssetsResult<AssetUpload>> {
 			const parsed = createUploadInputSchema.safeParse(input);
@@ -99,7 +104,7 @@ export function assetService(deps: AssetServiceDeps) {
 
 			const key = assetKey(workspaceId, parsed.data.contentType);
 			const record = await attempt('database_error', 'Could not record the image.', () =>
-				repository.insert({ contentType: parsed.data.contentType, key, sizeBytes: parsed.data.sizeBytes, workspaceId })
+				repository.insert({ contentType: parsed.data.contentType, key, name: parsed.data.name ?? null, sizeBytes: parsed.data.sizeBytes, workspaceId })
 			);
 			if (!record.ok) return record;
 
@@ -148,7 +153,7 @@ export function assetService(deps: AssetServiceDeps) {
 			const ready = await attempt('database_error', 'Could not confirm the image.', () => repository.markReady(workspaceId, assetId, sizeBytes));
 			if (!ready.ok) return ready;
 			if (!ready.data) return notFound();
-			await deps.record({ action: 'asset.uploaded', actor, metadata: { contentType: ready.data.contentType, sizeBytes }, resourceId: assetId, workspaceId });
+			await deps.record({ action: 'asset.uploaded', actor, metadata: { contentType: ready.data.contentType, sizeBytes, ...nameDetail(ready.data) }, resourceId: assetId, workspaceId });
 			return success(toAsset(storage.data, ready.data));
 		},
 
@@ -190,7 +195,7 @@ export function assetService(deps: AssetServiceDeps) {
 			const removed = await attempt('database_error', 'Could not delete the image.', () => repository.remove(workspaceId, assetId));
 			if (!removed.ok) return removed;
 			if (!removed.data) return notFound();
-			await deps.record({ action: 'asset.deleted', actor, resourceId: assetId, workspaceId });
+			await deps.record({ action: 'asset.deleted', actor, metadata: nameDetail(record.data), resourceId: assetId, workspaceId });
 			return success({ id: assetId });
 		},
 	};

@@ -47,10 +47,19 @@ export type AuditMetadata = Readonly<Record<string, AuditMetadataValue>>;
 export interface AuditEventInput {
 	readonly action: AuditAction;
 	readonly actor: AuditActor;
+	/**
+	 * Skips the event when the same actor already recorded the same action on
+	 * the same resource within {@link AUDIT_COALESCE_WINDOW_MS}, e.g. the
+	 * autosaves of an editing session, which would otherwise record one event each.
+	 */
+	readonly coalesce?: boolean;
 	readonly metadata?: AuditMetadata;
 	readonly resourceId: string;
 	readonly workspaceId: string;
 }
+
+/** How long after an event a coalescing event of the same actor, action and resource is skipped: 15 minutes. */
+export const AUDIT_COALESCE_WINDOW_MS = 15 * 60 * 1000;
 
 /** The longest text kept in a detail. */
 export const MAX_METADATA_TEXT_LENGTH = 200;

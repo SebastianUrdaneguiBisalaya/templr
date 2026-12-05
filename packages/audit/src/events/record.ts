@@ -9,7 +9,8 @@
 import { db } from '@templr/database';
 import { auditEvents } from '@templr/database/schema';
 import { logger } from '@templr/logging';
-import { AUDIT_ACTIONS, type AuditEventInput, sanitizeMetadata } from './schemas';
+import { and, eq, gt } from 'drizzle-orm';
+import { AUDIT_ACTIONS, AUDIT_COALESCE_WINDOW_MS, type AuditEventInput, sanitizeMetadata } from './schemas';
 
 /** The row inserted for an event. */
 export interface AuditEventRow {
@@ -41,9 +42,30 @@ export function toAuditRow(event: AuditEventInput): AuditEventRow {
 
 const log = logger.child({ module: 'audit' });
 
+/** Whether the same actor recorded the same action on the same resource within {@link AUDIT_COALESCE_WINDOW_MS}. */
+async function hasRecentEvent(row: AuditEventRow): Promise<boolean> {
+	const since = new Date(Date.now() - AUDIT_COALESCE_WINDOW_MS);
+	const [recent] = await db
+		.select({ id: auditEvents.id })
+		.from(auditEvents)
+		.where(
+			and(
+				eq(auditEvents.workspaceId, row.workspaceId),
+				eq(auditEvents.resourceId, row.resourceId),
+				eq(auditEvents.action, row.action),
+				eq(auditEvents.actorType, row.actorType),
+				eq(auditEvents.actorId, row.actorId),
+				gt(auditEvents.createdAt, since)
+			)
+		)
+		.limit(1);
+	return recent !== undefined;
+}
+
 /**
- * Records an event in the workspace's audit log. Never throws; a failure is
- * logged with the event (without its details).
+ * Records an event in the workspace's audit log, unless it coalesces with a
+ * recent one (`coalesce`). Never throws; a failure is logged with the event
+ * (without its details).
  *
  * @param event - What happened, who did it and to what.
  *
@@ -55,6 +77,7 @@ const log = logger.child({ module: 'audit' });
 export async function recordAuditEvent(event: AuditEventInput): Promise<void> {
 	const row = toAuditRow(event);
 	try {
+		if (event.coalesce && (await hasRecentEvent(row))) return;
 		await db.insert(auditEvents).values(row);
 	} catch (thrown) {
 		log.error({ action: row.action, err: thrown, resourceId: row.resourceId, workspaceId: row.workspaceId }, 'Failed to record the audit event');

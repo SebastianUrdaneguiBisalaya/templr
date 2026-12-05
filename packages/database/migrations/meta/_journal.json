@@ -113,6 +113,13 @@
       "when": 1796354241009,
       "tag": "0015_single_workspace_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796442149085,
+      "tag": "0016_asset_name",
+      "breakpoints": true
     }
   ]
 }

@@ -28,8 +28,18 @@ export const UPLOAD_EXPIRES_IN_SECONDS = 5 * 60;
 
 const contentTypes = Object.keys(IMAGE_TYPES) as [ImageContentType, ...ImageContentType[]]; // Object.keys loses the literal keys; IMAGE_TYPES has at least one.
 
+/** The longest file name kept. */
+export const MAX_ASSET_NAME_LENGTH = 255;
+
 export const createUploadInputSchema = z.object({
 	contentType: z.enum(contentTypes, { error: `The image must be one of: ${contentTypes.join(', ')}.` }),
+	/** The file's name, e.g. `logo.png`, shown in the audit log. Optional. */
+	name: z
+		.string()
+		.trim()
+		.min(1, { error: 'The file name is empty.' })
+		.max(MAX_ASSET_NAME_LENGTH, { error: `The file name must be at most ${MAX_ASSET_NAME_LENGTH} characters.` })
+		.optional(),
 	sizeBytes: z
 		.number()
 		.int({ error: 'The size must be a whole number of bytes.' })
@@ -37,7 +47,7 @@ export const createUploadInputSchema = z.object({
 		.max(MAX_ASSET_BYTES, { error: `The image must be at most ${MAX_ASSET_BYTES / 1024 / 1024} MiB.` }),
 });
 
-/** The image about to be uploaded: its content type and size in bytes. */
+/** The image about to be uploaded: its content type, size in bytes and, optionally, file name. */
 export type CreateUploadInput = z.input<typeof createUploadInputSchema>;
 
 /**

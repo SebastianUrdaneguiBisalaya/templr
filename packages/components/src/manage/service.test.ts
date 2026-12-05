@@ -221,8 +221,8 @@ describe('componentService', () => {
 		const actor = userActor(USER_ID);
 		expect(events).toEqual([
 			{ action: 'component.created', actor, metadata: { name: 'Footer' }, resourceId: id, workspaceId: EDITOR_WORKSPACE },
-			{ action: 'component.updated', actor, metadata: { documentChanged: false, name: 'Header' }, resourceId: id, workspaceId: EDITOR_WORKSPACE },
-			{ action: 'component.updated', actor, metadata: { documentChanged: true, name: 'Header' }, resourceId: id, workspaceId: EDITOR_WORKSPACE },
+			{ action: 'component.updated', actor, coalesce: false, metadata: { documentChanged: false, name: 'Header', previousName: 'Footer' }, resourceId: id, workspaceId: EDITOR_WORKSPACE },
+			{ action: 'component.updated', actor, coalesce: true, metadata: { documentChanged: true, name: 'Header' }, resourceId: id, workspaceId: EDITOR_WORKSPACE },
 			{ action: 'component.deleted', actor, metadata: { name: 'Header' }, resourceId: id, workspaceId: EDITOR_WORKSPACE },
 		]);
 	});

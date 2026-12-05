@@ -16,6 +16,7 @@ const event: AuditEvent = {
 	id: 'e1',
 	metadata: { version: 2 },
 	resourceId: 't1',
+	resourceExists: true,
 	resourceType: 'template',
 };
 

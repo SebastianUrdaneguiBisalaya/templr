@@ -18,6 +18,7 @@ export { type AuditEvent, type AuditReadResult, type ReadAuditEventsOptions, rea
 export { type AuditEventRow, recordAuditEvent, toAuditRow } from './events/record';
 export {
 	AUDIT_ACTIONS,
+	AUDIT_COALESCE_WINDOW_MS,
 	type AuditAction,
 	type AuditActor,
 	type AuditEventInput,
