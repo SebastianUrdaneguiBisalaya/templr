@@ -164,6 +164,20 @@ export async function updateTemplate(userId: string, workspaceId: string, templa
 	const parsed = parseUpdateInput(input);
 	if (!parsed.ok) return parsed;
 
+	// The name before a rename, for the audit log.
+	const previous =
+		parsed.data.name === undefined
+			? success(undefined)
+			: await attempt('Could not read the template.', () =>
+					db
+						.select({ name: templates.name })
+						.from(templates)
+						.where(and(eq(templates.workspaceId, access.data.workspaceId), eq(templates.id, id.data)))
+						.limit(1)
+				);
+	if (!previous.ok) return previous;
+	const previousName = previous.data?.[0]?.name;
+
 	const rows = await attempt('Could not update the template.', () =>
 		db
 			.update(templates)
@@ -173,10 +187,13 @@ export async function updateTemplate(userId: string, workspaceId: string, templa
 	);
 	const updated = fromRows(rows);
 	if (updated.ok) {
+		const renamed = previousName !== undefined && previousName !== updated.data.name;
 		await recordAuditEvent({
 			action: 'template.updated',
 			actor: userActor(userId),
-			metadata: { documentChanged: parsed.data.document !== undefined, name: updated.data.name },
+			// Autosaves of the document coalesce into one event per editing session; renames are always recorded.
+			coalesce: !renamed,
+			metadata: { documentChanged: parsed.data.document !== undefined, name: updated.data.name, ...(renamed ? { previousName } : {}) },
 			resourceId: updated.data.id,
 			workspaceId: updated.data.workspaceId,
 		});
@@ -211,7 +228,7 @@ export async function deleteTemplate(userId: string, workspaceId: string, templa
 			const deleted = await tx
 				.delete(templates)
 				.where(and(eq(templates.workspaceId, access.data.workspaceId), eq(templates.id, id.data)))
-				.returning({ id: templates.id });
+				.returning({ id: templates.id, name: templates.name });
 			if (deleted.length > 0) {
 				await tx.delete(templateVersions).where(and(eq(templateVersions.workspaceId, access.data.workspaceId), eq(templateVersions.templateId, id.data)));
 			}
@@ -221,6 +238,6 @@ export async function deleteTemplate(userId: string, workspaceId: string, templa
 	if (!rows.ok) return rows;
 	const row = rows.data[0];
 	if (row === undefined) return notFound();
-	await recordAuditEvent({ action: 'template.deleted', actor: userActor(userId), resourceId: row.id, workspaceId: access.data.workspaceId });
-	return success(row);
+	await recordAuditEvent({ action: 'template.deleted', actor: userActor(userId), metadata: { name: row.name }, resourceId: row.id, workspaceId: access.data.workspaceId });
+	return success({ id: row.id });
 }

@@ -178,15 +178,24 @@ export function componentService(deps: ComponentServiceDeps) {
 			const parsed = parseUpdateComponentInput(input);
 			if (!parsed.ok) return parsed;
 
+			// The name before a rename, for the audit log.
+			const previous = parsed.data.name === undefined ? success(undefined) : await attempt('Could not read the component.', () => repository.find(workspace.data, id.data));
+			if (!previous.ok) return previous;
+			if (parsed.data.name !== undefined && previous.data === undefined) return notFound();
+			const previousName = previous.data?.name;
+
 			const row = await attempt('Could not update the component.', () =>
 				repository.update(workspace.data, id.data, parsed.data.document === undefined ? parsed.data : { ...parsed.data, document: sanitizeHtmlBlocks(parsed.data.document) })
 			);
 			if (!row.ok) return row;
 			if (row.data === undefined) return notFound();
+			const renamed = previousName !== undefined && previousName !== row.data.name;
 			await deps.record({
 				action: 'component.updated',
 				actor: userActor(userId),
-				metadata: { documentChanged: parsed.data.document !== undefined, name: row.data.name },
+				// Autosaves of the document coalesce into one event per editing session; renames are always recorded.
+				coalesce: !renamed,
+				metadata: { documentChanged: parsed.data.document !== undefined, name: row.data.name, ...(renamed ? { previousName } : {}) },
 				resourceId: row.data.id,
 				workspaceId: workspace.data,
 			});

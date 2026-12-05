@@ -63,7 +63,7 @@ export const uploads = createUploadStore<UploadContext, UploadMeta>({
 	},
 	prepare: async (file, context) => {
 		if (!isImageType(file.type)) return new Error(ASSET_UPLOAD_REJECTIONS.invalidType);
-		const input = { contentType: file.type, sizeBytes: file.size };
+		const input = { contentType: file.type, name: file.name, sizeBytes: file.size };
 		if (context.kind === 'avatar') {
 			const created = await createAvatarUploadAction(input);
 			if (!created.ok) return new Error(created.error.code);

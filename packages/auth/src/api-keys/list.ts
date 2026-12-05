@@ -182,11 +182,11 @@ export async function revokeWorkspaceApiKey(userId: string, workspaceId: string,
 		db
 			.delete(apikey)
 			.where(and(eq(apikey.id, id.data), eq(apikey.referenceId, access.data.workspaceId)))
-			.returning({ id: apikey.id })
+			.returning({ id: apikey.id, name: apikey.name })
 	);
 	if (!deleted.ok) return deleted;
 	const row = deleted.data[0];
 	if (!row) return failure('not_found', 'API key not found.');
-	await recordAuditEvent({ action: 'api_key.revoked', actor: userActor(userId), resourceId: row.id, workspaceId: access.data.workspaceId });
+	await recordAuditEvent({ action: 'api_key.revoked', actor: userActor(userId), metadata: { name: row.name }, resourceId: row.id, workspaceId: access.data.workspaceId });
 	return success({ id: row.id });
 }

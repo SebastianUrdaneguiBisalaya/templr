@@ -16,6 +16,7 @@ export interface AssetRecord {
 	readonly createdAt: Date;
 	readonly id: string;
 	readonly key: string;
+	readonly name: string | null;
 	readonly sizeBytes: number;
 	readonly status: 'pending' | 'ready';
 	readonly workspaceId: string;
@@ -25,6 +26,7 @@ export interface AssetRecord {
 export interface NewAsset {
 	readonly contentType: string;
 	readonly key: string;
+	readonly name: string | null;
 	readonly sizeBytes: number;
 	readonly workspaceId: string;
 }
@@ -48,6 +50,7 @@ const columns = {
 	createdAt: assets.createdAt,
 	id: assets.id,
 	key: assets.key,
+	name: assets.name,
 	sizeBytes: assets.sizeBytes,
 	status: assets.status,
 	workspaceId: assets.workspaceId,

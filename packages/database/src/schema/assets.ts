@@ -25,6 +25,8 @@ export const assetColumns = () => ({
 		.references(() => organization.id, { onDelete: 'cascade' }),
 	/** The object key in the bucket, `<workspaceId>/<uuid>.<ext>`. */
 	key: text('key').notNull().unique(),
+	/** The uploaded file's name, e.g. `logo.png`; `null` for images uploaded before it was recorded or without one. */
+	name: text('name'),
 	contentType: text('content_type').notNull(),
 	/** The size in bytes: the declared size while `pending`, the stored size once `ready`. */
 	sizeBytes: integer('size_bytes').notNull(),

@@ -185,4 +185,15 @@ describe('list and remove', () => {
 		expect(context.repository.records.size).toBe(0);
 		expect(context.events.map(event => event.action)).toEqual(['asset.deleted']);
 	});
+	test('records the file name in the audit log when the upload has one', async () => {
+		const context = setup();
+		const created = await context.service.createUpload(WORKSPACE_ID, { contentType: 'image/png', name: '  logo.png ', sizeBytes: 2048 });
+		if (!created.ok) throw created.error;
+		context.bucket.objects.set(context.bucket.policies.at(-1)?.key ?? '', { contentType: 'image/png', sizeBytes: 2048 });
+
+		await context.service.confirmUpload(WORKSPACE_ID, created.data.assetId, ACTOR);
+		await context.service.remove(WORKSPACE_ID, created.data.assetId, ACTOR);
+
+		expect(context.events.map(event => event.metadata)).toEqual([{ contentType: 'image/png', name: 'logo.png', sizeBytes: 2048 }, { name: 'logo.png' }]);
+	});
 });

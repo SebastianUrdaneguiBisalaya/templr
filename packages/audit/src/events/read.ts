@@ -7,8 +7,8 @@
 
 import { db } from '@templr/database';
 import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, toPage } from '@templr/database/pagination';
-import { auditEvents } from '@templr/database/schema';
-import { and, count, desc, eq, gte } from 'drizzle-orm';
+import { auditEvents, components, templates } from '@templr/database/schema';
+import { and, count, desc, eq, gte, inArray } from 'drizzle-orm';
 import { type AuditMetadata, auditMetadataSchema } from './schemas';
 
 /** A recorded event. */
@@ -18,8 +18,32 @@ export interface AuditEvent {
 	readonly createdAt: Date;
 	readonly id: string;
 	readonly metadata: AuditMetadata;
+	/** Whether the resource still exists. Only checked for templates and components, which have a page; `false` for the rest. */
+	readonly resourceExists: boolean;
 	readonly resourceId: string;
 	readonly resourceType: string;
+}
+
+/** The resources with a page in the app, whose existence {@link readAuditEvents} checks. */
+const LINKABLE_RESOURCES = ['template', 'component'] as const;
+
+/** The ids among `ids` of templates and components of the workspace that are not deleted. */
+async function existingResources(workspaceId: string, ids: { readonly component: readonly string[]; readonly template: readonly string[] }): Promise<ReadonlySet<string>> {
+	const [liveTemplates, liveComponents] = await Promise.all([
+		ids.template.length === 0
+			? []
+			: db
+					.select({ id: templates.id })
+					.from(templates)
+					.where(and(eq(templates.workspaceId, workspaceId), inArray(templates.id, [...ids.template]))),
+		ids.component.length === 0
+			? []
+			: db
+					.select({ id: components.id })
+					.from(components)
+					.where(and(eq(components.workspaceId, workspaceId), inArray(components.id, [...ids.component]))),
+	]);
+	return new Set([...liveTemplates, ...liveComponents].map(row => row.id));
 }
 
 /** Options of {@link readAuditEvents}. */
@@ -31,8 +55,16 @@ export interface ReadAuditEventsOptions {
 /** The outcome of a read; a failed query is returned, never thrown. */
 export type AuditReadResult<T> = { readonly data: T; readonly ok: true } | { readonly error: Error; readonly ok: false };
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Whether a stored resource id is a UUID, the only ids the template and component tables can hold. */
+function isUuid(id: string): boolean {
+	return UUID_PATTERN.test(id);
+}
+
 /**
- * Lists the events of a workspace, newest first, without checking access.
+ * Lists the events of a workspace, newest first, without checking access,
+ * and whether each template or component still exists.
  *
  * @param workspaceId - An authorized workspace id.
  * @param query - The parsed `cursor` and `limit`.
@@ -61,12 +93,14 @@ export async function readAuditEvents(workspaceId: string, query: PageQuery, opt
 			db.select({ total: count() }).from(auditEvents).where(filters),
 		]);
 		const page = toPage(rows, query.limit, countOf(counted));
+		const idsOf = (type: (typeof LINKABLE_RESOURCES)[number]) => [...new Set(page.items.filter(event => event.resourceType === type).map(event => event.resourceId))].filter(isUuid);
+		const existing = await existingResources(workspaceId, { component: idsOf('component'), template: idsOf('template') });
 		return {
 			data: {
 				...page,
 				items: page.items.map(({ actorId, actorType, metadata, ...event }) => {
 					const parsed = auditMetadataSchema.safeParse(metadata);
-					return { ...event, actor: { id: actorId, type: actorType }, metadata: parsed.success ? parsed.data : {} };
+					return { ...event, actor: { id: actorId, type: actorType }, metadata: parsed.success ? parsed.data : {}, resourceExists: existing.has(event.resourceId) };
 				}),
 			},
 			ok: true,
