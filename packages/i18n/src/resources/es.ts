@@ -717,6 +717,11 @@ export const es: Translation = {
 		actions: 'Acciones del miembro',
 		you: '(tú)',
 		cancel: 'Cancelar',
+		tabs: {
+			label: 'Miembros e invitaciones',
+			members: 'Miembros',
+			invitations: 'Invitaciones',
+		},
 		columns: {
 			member: 'Miembro',
 			role: 'Rol',
@@ -760,7 +765,6 @@ export const es: Translation = {
 			quotaExceeded: 'Su plan no permite otro workspace.',
 		},
 		invitations: {
-			title: 'Invitaciones pendientes',
 			none: 'No hay invitaciones pendientes.',
 			loadFailed: 'No pudimos cargar las invitaciones. Inténtalo de nuevo.',
 			columns: {
