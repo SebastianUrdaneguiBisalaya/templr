@@ -42,18 +42,6 @@ function isImageType(type: string): type is ImageContentType {
 	return Object.hasOwn(IMAGE_TYPES, type);
 }
 
-/** The size of an image in pixels, as the browser decodes it; nothing when it cannot be decoded. */
-async function dimensionsOf(file: File): Promise<{ readonly height?: number; readonly width?: number }> {
-	try {
-		const bitmap = await createImageBitmap(file);
-		const size = { height: bitmap.height, width: bitmap.width };
-		bitmap.close();
-		return size;
-	} catch {
-		return {};
-	}
-}
-
 /**
  * The uploads the template editor waits for, by item id: the public URL of the
  * image once confirmed, `null` until then. Other uploads are not kept here.
@@ -83,7 +71,7 @@ export const uploads = createUploadStore<UploadContext, UploadMeta>({
 			return { fileId: created.data.key, meta: { id: created.data.key }, options: { fields: created.data.upload.fields, url: created.data.upload.url } };
 		}
 		const folder = context.folderId === null ? {} : { folderId: context.folderId };
-		const created = await createAssetUploadAction(context.workspaceId, { ...input, ...folder, ...(await dimensionsOf(file)) });
+		const created = await createAssetUploadAction(context.workspaceId, { ...input, ...folder });
 		if (!created.ok) return new Error(created.error.code);
 		// The asset id is unique, so it also identifies the upload.
 		return { fileId: created.data.assetId, meta: { id: created.data.assetId }, options: { fields: created.data.upload.fields, url: created.data.upload.url } };

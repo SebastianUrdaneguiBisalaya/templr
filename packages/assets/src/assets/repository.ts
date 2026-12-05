@@ -8,7 +8,7 @@
 import { db } from '@templr/database';
 import { afterCursor, countOf, cursorTimestamp, type Page, type PageQuery, toPage } from '@templr/database/pagination';
 import { assetFolders, assets } from '@templr/database/schema';
-import { and, count, desc, eq, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, isNull, or } from 'drizzle-orm';
 
 /** An asset record. */
 export interface AssetRecord {
@@ -20,6 +20,8 @@ export interface AssetRecord {
 	readonly id: string;
 	readonly key: string;
 	readonly name: string | null;
+	/** The object key of the preview; `null` while pending and for images confirmed before previews existed. */
+	readonly previewKey: string | null;
 	readonly sizeBytes: number;
 	readonly status: 'pending' | 'ready';
 	readonly width: number | null;
@@ -29,13 +31,20 @@ export interface AssetRecord {
 /** A new, pending asset. */
 export interface NewAsset {
 	readonly contentType: string;
+	readonly description?: string | null;
 	readonly folderId: string | null;
-	readonly height: number | null;
 	readonly key: string;
 	readonly name: string | null;
 	readonly sizeBytes: number;
-	readonly width: number | null;
 	readonly workspaceId: string;
+}
+
+/** What is recorded when an asset is confirmed, all read by the server from the stored file. */
+export interface ReadyAsset {
+	readonly height: number;
+	readonly previewKey: string;
+	readonly sizeBytes: number;
+	readonly width: number;
 }
 
 /** Which images a list returns: every image of the workspace, or those of one folder (`null` for the root). */
@@ -55,10 +64,10 @@ export interface AssetRepository {
 	hasFolder(workspaceId: string, folderId: string): Promise<boolean>;
 	/** Records a pending asset. */
 	insert(asset: NewAsset): Promise<AssetRecord>;
-	/** Lists the workspace's ready assets in the scope, newest first. */
-	listReady(workspaceId: string, query: PageQuery, scope: AssetScope): Promise<Page<AssetRecord>>;
-	/** Marks an asset ready with its stored size. */
-	markReady(workspaceId: string, assetId: string, sizeBytes: number): Promise<AssetRecord | null>;
+	/** Lists the workspace's ready assets in the scope, newest first; with `search`, only those whose name or description contains it, whatever its case. */
+	listReady(workspaceId: string, query: PageQuery, scope: AssetScope, search?: string): Promise<Page<AssetRecord>>;
+	/** Marks an asset ready with what the server read from the stored file. */
+	markReady(workspaceId: string, assetId: string, ready: ReadyAsset): Promise<AssetRecord | null>;
 	/** Deletes an asset record of the workspace; `false` when there was none. */
 	remove(workspaceId: string, assetId: string): Promise<boolean>;
 	/** Changes an asset of the workspace; `null` when there was none. */
@@ -74,6 +83,7 @@ const columns = {
 	id: assets.id,
 	key: assets.key,
 	name: assets.name,
+	previewKey: assets.previewKey,
 	sizeBytes: assets.sizeBytes,
 	status: assets.status,
 	width: assets.width,
@@ -84,6 +94,18 @@ const columns = {
 function inScope(scope: AssetScope) {
 	if (scope === 'all') return undefined;
 	return scope.folderId === null ? isNull(assets.folderId) : eq(assets.folderId, scope.folderId);
+}
+
+/** A `LIKE` pattern matching a text anywhere, with its own `%`, `_` and backslash taken literally. */
+function containing(text: string): string {
+	return `%${text.replace(/[\\%_]/g, character => `\\${character}`)}%`;
+}
+
+/** The condition of a search on the name and the description; none without one. */
+function matching(search: string | undefined) {
+	if (search === undefined) return undefined;
+	const pattern = containing(search);
+	return or(ilike(assets.name, pattern), ilike(assets.description, pattern));
 }
 
 /** The PostgreSQL asset repository. */
@@ -112,8 +134,8 @@ export const databaseAssetRepository: AssetRepository = {
 		return row;
 	},
 
-	async listReady(workspaceId, query, scope) {
-		const filters = and(eq(assets.workspaceId, workspaceId), eq(assets.status, 'ready'), inScope(scope));
+	async listReady(workspaceId, query, scope, search) {
+		const filters = and(eq(assets.workspaceId, workspaceId), eq(assets.status, 'ready'), inScope(scope), matching(search));
 		const [rows, counted] = await Promise.all([
 			db
 				.select({ ...columns, cursorAt: cursorTimestamp(assets.createdAt) })
@@ -126,10 +148,10 @@ export const databaseAssetRepository: AssetRepository = {
 		return toPage(rows, query.limit, countOf(counted));
 	},
 
-	async markReady(workspaceId, assetId, sizeBytes) {
+	async markReady(workspaceId, assetId, ready) {
 		const [row] = await db
 			.update(assets)
-			.set({ sizeBytes, status: 'ready' })
+			.set({ ...ready, status: 'ready' })
 			.where(and(eq(assets.workspaceId, workspaceId), eq(assets.id, assetId)))
 			.returning(columns);
 		return row ?? null;

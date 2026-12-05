@@ -6,7 +6,7 @@
  * @module
  */
 
-import { DeleteObjectCommand, HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, NoSuchKey, NotFound, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import type { StorageConfig } from './env';
 
@@ -20,6 +20,12 @@ export interface PresignedUpload {
 export interface StoredObject {
 	readonly contentType: string | null;
 	readonly sizeBytes: number;
+}
+
+/** A stored object read whole. */
+export interface ObjectContent {
+	readonly body: Uint8Array;
+	readonly contentType: string | null;
 }
 
 /** An object written from the server. */
@@ -43,6 +49,8 @@ export interface UploadPolicy {
 export interface ObjectStorage {
 	/** Deletes an object; deleting a missing object succeeds. */
 	delete(key: string): Promise<void>;
+	/** Reads a whole object, or `null` when it does not exist. */
+	get(key: string): Promise<ObjectContent | null>;
 	/** Reads an object's metadata, or `null` when it does not exist. */
 	head(key: string): Promise<StoredObject | null>;
 	/** Signs a browser upload restricted to one key, one content type and a maximum size. */
@@ -70,6 +78,17 @@ export function createS3Storage(config: StorageConfig): ObjectStorage {
 	return {
 		async delete(key) {
 			await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }));
+		},
+
+		async get(key) {
+			try {
+				const object = await client.send(new GetObjectCommand({ Bucket: config.bucket, Key: key }));
+				if (!object.Body) return null;
+				return { body: await object.Body.transformToByteArray(), contentType: object.ContentType ?? null };
+			} catch (thrown) {
+				if (thrown instanceof NoSuchKey || (thrown instanceof Error && thrown.name === 'NoSuchKey')) return null;
+				throw thrown;
+			}
 		},
 
 		async head(key) {

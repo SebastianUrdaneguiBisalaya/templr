@@ -69,6 +69,7 @@ function memoryStorage() {
 			objects.delete(key);
 			return Promise.resolve();
 		},
+		get: () => Promise.resolve(null),
 		head: () => Promise.resolve(null),
 		presignUpload: () => Promise.resolve({ fields: {}, url: 'https://bucket.example.com' }),
 		put: () => Promise.resolve(),
@@ -100,8 +101,24 @@ function setup(configured: AssetsResult<true> = success(true)) {
 	const addImage = (folderId: string, status: AssetRecord['status'] = 'ready', name: string | null = 'photo.png') => {
 		const id = crypto.randomUUID();
 		const key = `${WORKSPACE_ID}/${id}.png`;
-		memory.assets.set(id, { contentType: 'image/png', createdAt: NOW, description: null, folderId, height: null, id, key, name, sizeBytes: 10, status, width: null, workspaceId: WORKSPACE_ID });
+		const previewKey = status === 'ready' ? `${WORKSPACE_ID}/${id}.preview.webp` : null;
+		memory.assets.set(id, {
+			contentType: 'image/png',
+			createdAt: NOW,
+			description: null,
+			folderId,
+			height: null,
+			id,
+			key,
+			name,
+			previewKey,
+			sizeBytes: 10,
+			status,
+			width: null,
+			workspaceId: WORKSPACE_ID,
+		});
 		bucket.objects.add(key);
+		if (previewKey !== null) bucket.objects.add(previewKey);
 		return id;
 	};
 
@@ -175,7 +192,7 @@ describe('create, list and rename', () => {
 });
 
 describe('remove', () => {
-	test('deletes the folder with its images and their files, recording each uploaded image', async () => {
+	test('deletes the folder with its images, their files and previews, recording each uploaded image', async () => {
 		const context = setup();
 		const sales = await context.service.create(WORKSPACE_ID, { name: 'Sales' }, ACTOR);
 		const id = sales.data?.id ?? '';

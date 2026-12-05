@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { type AuditEventInput, userActor } from '@templr/audit/events';
 import type { Page, PageQuery } from '@templr/database/pagination';
+import sharp from 'sharp';
 import { type AssetsResult, failure, success } from '../errors';
-import type { ObjectStorage, StoredObject, UploadPolicy } from '../storage/storage';
+import type { RemoteImage } from '../remote/download';
+import type { ObjectContent, ObjectStorage, UploadPolicy } from '../storage/storage';
 import type { AssetRecord, AssetRepository, AssetScope, NewAsset } from './repository';
 import { MAX_ASSET_BYTES } from './schemas';
 import { assetService } from './service';
@@ -13,6 +15,18 @@ const FOLDER_ID = '3a4b5c6d-7e8f-4a9b-8c0d-1e2f3a4b5c6d';
 const OTHER_FOLDER_ID = '5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f';
 const NOW = new Date('2026-11-30T12:00:00Z');
 const ACTOR = userActor('user-1');
+
+/** A 600 × 300 PNG and a 40 × 80 JPEG, made locally. */
+const PNG = new Uint8Array(
+	await sharp({ create: { background: '#ff0000', channels: 3, height: 300, width: 600 } })
+		.png()
+		.toBuffer()
+);
+const JPEG = new Uint8Array(
+	await sharp({ create: { background: '#0000ff', channels: 3, height: 80, width: 40 } })
+		.jpeg()
+		.toBuffer()
+);
 
 /** The folders of the in-memory repository, by id: one in the workspace, one in another workspace. */
 const FOLDERS: ReadonlyMap<string, string> = new Map([
@@ -33,18 +47,19 @@ function memoryRepository(): AssetRepository & { readonly records: Map<string, A
 		find: (workspaceId, assetId) => Promise.resolve(owned(workspaceId, assetId)),
 		hasFolder: (workspaceId, folderId) => Promise.resolve(FOLDERS.get(folderId) === workspaceId),
 		insert: (asset: NewAsset) => {
-			const record: AssetRecord = { ...asset, createdAt: NOW, description: null, id: crypto.randomUUID(), status: 'pending' };
+			const record: AssetRecord = { ...asset, createdAt: NOW, description: asset.description ?? null, height: null, id: crypto.randomUUID(), previewKey: null, status: 'pending', width: null };
 			records.set(record.id, record);
 			return Promise.resolve(record);
 		},
-		listReady: (workspaceId, query: PageQuery, scope): Promise<Page<AssetRecord>> => {
-			const items = [...records.values()].filter(record => record.workspaceId === workspaceId && record.status === 'ready' && inScope(record, scope)).slice(0, query.limit);
+		listReady: (workspaceId, query: PageQuery, scope, search): Promise<Page<AssetRecord>> => {
+			const matches = (record: AssetRecord) => search === undefined || [record.name, record.description].some(text => text?.toLowerCase().includes(search.toLowerCase()));
+			const items = [...records.values()].filter(record => record.workspaceId === workspaceId && record.status === 'ready' && inScope(record, scope) && matches(record)).slice(0, query.limit);
 			return Promise.resolve({ items, nextCursor: null, total: items.length });
 		},
-		markReady: (workspaceId, assetId, sizeBytes) => {
+		markReady: (workspaceId, assetId, changes) => {
 			const record = owned(workspaceId, assetId);
 			if (!record) return Promise.resolve(null);
-			const ready: AssetRecord = { ...record, sizeBytes, status: 'ready' };
+			const ready: AssetRecord = { ...record, ...changes, status: 'ready' };
 			records.set(assetId, ready);
 			return Promise.resolve(ready);
 		},
@@ -62,20 +77,24 @@ function memoryRepository(): AssetRepository & { readonly records: Map<string, A
 
 /** An in-memory bucket that records the signed policies. */
 function memoryStorage() {
-	const objects = new Map<string, StoredObject>();
+	const objects = new Map<string, ObjectContent>();
 	const policies: UploadPolicy[] = [];
 	const storage: ObjectStorage = {
 		delete: key => {
 			objects.delete(key);
 			return Promise.resolve();
 		},
-		head: key => Promise.resolve(objects.get(key) ?? null),
+		get: key => Promise.resolve(objects.get(key) ?? null),
+		head: key => {
+			const object = objects.get(key);
+			return Promise.resolve(object ? { contentType: object.contentType, sizeBytes: object.body.byteLength } : null);
+		},
 		presignUpload: policy => {
 			policies.push(policy);
 			return Promise.resolve({ fields: { key: policy.key }, url: 'https://bucket.example.com' });
 		},
 		put: object => {
-			objects.set(object.key, { contentType: object.contentType, sizeBytes: object.body.byteLength });
+			objects.set(object.key, { body: object.body, contentType: object.contentType });
 			return Promise.resolve();
 		},
 		publicUrl: key => `https://cdn.example.com/${key}`,
@@ -83,11 +102,21 @@ function memoryStorage() {
 	return { objects, policies, storage };
 }
 
+/** The fake downloads, by URL; any other URL is refused. */
+const DOWNLOADS: ReadonlyMap<string, RemoteImage> = new Map([
+	['https://images.example.com/hero.png', { bytes: PNG, name: 'hero.png' }],
+	['https://images.example.com/page.html', { bytes: new TextEncoder().encode('<html></html>'), name: 'page.html' }],
+]);
+
 function setup(configured: AssetsResult<true> = success(true)) {
 	const repository = memoryRepository();
 	const bucket = memoryStorage();
 	const events: AuditEventInput[] = [];
 	const service = assetService({
+		download: url => {
+			const image = DOWNLOADS.get(url);
+			return Promise.resolve(image ? success(image) : failure('invalid_input', 'The URL must point to a public address.'));
+		},
 		now: () => NOW,
 		record: event => {
 			events.push(event);
@@ -100,8 +129,8 @@ function setup(configured: AssetsResult<true> = success(true)) {
 }
 
 /** Starts an upload and puts the file in the bucket, as the browser would. */
-async function upload(context: ReturnType<typeof setup>, stored: StoredObject = { contentType: 'image/png', sizeBytes: 2048 }, folderId?: string) {
-	const created = await context.service.createUpload(WORKSPACE_ID, { contentType: 'image/png', folderId, sizeBytes: 2048 });
+async function upload(context: ReturnType<typeof setup>, stored: ObjectContent = { body: PNG, contentType: 'image/png' }, folderId?: string) {
+	const created = await context.service.createUpload(WORKSPACE_ID, { contentType: 'image/png', folderId, sizeBytes: stored.body.byteLength });
 	if (!created.ok) throw created.error;
 	const key = context.bucket.policies.at(-1)?.key ?? '';
 	context.bucket.objects.set(key, stored);
@@ -137,12 +166,14 @@ describe('createUpload', () => {
 		}
 	});
 
-	test('records the folder and the size in pixels', async () => {
+	test('records the folder and ignores sizes in pixels sent by the client', async () => {
 		const context = setup();
+		const input = { contentType: 'image/png', folderId: FOLDER_ID, height: 300, sizeBytes: 2048, width: 600 } as const;
 
-		const created = await context.service.createUpload(WORKSPACE_ID, { contentType: 'image/png', folderId: FOLDER_ID, height: 300, sizeBytes: 2048, width: 600 });
+		// The input type has no sizes in pixels; older clients may still send them.
+		const created = await Reflect.apply(context.service.createUpload, undefined, [WORKSPACE_ID, input]);
 
-		expect(context.repository.records.get(created.data?.assetId ?? '')).toMatchObject({ description: null, folderId: FOLDER_ID, height: 300, width: 600 });
+		expect(context.repository.records.get(created.data?.assetId ?? '')).toMatchObject({ description: null, folderId: FOLDER_ID, height: null, width: null });
 	});
 
 	test('uploads to the root without a folder, and rejects folders of other workspaces', async () => {
@@ -155,14 +186,6 @@ describe('createUpload', () => {
 		expect(context.repository.records.size).toBe(1);
 	});
 
-	test('rejects sizes in pixels that are not whole positive numbers', async () => {
-		const { service } = setup();
-
-		for (const size of [{ width: 0 }, { height: -1 }, { width: 1.5 }, { height: 20_001 }]) {
-			expect((await service.createUpload(WORKSPACE_ID, { contentType: 'image/png', sizeBytes: 10, ...size })).error?.code).toBe('invalid_input');
-		}
-	});
-
 	test('reports a missing bucket configuration', async () => {
 		const { service } = setup(failure('storage_not_configured', 'Image uploads are not configured on this instance.'));
 
@@ -171,15 +194,42 @@ describe('createUpload', () => {
 });
 
 describe('confirmUpload', () => {
-	test('marks the asset ready with the stored size', async () => {
+	test('marks the asset ready with the stored size and the size in pixels read from the file', async () => {
 		const context = setup();
-		const created = await upload(context, { contentType: 'image/png', sizeBytes: 1500 });
+		const created = await upload(context);
 
 		const confirmed = await context.service.confirmUpload(WORKSPACE_ID, created.assetId, ACTOR);
 
-		expect(confirmed.data).toMatchObject({ id: created.assetId, sizeBytes: 1500, url: created.url });
-		expect(context.events).toEqual([{ action: 'asset.uploaded', actor: ACTOR, metadata: { contentType: 'image/png', sizeBytes: 1500 }, resourceId: created.assetId, workspaceId: WORKSPACE_ID }]);
+		expect(confirmed.data).toMatchObject({ height: 300, id: created.assetId, sizeBytes: PNG.byteLength, url: created.url, width: 600 });
+		expect(context.events).toEqual([
+			{ action: 'asset.uploaded', actor: ACTOR, metadata: { contentType: 'image/png', sizeBytes: PNG.byteLength }, resourceId: created.assetId, workspaceId: WORKSPACE_ID },
+		]);
 		expect((await context.service.confirmUpload(WORKSPACE_ID, created.assetId, ACTOR)).ok).toBe(true);
+		expect(context.events).toHaveLength(1);
+	});
+
+	test('stores a WebP preview of at most 256 pixels next to the image', async () => {
+		const context = setup();
+		const created = await upload(context);
+
+		const confirmed = await context.service.confirmUpload(WORKSPACE_ID, created.assetId, ACTOR);
+
+		const key = created.url.replace('https://cdn.example.com/', '').replace(/\.png$/, '.preview.webp');
+		expect(confirmed.data?.previewUrl).toBe(`https://cdn.example.com/${key}`);
+		const preview = context.bucket.objects.get(key);
+		expect(preview?.contentType).toBe('image/webp');
+		expect(await sharp(preview?.body).metadata()).toMatchObject({ format: 'webp', height: 128, width: 256 });
+	});
+
+	test('deletes a file whose bytes are not the declared image', async () => {
+		const context = setup();
+		const jpegAsPng = await upload(context, { body: JPEG, contentType: 'image/png' });
+		const notAnImage = await upload(context, { body: new TextEncoder().encode('not an image'), contentType: 'image/png' });
+
+		expect((await context.service.confirmUpload(WORKSPACE_ID, jpegAsPng.assetId, ACTOR)).error?.code).toBe('invalid_input');
+		expect((await context.service.confirmUpload(WORKSPACE_ID, notAnImage.assetId, ACTOR)).error?.code).toBe('invalid_input');
+		expect(context.bucket.objects.size).toBe(0);
+		expect(context.events).toEqual([]);
 	});
 
 	test('fails with upload_missing before the file is in the bucket', async () => {
@@ -191,7 +241,7 @@ describe('confirmUpload', () => {
 
 	test('deletes an object that does not match the declared image', async () => {
 		const context = setup();
-		const created = await upload(context, { contentType: 'text/html', sizeBytes: 100 });
+		const created = await upload(context, { body: PNG, contentType: 'text/html' });
 
 		expect((await context.service.confirmUpload(WORKSPACE_ID, created.assetId, ACTOR)).error?.code).toBe('invalid_input');
 		expect(context.bucket.objects.size).toBe(0);
@@ -219,9 +269,11 @@ describe('list and remove', () => {
 		expect((await context.service.list(OTHER_WORKSPACE_ID, { limit: 20 })).data?.items).toEqual([]);
 	});
 
-	test('remove deletes the object and the record, only in the owning workspace', async () => {
+	test('remove deletes the object, its preview and the record, only in the owning workspace', async () => {
 		const context = setup();
 		const created = await upload(context);
+		await context.service.confirmUpload(WORKSPACE_ID, created.assetId, ACTOR);
+		context.events.length = 0;
 
 		expect((await context.service.remove(OTHER_WORKSPACE_ID, created.assetId, ACTOR)).error?.code).toBe('not_found');
 		expect(await context.service.remove(WORKSPACE_ID, created.assetId, ACTOR)).toEqual({ data: { id: created.assetId }, ok: true });
@@ -231,14 +283,14 @@ describe('list and remove', () => {
 	});
 	test('records the file name in the audit log when the upload has one', async () => {
 		const context = setup();
-		const created = await context.service.createUpload(WORKSPACE_ID, { contentType: 'image/png', name: '  logo.png ', sizeBytes: 2048 });
+		const created = await context.service.createUpload(WORKSPACE_ID, { contentType: 'image/png', name: '  logo.png ', sizeBytes: PNG.byteLength });
 		if (!created.ok) throw created.error;
-		context.bucket.objects.set(context.bucket.policies.at(-1)?.key ?? '', { contentType: 'image/png', sizeBytes: 2048 });
+		context.bucket.objects.set(context.bucket.policies.at(-1)?.key ?? '', { body: PNG, contentType: 'image/png' });
 
 		await context.service.confirmUpload(WORKSPACE_ID, created.data.assetId, ACTOR);
 		await context.service.remove(WORKSPACE_ID, created.data.assetId, ACTOR);
 
-		expect(context.events.map(event => event.metadata)).toEqual([{ contentType: 'image/png', name: 'logo.png', sizeBytes: 2048 }, { name: 'logo.png' }]);
+		expect(context.events.map(event => event.metadata)).toEqual([{ contentType: 'image/png', name: 'logo.png', sizeBytes: PNG.byteLength }, { name: 'logo.png' }]);
 	});
 });
 
@@ -260,6 +312,23 @@ describe('folders and descriptions', () => {
 		expect(await urls()).toEqual([atRoot.url, inFolder.url]);
 		expect(await urls({ folderId: null })).toEqual([atRoot.url]);
 		expect(await urls({ folderId: FOLDER_ID })).toEqual([inFolder.url]);
+	});
+
+	test('list searches the name and the description, whatever their case', async () => {
+		const context = setup();
+		const logo = await ready(context);
+		const hero = await ready(context, FOLDER_ID);
+		await context.service.update(WORKSPACE_ID, logo.assetId, { description: 'Company LOGO in red' });
+		const heroRecord = context.repository.records.get(hero.assetId);
+		if (heroRecord) context.repository.records.set(hero.assetId, { ...heroRecord, name: 'summer-hero.png' });
+
+		const found = async (search: string, scope?: AssetScope) => (await context.service.list(WORKSPACE_ID, { limit: 20 }, scope, search)).data?.items.map(asset => asset.id);
+
+		expect(await found('logo')).toEqual([logo.assetId]);
+		expect(await found('HERO')).toEqual([hero.assetId]);
+		expect(await found('hero', { folderId: null })).toEqual([]);
+		expect(await found('   ')).toHaveLength(2);
+		expect((await context.service.list(WORKSPACE_ID, { limit: 20 }, 'all', 'x'.repeat(101))).error?.code).toBe('invalid_input');
 	});
 
 	test('list returns not_found for folders of other workspaces and malformed ids', async () => {
@@ -292,5 +361,42 @@ describe('folders and descriptions', () => {
 		expect((await context.service.update(WORKSPACE_ID, created.assetId, { folderId: OTHER_FOLDER_ID })).error?.code).toBe('not_found');
 		expect((await context.service.update(OTHER_WORKSPACE_ID, created.assetId, { description: 'Logo' })).error?.code).toBe('not_found');
 		expect(context.repository.records.get(created.assetId)).toMatchObject({ description: null, folderId: null });
+	});
+});
+
+describe('importImage', () => {
+	/** Downloads a fake URL and stores it. */
+	async function importFrom(context: ReturnType<typeof setup>, url: string, input: { readonly description?: string; readonly folderId?: string; readonly name?: string } = {}) {
+		const image = await context.service.download(url);
+		if (!image.ok) return image;
+		return await context.service.importImage(WORKSPACE_ID, image.data, { url, ...input }, ACTOR);
+	}
+
+	test('stores a downloaded image with its type, size in pixels and preview read from the bytes', async () => {
+		const context = setup();
+
+		const imported = await importFrom(context, 'https://images.example.com/hero.png', { description: ' Hero ', folderId: FOLDER_ID });
+
+		expect(imported.data).toMatchObject({ contentType: 'image/png', description: 'Hero', folderId: FOLDER_ID, height: 300, name: 'hero.png', sizeBytes: PNG.byteLength, width: 600 });
+		expect(imported.data?.previewUrl).toMatch(/\.preview\.webp$/);
+		expect(context.bucket.objects.size).toBe(2);
+		expect(context.events.map(event => event.action)).toEqual(['asset.uploaded']);
+		expect((await context.service.list(WORKSPACE_ID, { limit: 20 }, { folderId: FOLDER_ID })).data?.items.map(asset => asset.id)).toEqual([imported.data?.id ?? '']);
+	});
+
+	test('keeps a given file name over the one of the URL', async () => {
+		const context = setup();
+
+		expect((await importFrom(context, 'https://images.example.com/hero.png', { name: 'banner.png' })).data?.name).toBe('banner.png');
+	});
+
+	test('refuses what is not an image, refused URLs and folders of other workspaces, storing nothing', async () => {
+		const context = setup();
+
+		expect((await importFrom(context, 'https://images.example.com/page.html')).error?.code).toBe('invalid_input');
+		expect((await importFrom(context, 'http://169.254.169.254/latest/meta-data')).error?.code).toBe('invalid_input');
+		expect((await importFrom(context, 'https://images.example.com/hero.png', { folderId: OTHER_FOLDER_ID })).error?.code).toBe('not_found');
+		expect(context.repository.records.size).toBe(0);
+		expect(context.bucket.objects.size).toBe(0);
 	});
 });

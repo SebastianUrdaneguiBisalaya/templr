@@ -65,6 +65,7 @@ export const databaseAssetFolderRepository: AssetFolderRepository = {
 				id: assets.id,
 				key: assets.key,
 				name: assets.name,
+				previewKey: assets.previewKey,
 				sizeBytes: assets.sizeBytes,
 				status: assets.status,
 				width: assets.width,

@@ -22,6 +22,9 @@
     "@templr/auth": "workspace:*",
     "@templr/database": "workspace:*",
     "drizzle-orm": "catalog:",
+    "image-size": "catalog:",
+    "ipaddr.js": "catalog:",
+    "sharp": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
