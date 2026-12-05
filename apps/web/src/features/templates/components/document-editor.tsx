@@ -7,6 +7,7 @@ import { imageSlashCommand, useEditorImage } from '@react-email/editor/plugins';
 import { BULLET_LIST, BUTTON, CODE, DIVIDER, FOUR_COLUMNS, H1, H2, H3, NUMBERED_LIST, QUOTE, SECTION, type SlashCommandItem, TEXT, THREE_COLUMNS, TWO_COLUMNS } from '@react-email/editor/ui';
 import { useTranslation } from '@templr/i18n/react';
 import { createTemplateExtensions } from '@templr/render/extensions';
+import { fillSection, SECTION_KEYS, type SectionInput, type SectionKey } from '@templr/render/sections';
 import {
 	COMPONENT_NODE_TYPE,
 	DEFAULT_SPACER_HEIGHT,
@@ -32,6 +33,7 @@ import {
 	BlocksIcon,
 	CircleUserRoundIcon,
 	CodeIcon,
+	ImageIcon,
 	ImagesIcon,
 	LayoutGridIcon,
 	LinkIcon,
@@ -39,10 +41,14 @@ import {
 	type LucideIcon,
 	MegaphoneIcon,
 	MessageSquareQuoteIcon,
+	MousePointerClickIcon,
 	MoveVerticalIcon,
 	PanelBottomIcon,
 	PanelTopIcon,
+	QuoteIcon,
+	ScaleIcon,
 	Share2Icon,
+	ShoppingBagIcon,
 	ShoppingCartIcon,
 	StarIcon,
 	TagIcon,
@@ -107,6 +113,62 @@ const PRESET_ICONS: Readonly<Record<SectionPresetCategory, LucideIcon>> = {
 function presetImages(): SectionPresetImages {
 	const { origin } = window.location;
 	return { avatar: `${origin}${SECTION_PRESET_IMAGE_PATHS.avatar}`, logo: `${origin}${SECTION_PRESET_IMAGE_PATHS.logo}`, photo: `${origin}${SECTION_PRESET_IMAGE_PATHS.photo}` };
+}
+
+/** The icon of each brand section. */
+const BRAND_SECTION_ICONS: Readonly<Record<SectionKey, LucideIcon>> = {
+	callToAction: MousePointerClickIcon,
+	hero: ImageIcon,
+	legalFooter: ScaleIcon,
+	productGrid: ShoppingBagIcon,
+	testimonial: QuoteIcon,
+};
+
+/** The placeholder texts of the brand sections, under `templates.editor.brandSections.texts`. */
+type BrandSectionText =
+	| 'address'
+	| 'author'
+	| 'buyNow'
+	| 'ctaButton'
+	| 'ctaText'
+	| 'ctaTitle'
+	| 'heroButton'
+	| 'heroText'
+	| 'heroTitle'
+	| 'notice'
+	| 'photo'
+	| 'privacy'
+	| 'productName'
+	| 'productName2'
+	| 'productPrice'
+	| 'productPrice2'
+	| 'productsTitle'
+	| 'quote'
+	| 'role'
+	| 'terms'
+	| 'unsubscribe';
+
+/**
+ * The brand sections the editor inserts, filled with translated placeholder
+ * texts and images; their links go to `#`, for the user to set, except the
+ * legal footer's, which use the links of the brand kit.
+ *
+ * @param text - Translates a placeholder text of `templates.editor.brandSections.texts`.
+ * @param images - The absolute URLs of the placeholder images.
+ */
+function brandSectionPlaceholders(text: (key: BrandSectionText) => string, images: SectionPresetImages): readonly SectionInput[] {
+	const photo = { alt: text('photo'), src: images.photo };
+	const product = (name: BrandSectionText, price: BrandSectionText) => ({ image: photo, link: { href: '#', label: text('buyNow') }, name: text(name), price: text(price) });
+	return [
+		{ content: { button: { href: '#', label: text('heroButton') }, image: photo, text: text('heroText'), title: text('heroTitle') }, key: 'hero' },
+		{ content: { button: { href: '#', label: text('ctaButton') }, text: text('ctaText'), title: text('ctaTitle') }, key: 'callToAction' },
+		{ content: { products: [product('productName', 'productPrice'), product('productName2', 'productPrice2')], title: text('productsTitle') }, key: 'productGrid' },
+		{ content: { author: text('author'), avatar: { alt: text('author'), src: images.avatar }, quote: text('quote'), role: text('role') }, key: 'testimonial' },
+		{
+			content: { address: text('address'), notice: text('notice'), privacy: { label: text('privacy') }, terms: { label: text('terms') }, unsubscribe: { label: text('unsubscribe') } },
+			key: 'legalFooter',
+		},
+	];
 }
 
 /** The key of the translated name of each `@react-email/editor` block category. */
@@ -342,6 +404,29 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 				title,
 			};
 		});
+		const brandSections = SECTION_KEYS.map((key): SlashCommandItem => {
+			const Icon = BRAND_SECTION_ICONS[key];
+			const title = t(`templates.editor.brandSections.${key}.title`);
+			return {
+				category: t('templates.editor.blockCategories.brandSections'),
+				command: ({ editor: tiptap, range }) => {
+					// Filled when inserted, as the placeholder images need the page's origin.
+					const input = brandSectionPlaceholders(name => t(`templates.editor.brandSections.texts.${name}`), presetImages()).find(section => section.key === key);
+					const blocks = input === undefined ? null : fillSection(input);
+					if (!blocks?.ok) return;
+					tiptap
+						.chain()
+						.focus()
+						.deleteRange(range)
+						.insertContent([...blocks.data])
+						.run();
+				},
+				description: t(`templates.editor.brandSections.${key}.description`),
+				icon: <Icon size={20} />,
+				searchTerms: ['section', 'brand', key.toLowerCase(), t('templates.editor.blockCategories.brandSections').toLowerCase(), title.toLowerCase()],
+				title,
+			};
+		});
 		return [
 			...translated,
 			spacer,
@@ -359,6 +444,7 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 				searchTerms: ['image', 'gallery', 'asset', 'picture', 'photo', t('templates.editor.blocks.gallery.title').toLowerCase()],
 				title: t('templates.editor.blocks.gallery.title'),
 			},
+			...brandSections,
 			...presets,
 		];
 	}, [components, t]);

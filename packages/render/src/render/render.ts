@@ -16,6 +16,7 @@ import { addDarkMode, parseDarkColors } from './dark-mode';
 import { type TemplateDocument, templateDocumentSchema } from './document';
 import { createTemplateExtensions } from './extensions';
 import { fillHtmlBlocks, sanitizeHtmlBlocks } from './html';
+import { omitUnsetBrandLinks } from './sections';
 import { parseTemplateValues, type templateValuesSchema } from './values';
 
 /** Input of {@link renderTemplate}. */
@@ -41,7 +42,8 @@ export interface RenderedTemplate {
 /**
  * Renders a template document to email HTML and plain text. The variables of
  * HTML blocks are filled in and the blocks sanitized first; the brand's
- * tokens and variables are applied before that; the dark mode colors, when
+ * tokens and variables are applied before that, and links to a brand variable
+ * left unfilled are left out; the dark mode colors, when
  * set, add their rules to the HTML.
  *
  * @example
@@ -68,7 +70,8 @@ export async function renderTemplate(input: RenderTemplateInput): Promise<Render
 	// The brand variables (legal links) are defaults: values given for them win.
 	const values = { ...brand.data.variables, ...given.data };
 
-	const branded = applyBrand(parsed.data, { ...brand.data, variables: Object.fromEntries(Object.entries(values).filter(([key]) => key.startsWith(BRAND_VARIABLE_PREFIX))) });
+	// Links to a brand variable that neither the brand nor the values fill are left out.
+	const branded = omitUnsetBrandLinks(applyBrand(parsed.data, { ...brand.data, variables: Object.fromEntries(Object.entries(values).filter(([key]) => key.startsWith(BRAND_VARIABLE_PREFIX))) }));
 	const darkColors = parseDarkColors(branded);
 	if (!darkColors.success) return failure(fromZodError('invalid_document', 'The dark mode colors of the template are invalid.', darkColors.error));
 

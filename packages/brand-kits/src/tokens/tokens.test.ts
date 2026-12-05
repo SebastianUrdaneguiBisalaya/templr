@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { renderTemplate } from '@templr/render';
+import { fillSection, type SectionInput } from '@templr/render/sections';
 import { brandKitSettingsSchema } from '../manage/schemas';
 import { BRAND_TOKENS, toTemplateBrand } from './tokens';
 
@@ -30,5 +32,27 @@ describe('toTemplateBrand', () => {
 
 		expect(brand.variables).toEqual({ brand_privacy_url: 'https://acme.test/privacy', brand_unsubscribe_url: '*|UNSUB|*' });
 		expect(brand.socialLinks).toEqual([{ network: 'github', url: 'https://github.com/acme' }]);
+	});
+});
+
+describe('sections of @templr/render', () => {
+	const image = { src: 'https://cdn.acme.test/photo.png' };
+	const link = { href: 'https://acme.test', label: 'Open' };
+	const product = { image, link, name: 'Shirt', price: '$49' };
+	const sections: readonly SectionInput[] = [
+		{ content: { button: link, image, text: 'Text', title: 'Title' }, key: 'hero' },
+		{ content: { button: link, text: 'Text', title: 'Title' }, key: 'callToAction' },
+		{ content: { products: [product, product], title: 'Title' }, key: 'productGrid' },
+		{ content: { author: 'John Doe', avatar: image, quote: 'Quote', role: 'Role' }, key: 'testimonial' },
+		{ content: { address: 'Address', notice: 'Notice', privacy: { label: 'Privacy' }, terms: { label: 'Terms' }, unsubscribe: { label: 'Unsubscribe' } }, key: 'legalFooter' },
+	];
+
+	test.each(sections.map(input => [input.key, input] as const))('the %s section only references tokens of a brand kit', async (_, input) => {
+		const nodes = fillSection(input);
+		if (!nodes.ok) throw nodes.error;
+		const rendered = await renderTemplate({ brand: toTemplateBrand(brandKitSettingsSchema.parse({})), document: { content: [...nodes.data], type: 'doc' } });
+		if (!rendered.ok) throw rendered.error;
+
+		expect(rendered.data.html).not.toContain('--brand-');
 	});
 });

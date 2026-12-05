@@ -17,6 +17,7 @@
     "./extensions": "./src/render/extensions.tsx",
     "./html": "./src/render/html.ts",
     "./saved": "./src/render/saved.ts",
+    "./sections": "./src/render/sections.ts",
     "./social": "./src/render/social.ts",
     "./values": "./src/render/values.ts",
     "./variables": "./src/render/variables.ts"
