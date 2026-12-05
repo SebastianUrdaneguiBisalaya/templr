@@ -30,7 +30,28 @@ TEMPLATE_SUMMARY: dict[str, JsonValue] = {
     "updatedAt": "2026-11-02T12:30:00.000Z",
 }
 
-TEMPLATE: JsonValue = {**TEMPLATE_SUMMARY, "document": DOCUMENT}
+TEMPLATE: dict[str, JsonValue] = {**TEMPLATE_SUMMARY, "document": DOCUMENT, "brandKitId": None}
+
+# A document as clients write it: it matches the document model.
+WRITTEN_DOCUMENT: JsonValue = {
+    "type": "doc",
+    "content": [
+        {
+            "type": "paragraph",
+            "content": [
+                {"type": "text", "text": "Hello "},
+                {"type": "variable", "attrs": {"key": "name", "fallback": "there"}},
+                {"type": "text", "text": "!", "marks": [{"type": "bold"}]},
+            ],
+        }
+    ],
+}
+
+SAVED_TEMPLATE: JsonValue = {
+    **TEMPLATE,
+    "document": WRITTEN_DOCUMENT,
+    "editorUrl": f"https://templr.example.com/templates/{TEMPLATE_ID}",
+}
 
 TEMPLATE_VERSION_SUMMARY: dict[str, JsonValue] = {
     "id": VERSION_ID,
@@ -123,7 +144,9 @@ SAMPLES: dict[str, JsonValue] = {
     "Deleted": DELETED,
     "Error": error_body("validation_error", "Invalid body.", ["values.name: expected string"]),
     "RenderedTemplate": RENDERED_TEMPLATE,
+    "SavedTemplate": SAVED_TEMPLATE,
     "Template": TEMPLATE,
+    "TemplateDocumentModel": WRITTEN_DOCUMENT,
     "TemplateDocument": DOCUMENT,
     "TemplateSummary": TEMPLATE_SUMMARY,
     "TemplateSummaryPage": TEMPLATE_SUMMARY_PAGE,

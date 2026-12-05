@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 
 import httpx
@@ -24,6 +25,7 @@ from templr import (
     TemplateVersion,
     Templr,
     UnexpectedResponseError,
+    UnprocessableEntityError,
     UploadError,
     __version__,
 )
@@ -192,6 +194,25 @@ class TestTemplateVariables:
             client.templates.update_variable(payloads.TEMPLATE_ID, "name", new_key="plan")
         assert raised.value.code == "conflict"
 
+    @respx.mock(base_url=BASE_URL)
+    def test_creates_a_template_without_a_brand_kit_unless_one_is_given(
+        self, respx_mock: respx.MockRouter, client: Templr
+    ) -> None:
+        route = respx_mock.post("/api/v1/templates").respond(201, json=payloads.SAVED_TEMPLATE)
+        created = client.templates.create(name="Welcome", document=payloads.WRITTEN_DOCUMENT)
+        assert json.loads(route.calls.last.request.content) == {
+            "document": payloads.WRITTEN_DOCUMENT,
+            "name": "Welcome",
+        }
+        assert created.editor_url == f"https://templr.example.com/templates/{payloads.TEMPLATE_ID}"
+        assert created.brand_kit_id is None
+
+    @respx.mock(base_url=BASE_URL)
+    def test_updates_only_the_given_fields(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        route = respx_mock.patch(TEMPLATE_PATH).respond(200, json=payloads.SAVED_TEMPLATE)
+        client.templates.update(payloads.TEMPLATE_ID, brand_kit_id=None)
+        assert route.calls.last.request.content == b'{"brandKitId":null}'
+
 
 class TestAssets:
     @respx.mock(base_url=BASE_URL)
@@ -357,6 +378,7 @@ class TestErrors:
             (404, "not_found", NotFoundError),
             (409, "upload_missing", ConflictError),
             (413, "payload_too_large", PayloadTooLargeError),
+            (422, "invalid_document", UnprocessableEntityError),
             (500, "render_failed", InternalServerError),
             (503, "storage_not_configured", InternalServerError),
         ],

@@ -138,6 +138,13 @@ class PayloadTooLargeError(APIError):
     """413: the request body is too large (``payload_too_large``)."""
 
 
+class UnprocessableEntityError(APIError):
+    """422: the template document does not match the document model (``invalid_document``).
+
+    ``issues`` lists every problem, each naming the block it is in.
+    """
+
+
 class RateLimitError(APIError):
     """429: the API key is over its rate limit (``rate_limited``).
 
@@ -179,5 +186,6 @@ __all__ = [
     "RateLimitError",
     "TemplrError",
     "UnexpectedResponseError",
+    "UnprocessableEntityError",
     "UploadError",
 ]

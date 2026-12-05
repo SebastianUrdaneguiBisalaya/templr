@@ -25,6 +25,7 @@ from .errors import (
     PermissionDeniedError,
     RateLimitError,
     UnexpectedResponseError,
+    UnprocessableEntityError,
     UploadError,
 )
 
@@ -113,6 +114,7 @@ _STATUS_ERRORS: Mapping[int, type[APIError]] = {
     404: NotFoundError,
     409: ConflictError,
     413: PayloadTooLargeError,
+    422: UnprocessableEntityError,
     429: RateLimitError,
 }
 

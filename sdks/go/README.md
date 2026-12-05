@@ -108,6 +108,25 @@ email, err := client.Templates.Render(ctx, templateID, &templr.RenderParams{
 preview, err := client.Templates.Render(ctx, templateID, &templr.RenderParams{Draft: true})
 ```
 
+### Creating and updating templates
+
+With a `write` key you can create templates and change their drafts. The document is TipTap JSON that
+must match the `TemplateDocumentModel` schema of the OpenAPI document; otherwise the error matches
+`ErrUnprocessable` and its `Issues` list every problem. Nothing is published: templates are published
+from the editor, at the returned `EditorURL`.
+
+```go
+created, err := client.Templates.Create(ctx, templr.CreateTemplateParams{
+	Name:     "Welcome",
+	Document: json.RawMessage(`{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hello"}]}]}`),
+	// BrandKitID: &brandKitID for a brand kit other than the workspace default
+})
+fmt.Println(created.EditorURL)
+
+// Change the name, the document, the brand kit (DefaultBrandKit: true for the workspace default) or several of them
+_, err = client.Templates.Update(ctx, created.ID, templr.UpdateTemplateParams{Name: "Welcome email"})
+```
+
 ### Variables
 
 The variables of a template are the values `Render` takes. Each key appears once, in document order.
@@ -254,6 +273,7 @@ case err != nil:
 | `ErrNotFound`        | 404    | `not_found`                                                                                    |
 | `ErrConflict`        | 409    | `upload_missing`, `conflict`                                                                   |
 | `ErrPayloadTooLarge` | 413    | `payload_too_large`                                                                            |
+| `ErrUnprocessable`   | 422    | `invalid_document`                                                                             |
 | `ErrRateLimited`     | 429    | `rate_limited`                                                                                 |
 | `ErrServer`          | 5xx    | `internal_error`, `database_error`, `render_failed`, `storage_error`, `storage_not_configured` |
 

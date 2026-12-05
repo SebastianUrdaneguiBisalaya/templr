@@ -2,13 +2,17 @@ import { describe, expect, mock, test } from 'bun:test';
 import type { AuditActor } from '@templr/audit/events';
 import { AuthError } from '@templr/auth/errors';
 import type { WorkspacePermission } from '@templr/auth/permissions';
-import type { TemplateDocument, TemplateVariableChange } from '@templr/templates/schemas';
+import type { TemplateDocument, TemplateVariableChange, WriteTemplateChanges, WriteTemplateInput } from '@templr/templates/schemas';
+
+process.env.BETTER_AUTH_URL ??= 'https://app.example.com';
+const APP_URL = new URL(process.env.BETTER_AUTH_URL).origin;
 
 const WORKSPACE_ID = '7c1e2d3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
 const OTHER_WORKSPACE_ID = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const TEMPLATE_ID = '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70';
 const UNPUBLISHED_ID = '1f2e3d4c-5b6a-4978-8a6b-5c4d3e2f1a0b';
 const WITH_COMPONENT_ID = '2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a';
+const CREATED_ID = '4e5f6a7b-8c9d-4e0f-9a1b-2c3d4e5f6a7b';
 
 const greeting = (word: string, fallback = 'friend') => ({
 	content: [
@@ -55,13 +59,15 @@ const published = {
 const KEYS: Readonly<Record<string, { readonly actions: readonly string[]; readonly workspaceId: string }>> = {
 	'other-workspace-key': { actions: ['read'], workspaceId: OTHER_WORKSPACE_ID },
 	'read-key': { actions: ['read'], workspaceId: WORKSPACE_ID },
-	'write-key': { actions: ['read', 'update'], workspaceId: WORKSPACE_ID },
-	'other-workspace-write-key': { actions: ['read', 'update'], workspaceId: OTHER_WORKSPACE_ID },
+	'write-key': { actions: ['read', 'create', 'update', 'delete'], workspaceId: WORKSPACE_ID },
+	'other-workspace-write-key': { actions: ['read', 'create', 'update', 'delete'], workspaceId: OTHER_WORKSPACE_ID },
 };
 
 const requested: WorkspacePermission[] = [];
 /** The calls to `updateTemplateVariable`: the workspace and the actor it was given. */
 const updates: { readonly actor: AuditActor; readonly workspaceId: string }[] = [];
+/** The calls to `insertTemplate` and `saveTemplate`: the workspace and the actor they were given. */
+const writes: { readonly actor: AuditActor; readonly workspaceId: string }[] = [];
 
 // The real `requireApiKey` verifies keys through Better Auth and its database; tests replace it.
 function verifyKey(headers: Headers, permission: WorkspacePermission) {
@@ -82,6 +88,8 @@ mock.module('@templr/auth', () => ({
 mock.module('@templr/database', () => ({ db: {} }));
 
 const actual = await import('@templr/templates');
+// Kept before the mock replaces them: the module namespace is live.
+const { insertTemplate: insertStoredTemplate, saveTemplate: saveStoredTemplate } = actual;
 const notFound = () => ({ error: new actual.TemplatesError('not_found', 'Template not found.'), ok: false });
 
 const findDraft = (workspaceId: string, templateId: string) => [...drafts, withComponent].find(item => item.workspaceId === workspaceId && item.id === templateId);
@@ -121,6 +129,21 @@ mock.module('@templr/templates', () => ({
 		const found = findPublished(workspaceId, templateId);
 		return found === undefined ? notFound() : await actual.renderTemplate({ document: found.document, values });
 	},
+	// The real writes validate the input, then store it. There is no database here, so a write that gets
+	// that far fails with `database_error`; it is answered from memory instead, keeping the real validation.
+	insertTemplate: async (workspaceId: string, input: WriteTemplateInput, actor: AuditActor) => {
+		writes.push({ actor, workspaceId });
+		const result = await insertStoredTemplate(workspaceId, input, actor);
+		if (result.ok || result.error.code !== 'database_error') return result;
+		return { data: { ...draft(CREATED_ID), brandKitId: input.brandKitId ?? null, document: input.document, name: input.name, workspaceId }, ok: true };
+	},
+	saveTemplate: async (workspaceId: string, templateId: string, changes: WriteTemplateChanges, actor: AuditActor) => {
+		writes.push({ actor, workspaceId });
+		const result = await saveStoredTemplate(workspaceId, templateId, changes, actor);
+		if (result.ok || result.error.code !== 'database_error') return result;
+		const found = findDraft(workspaceId, templateId);
+		return found === undefined ? notFound() : { data: { ...found, brandKitId: null, ...changes }, ok: true };
+	},
 	updateTemplateVariable: (workspaceId: string, templateId: string, key: string, change: TemplateVariableChange, actor: AuditActor) => {
 		updates.push({ actor, workspaceId });
 		const found = findDraft(workspaceId, templateId);
@@ -132,10 +155,13 @@ mock.module('@templr/templates', () => ({
 
 /** The renders left this month on the cloud quotas (`null` is unlimited) and the renders counted. */
 const renderQuota: { counted: number; left: number | null } = { counted: 0, left: null };
+/** Whether the plan allows no more templates. */
+let templatesFull = false;
 const actualBilling = await import('@templr/billing');
 mock.module('@templr/billing', () => ({
 	...actualBilling,
 	configuredQuotas: {
+		checkTemplate: () => Promise.resolve(templatesFull ? { error: new actualBilling.BillingError('quota_exceeded', 'The plan allows 3 templates.'), ok: false } : { data: null, ok: true }),
 		reserveRender: () => {
 			if (renderQuota.left !== null && renderQuota.left <= 0) {
 				return Promise.resolve({ error: new actualBilling.BillingError('quota_exceeded', 'The plan allows 2 renders per month.'), ok: false });
@@ -174,6 +200,12 @@ const listVariables = (key?: string, id = TEMPLATE_ID, search = '') =>
 const variableContext = (id: string, key: string) => ({ params: Promise.resolve({ id, key }) });
 const updateVariable = (key?: string, body?: string, id = TEMPLATE_ID, variableKey = 'name') =>
 	variable.PATCH(new Request(`http://localhost/api/v1/templates/${id}/variables/${variableKey}`, { body, headers: headers(key), method: 'PATCH' }), variableContext(id, variableKey));
+const createTemplate = (key?: string, body?: string) => list.POST(new Request('http://localhost/api/v1/templates', { body, headers: headers(key), method: 'POST' }), listContext);
+const updateTemplate = (key?: string, body?: string, id = TEMPLATE_ID) =>
+	get.PATCH(new Request(`http://localhost/api/v1/templates/${id}`, { body, headers: headers(key), method: 'PATCH' }), templateContext(id));
+
+/** A document the editor schema rejects: headings go up to level 6. */
+const invalidDocument = { content: [{ attrs: { level: 9 }, content: [{ text: 'Hi', type: 'text' }], type: 'heading' }], type: 'doc' };
 
 describe('authentication', () => {
 	test('every endpoint rejects requests without an api key with 401', async () => {
@@ -437,5 +469,97 @@ describe('PATCH /api/v1/templates/:id/variables/:key', () => {
 	test('rejects a body over 1 MiB with 413 payload_too_large', async () => {
 		const response = await updateVariable('write-key', JSON.stringify({ fallback: 'x'.repeat(1024 * 1024) }));
 		expect(response.status).toBe(413);
+	});
+});
+
+describe('POST /api/v1/templates', () => {
+	const body = JSON.stringify({ document: greeting('Hi'), name: 'Welcome' });
+
+	test('rejects requests without an api key with 401', async () => {
+		expect((await createTemplate(undefined, body)).status).toBe(401);
+	});
+
+	test('requires template:create, so read keys get 403', async () => {
+		requested.length = 0;
+		const response = await createTemplate('read-key', body);
+		expect(requested).toEqual([{ template: ['create'] }]);
+		expect(response.status).toBe(403);
+		expect((await response.json()).error.code).toBe('forbidden');
+	});
+
+	test("creates the template in the key's workspace as the api key and returns it with its editor url", async () => {
+		writes.length = 0;
+		const response = await createTemplate('write-key', body);
+		expect(response.status).toBe(201);
+		expect(await response.json()).toMatchObject({ brandKitId: null, document: greeting('Hi'), editorUrl: `${APP_URL}/templates/${CREATED_ID}`, id: CREATED_ID, name: 'Welcome' });
+		expect(writes).toEqual([{ actor: { id: 'write-key', type: 'api_key' }, workspaceId: WORKSPACE_ID }]);
+	});
+
+	test('rejects a document that does not match the document model with 422 and every issue', async () => {
+		const response = await createTemplate('write-key', JSON.stringify({ document: invalidDocument, name: 'Welcome' }));
+		expect(response.status).toBe(422);
+		const { error } = await response.json();
+		expect(error.code).toBe('invalid_document');
+		expect(error.issues).toEqual([expect.stringContaining('content.0 (heading)')]);
+	});
+
+	test('rejects a missing name or document, unknown fields and invalid json with 400', async () => {
+		for (const invalid of [
+			JSON.stringify({ document: greeting('Hi') }),
+			JSON.stringify({ name: 'Welcome' }),
+			JSON.stringify({ document: greeting('Hi'), name: 'Welcome', published: true }),
+			'not json',
+		]) {
+			const response = await createTemplate('write-key', invalid);
+			expect(response.status).toBe(400);
+			expect((await response.json()).error.code).toBe('invalid_input');
+		}
+	});
+
+	test('answers 402 quota_exceeded when the plan allows no more templates', async () => {
+		templatesFull = true;
+		const response = await createTemplate('write-key', body).finally(() => {
+			templatesFull = false;
+		});
+		expect(response.status).toBe(402);
+		expect((await response.json()).error.code).toBe('quota_exceeded');
+	});
+});
+
+describe('PATCH /api/v1/templates/:id', () => {
+	test('requires template:update, so read keys get 403', async () => {
+		requested.length = 0;
+		const response = await updateTemplate('read-key', '{"name":"Renamed"}');
+		expect(requested).toEqual([{ template: ['update'] }]);
+		expect(response.status).toBe(403);
+	});
+
+	test('updates the draft as the api key and returns it with its editor url', async () => {
+		writes.length = 0;
+		const response = await updateTemplate('write-key', JSON.stringify({ document: greeting('Hey'), name: 'Renamed' }));
+		expect(response.status).toBe(200);
+		expect(await response.json()).toMatchObject({ document: greeting('Hey'), editorUrl: `${APP_URL}/templates/${TEMPLATE_ID}`, id: TEMPLATE_ID, name: 'Renamed' });
+		expect(writes).toEqual([{ actor: { id: 'write-key', type: 'api_key' }, workspaceId: WORKSPACE_ID }]);
+	});
+
+	test('returns 404 for a template of another workspace or a malformed id', async () => {
+		for (const response of [await updateTemplate('other-workspace-write-key', '{"name":"Renamed"}'), await updateTemplate('write-key', '{"name":"Renamed"}', 'not-a-uuid')]) {
+			expect(response.status).toBe(404);
+			expect((await response.json()).error.code).toBe('not_found');
+		}
+	});
+
+	test('rejects a document that does not match the document model with 422', async () => {
+		const response = await updateTemplate('write-key', JSON.stringify({ document: invalidDocument }));
+		expect(response.status).toBe(422);
+		expect((await response.json()).error.code).toBe('invalid_document');
+	});
+
+	test('rejects an empty body, an empty name and unknown fields with 400', async () => {
+		for (const invalid of ['{}', '{"name":" "}', '{"publish":true}']) {
+			const response = await updateTemplate('write-key', invalid);
+			expect(response.status).toBe(400);
+			expect((await response.json()).error.code).toBe('invalid_input');
+		}
 	});
 });

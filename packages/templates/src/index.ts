@@ -58,6 +58,7 @@ export {
 } from '@templr/render/document';
 export { ComponentNode, createSocialNode, createTemplateExtensions, createVariableNode, HtmlNode, ImageNode, SocialNode, SpacerNode, type TemplateExtensionOptions } from '@templr/render/extensions';
 export { fillHtmlBlocks, sanitizeHtmlBlock, sanitizeHtmlBlocks } from '@templr/render/html';
+export { templateDocumentJsonSchema, templateDocumentModelSchema, validateTemplateDocument } from '@templr/render/model';
 export { savedTemplateDocumentSchema } from '@templr/render/saved';
 export {
 	countInvalidSocialBlocks,
@@ -96,14 +97,17 @@ export { TemplatesError, type TemplatesErrorCode, type TemplatesErrorOptions } f
 export { type ConvertedHtmlEmail, convertHtmlEmail, type HtmlImportReport } from './import/convert';
 export { type ImportedTemplate, type ImportTemplateInput, importTemplate, importTemplateInputSchema } from './import/import';
 export { MAX_IMPORT_HTML_BYTES } from './import/limits';
+export { templateEditorUrl } from './manage/editor-url';
 export {
 	createTemplate,
 	type DeletedTemplate,
 	deleteTemplate,
 	getTemplate,
+	insertTemplate,
 	listTemplates,
 	readTemplate,
 	readTemplates,
+	saveTemplate,
 	updateTemplate,
 } from './manage/manage';
 export { fromAuthError, TEMPLATE_PERMISSIONS, type TemplateOperation } from './manage/permissions';
@@ -113,11 +117,16 @@ export {
 	MAX_TEMPLATE_NAME_LENGTH,
 	type Template,
 	type TemplateSummary,
+	templateBrandKitIdSchema,
 	templateIdSchema,
 	templateListQuerySchema,
 	templateNameSchema,
 	type UpdateTemplateInput,
 	updateTemplateInputSchema,
+	type WriteTemplateChanges,
+	type WriteTemplateInput,
+	writeTemplateChangesSchema,
+	writeTemplateInputSchema,
 } from './manage/schemas';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
 export { resolveComponents } from './render/resolve';

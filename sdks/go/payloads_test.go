@@ -38,6 +38,31 @@ func templateSummaryPayload() object {
 func templatePayload() object {
 	t := templateSummaryPayload()
 	t["document"] = documentPayload()
+	t["brandKitId"] = nil
+	return t
+}
+
+// writtenDocumentPayload is a document as clients write it: it matches the document model.
+func writtenDocumentPayload() object {
+	return object{
+		"type": "doc",
+		"content": []any{
+			object{
+				"type": "paragraph",
+				"content": []any{
+					object{"type": "text", "text": "Hello "},
+					object{"type": "variable", "attrs": object{"key": "name", "fallback": "there"}},
+					object{"type": "text", "text": "!", "marks": []any{object{"type": "bold"}}},
+				},
+			},
+		},
+	}
+}
+
+func savedTemplatePayload() object {
+	t := templatePayload()
+	t["document"] = writtenDocumentPayload()
+	t["editorUrl"] = "https://templr.example.com/templates/" + templateID
 	return t
 }
 
@@ -143,7 +168,9 @@ func samples() map[string]object {
 		"Deleted":                    deletedPayload(),
 		"Error":                      errorPayload("validation_error", "Invalid body.", "values.name: expected string"),
 		"RenderedTemplate":           renderedTemplatePayload(),
+		"SavedTemplate":              savedTemplatePayload(),
 		"Template":                   templatePayload(),
+		"TemplateDocumentModel":      writtenDocumentPayload(),
 		"TemplateDocument":           documentPayload(),
 		"TemplateSummary":            templateSummaryPayload(),
 		"TemplateSummaryPage":        templateSummaryPagePayload(),

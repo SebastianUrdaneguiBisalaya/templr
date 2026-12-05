@@ -7,6 +7,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `Templates.Create` and `Templates.Update` to create templates as drafts and change their name, document or
+  brand kit, with `CreateTemplateParams`, `UpdateTemplateParams` and `SavedTemplate`. They return
+  `EditorURL`, the link that opens the template in the editor, and require a `write` key.
+- `ErrUnprocessable` for 422 responses: a template document that does not match the document model
+  (`invalid_document`), with every problem in `APIError.Issues`.
+- `BrandKitID` field in `Template` (nil for the workspace default brand kit, or when the instance does not
+  return it).
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

@@ -1,4 +1,4 @@
-"""The ``templates`` resource: list, get and render templates, and manage their variables."""
+"""The ``templates`` resource: create, update, list, get and render templates, and manage their variables."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from .._transport import ApiRequest, AsyncTransport, SyncTransport, path_id, que
 from ..models import (
     Page,
     RenderedTemplate,
+    SavedTemplate,
     SortOrder,
     Template,
     TemplateSummary,
@@ -44,6 +45,34 @@ _DRAFT = TypeAdapter(Template)
 _RENDERED = TypeAdapter(RenderedTemplate)
 _VARIABLES = TypeAdapter(_TemplateVariableList)
 _VARIABLE = TypeAdapter(TemplateVariable)
+_SAVED = TypeAdapter(SavedTemplate)
+
+
+def _brand_kit(brand_kit_id: str | UUID | None) -> str | None:
+    return None if brand_kit_id is None else str(brand_kit_id)
+
+
+def _create(name: str, document: JsonValue, brand_kit_id: str | UUID | Literal[_Unset.UNSET] | None) -> ApiRequest:
+    body: dict[str, JsonValue] = {"document": document, "name": name}
+    if brand_kit_id is not _UNSET:
+        body["brandKitId"] = _brand_kit(brand_kit_id)
+    return ApiRequest("POST", "/api/v1/templates", json=body)
+
+
+def _update(
+    template_id: str | UUID,
+    name: str | None,
+    document: JsonValue,
+    brand_kit_id: str | UUID | Literal[_Unset.UNSET] | None,
+) -> ApiRequest:
+    body: dict[str, JsonValue] = {}
+    if name is not None:
+        body["name"] = name
+    if document is not None:
+        body["document"] = document
+    if brand_kit_id is not _UNSET:
+        body["brandKitId"] = _brand_kit(brand_kit_id)
+    return ApiRequest("PATCH", f"/api/v1/templates/{path_id(template_id)}", json=body)
 
 
 def _list(cursor: str | None, limit: int | None, order: SortOrder | None, *, draft: bool) -> ApiRequest:
@@ -86,11 +115,73 @@ def _update_variable(
 
 
 class Templates:
-    """Templates of the workspace. Requires a ``read`` or ``write`` API key."""
+    """Templates of the workspace.
+
+    Reads require a ``read`` or ``write`` API key; :meth:`create`, :meth:`update` and :meth:`update_variable`
+    require a ``write`` key.
+    """
 
     def __init__(self, transport: SyncTransport) -> None:
         """Binds the resource to the client transport."""
         self._transport = transport
+
+    def create(
+        self,
+        *,
+        name: str,
+        document: JsonValue,
+        brand_kit_id: str | UUID | Literal[_Unset.UNSET] | None = _UNSET,
+    ) -> SavedTemplate:
+        """Creates a template as a draft: nothing is published until someone publishes it in the editor.
+
+        Requires a ``write`` API key.
+
+        Args:
+            name: The name, from 1 to 200 characters.
+            document: TipTap JSON with a ``doc`` root that matches the ``TemplateDocumentModel`` schema of the
+                OpenAPI document.
+            brand_kit_id: The brand kit the template renders with, from the same workspace; omit it or pass
+                ``None`` for the workspace default.
+
+        Returns:
+            The template, with ``editor_url``: the link that opens it in the editor.
+
+        Raises:
+            BadRequestError: The name is invalid or the brand kit is not in the workspace.
+            UnprocessableEntityError: The document does not match the document model; ``issues`` lists every
+                problem.
+            APIError: Status 402 (``quota_exceeded``) on Templr Cloud when the plan allows no more templates.
+        """
+        return self._transport.send(_create(name, document, brand_kit_id), _SAVED)
+
+    def update(
+        self,
+        template_id: str | UUID,
+        *,
+        name: str | None = None,
+        document: JsonValue = None,
+        brand_kit_id: str | UUID | Literal[_Unset.UNSET] | None = _UNSET,
+    ) -> SavedTemplate:
+        """Changes the name, the document, the brand kit or several of them in the draft of a template.
+
+        Works like an autosave of the editor: published versions are not changed. Requires a ``write`` API key.
+
+        Args:
+            template_id: The id of the template.
+            name: The new name. Omit it to keep the current one.
+            document: The new document, like in :meth:`create`. Omit it to keep the current one.
+            brand_kit_id: The brand kit, from the same workspace; ``None`` for the workspace default. Omit it to
+                keep the current one.
+
+        Returns:
+            The template, with ``editor_url``.
+
+        Raises:
+            BadRequestError: No field was given, the name is invalid or the brand kit is not in the workspace.
+            NotFoundError: The template does not exist.
+            UnprocessableEntityError: The document does not match the document model.
+        """
+        return self._transport.send(_update(template_id, name, document, brand_kit_id), _SAVED)
 
     def list(
         self, *, cursor: str | None = None, limit: int | None = None, order: SortOrder | None = None
@@ -197,11 +288,32 @@ class Templates:
 
 
 class AsyncTemplates:
-    """Templates of the workspace, for :class:`~templr.AsyncTemplr`. Requires a ``read`` or ``write`` API key."""
+    """Templates of the workspace, for :class:`~templr.AsyncTemplr`; see :class:`Templates`."""
 
     def __init__(self, transport: AsyncTransport) -> None:
         """Binds the resource to the client transport."""
         self._transport = transport
+
+    async def create(
+        self,
+        *,
+        name: str,
+        document: JsonValue,
+        brand_kit_id: str | UUID | Literal[_Unset.UNSET] | None = _UNSET,
+    ) -> SavedTemplate:
+        """Creates a template as a draft; see :meth:`Templates.create`."""
+        return await self._transport.send(_create(name, document, brand_kit_id), _SAVED)
+
+    async def update(
+        self,
+        template_id: str | UUID,
+        *,
+        name: str | None = None,
+        document: JsonValue = None,
+        brand_kit_id: str | UUID | Literal[_Unset.UNSET] | None = _UNSET,
+    ) -> SavedTemplate:
+        """Changes the draft of a template; see :meth:`Templates.update`."""
+        return await self._transport.send(_update(template_id, name, document, brand_kit_id), _SAVED)
 
     async def list(
         self, *, cursor: str | None = None, limit: int | None = None, order: SortOrder | None = None

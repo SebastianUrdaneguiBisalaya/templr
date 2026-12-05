@@ -112,6 +112,12 @@ export class NotFoundError extends APIError {}
  */
 export class ConflictError extends APIError {}
 
+/**
+ * 422: the template document does not match the document model
+ * (`invalid_document`); `issues` lists every problem, each naming the block it is in.
+ */
+export class UnprocessableEntityError extends APIError {}
+
 /** 413: the request body is too large (`payload_too_large`). */
 export class PayloadTooLargeError extends APIError {}
 

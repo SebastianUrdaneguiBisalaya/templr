@@ -25,6 +25,9 @@ var (
 	ErrConflict = errors.New("templr: conflict")
 	// ErrPayloadTooLarge matches 413: the request body is too large (payload_too_large).
 	ErrPayloadTooLarge = errors.New("templr: payload too large")
+	// ErrUnprocessable matches 422: the template document does not match the
+	// document model (invalid_document); [APIError.Issues] lists every problem.
+	ErrUnprocessable = errors.New("templr: unprocessable")
 	// ErrRateLimited matches 429: the API key is over its rate limit (rate_limited).
 	ErrRateLimited = errors.New("templr: rate limited")
 	// ErrServer matches any 5xx status: the server or its storage failed
@@ -88,6 +91,8 @@ func (e *APIError) Is(target error) bool {
 		return target == ErrConflict
 	case http.StatusRequestEntityTooLarge:
 		return target == ErrPayloadTooLarge
+	case http.StatusUnprocessableEntity:
+		return target == ErrUnprocessable
 	case http.StatusTooManyRequests:
 		return target == ErrRateLimited
 	default:
