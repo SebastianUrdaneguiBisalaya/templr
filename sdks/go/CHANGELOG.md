@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
 ### Added
 
 - `Name` field in `CreateUploadParams` and the `WithFileName` option of `Assets.Upload`: the file name shown in
