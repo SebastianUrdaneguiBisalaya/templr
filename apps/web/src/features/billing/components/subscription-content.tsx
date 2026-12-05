@@ -2,11 +2,11 @@ import { buttonVariants } from '@templr/ui/components/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@templr/ui/components/empty';
 import { CreditCardIcon } from 'lucide-react';
 import Link from 'next/link';
+import { PageSection } from '@/features/dashboard/components/page-section';
 import { billingForRequest } from '@/lib/billing/server';
 import { getT } from '@/lib/i18n';
 import { CHECKOUT_PATH } from '../paths';
 import { BillingForbidden } from './billing-forbidden';
-import { BillingSection } from './billing-section';
 import { CurrentSubscription } from './current-subscription';
 import { PaymentHistory } from './payment-history';
 import { PlanUsage } from './plan-usage';
@@ -38,7 +38,7 @@ export async function SubscriptionContent() {
 					<h1 className='font-heading text-xl font-medium tracking-tight'>{t('billing.title')}</h1>
 					<p className='text-sm text-muted-foreground'>{t('billing.description')}</p>
 				</div>
-				<BillingSection description={t('billing.subscription.description')} title={t('billing.subscription.title')}>
+				<PageSection description={t('billing.subscription.description')} title={t('billing.subscription.title')}>
 					{subscription ? (
 						<CurrentSubscription plans={plans} subscription={subscription} />
 					) : (
@@ -57,19 +57,19 @@ export async function SubscriptionContent() {
 							</EmptyContent>
 						</Empty>
 					)}
-				</BillingSection>
+				</PageSection>
 				{subscription && (
-					<BillingSection description={t('billing.usage.description')} title={t('billing.usage.title')}>
+					<PageSection description={t('billing.usage.description')} title={t('billing.usage.title')}>
 						{usage.ok ? <PlanUsage usage={usage.data} /> : usageFailed}
-					</BillingSection>
+					</PageSection>
 				)}
-				<BillingSection description={t('billing.payments.description')} title={t('billing.payments.title')}>
+				<PageSection description={t('billing.payments.description')} title={t('billing.payments.title')}>
 					<PaymentHistory payments={payments} />
-				</BillingSection>
+				</PageSection>
 				{usage.ok && usage.data.sharedWorkspaces.length > 0 && (
-					<BillingSection description={t('billing.usage.shared.description')} title={t('billing.usage.shared.title')}>
+					<PageSection description={t('billing.usage.shared.description')} title={t('billing.usage.shared.title')}>
 						<SharedWorkspaces workspaces={usage.data.sharedWorkspaces} />
-					</BillingSection>
+					</PageSection>
 				)}
 			</div>
 		</div>

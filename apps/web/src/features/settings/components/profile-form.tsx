@@ -37,11 +37,13 @@ export function ProfileForm({ email, name }: ProfileFormProps) {
 	return (
 		<form noValidate onSubmit={form.handleSubmit(onSubmit)}>
 			<FieldGroup>
-				<TextField autoComplete='name' control={form.control} label={t('settings.profile.name')} name='name' placeholder={t('settings.profile.namePlaceholder')} required />
-				<Field>
-					<FieldLabel htmlFor='profile-email'>{t('settings.profile.email')}</FieldLabel>
-					<Input disabled id='profile-email' readOnly type='email' value={email} />
-				</Field>
+				<div className='grid gap-4 sm:grid-cols-2'>
+					<TextField autoComplete='name' control={form.control} label={t('settings.profile.name')} name='name' placeholder={t('settings.profile.namePlaceholder')} required />
+					<Field>
+						<FieldLabel htmlFor='profile-email'>{t('settings.profile.email')}</FieldLabel>
+						<Input disabled id='profile-email' readOnly type='email' value={email} />
+					</Field>
+				</div>
 				<div>
 					<Button disabled={form.formState.isSubmitting || !form.formState.isDirty} type='submit'>
 						{form.formState.isSubmitting && <Spinner data-icon='inline-start' />}
