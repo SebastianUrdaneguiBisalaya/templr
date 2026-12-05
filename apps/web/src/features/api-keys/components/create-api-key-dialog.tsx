@@ -1,12 +1,13 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { API_KEY_SCOPES } from '@templr/auth/api-keys/schemas';
+import { API_KEY_SCOPES, type ApiKeyGrant } from '@templr/auth/api-keys/schemas';
 import { useTranslation } from '@templr/i18n/react';
 import { Alert, AlertDescription } from '@templr/ui/components/alert';
 import { Button } from '@templr/ui/components/button';
+import { Checkbox } from '@templr/ui/components/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@templr/ui/components/dialog';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@templr/ui/components/field';
+import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@templr/ui/components/field';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@templr/ui/components/input-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@templr/ui/components/select';
 import { Spinner } from '@templr/ui/components/spinner';
@@ -20,22 +21,24 @@ import { type CreateApiKeyValues, createApiKeySchema, EXPIRATION_CHOICES, toExpi
 import { ExpirationDatePicker } from './expiration-date-picker';
 
 /** The values of a fresh form: read-only keys that expire in 90 days. */
-const DEFAULT_VALUES: CreateApiKeyValues = { date: '', expiration: '90', name: '', scope: 'read' };
+const DEFAULT_VALUES: CreateApiKeyValues = { date: '', expiration: '90', grants: [], name: '', scope: 'read' };
 
 /** How long the copy button shows its check mark. */
 const COPIED_MS = 2000;
 
 interface CreateApiKeyDialogProps {
+	/** The grants the member may give, e.g. `audit` for owners and admins. */
+	readonly grants: readonly ApiKeyGrant[];
 	/** The active workspace. */
 	readonly workspaceId: string;
 }
 
 /**
- * "New key" button and its dialog: creates a key with a name, a scope and an
- * expiration, then shows the key once with a copy button. Only its hash is
+ * "New key" button and its dialog: creates a key with a name, a scope, the
+ * grants the member may give and an expiration, then shows the key once with a copy button. Only its hash is
  * stored, so it cannot be shown again after the dialog closes.
  */
-export function CreateApiKeyDialog({ workspaceId }: CreateApiKeyDialogProps) {
+export function CreateApiKeyDialog({ grants, workspaceId }: CreateApiKeyDialogProps) {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
 	const [createdKey, setCreatedKey] = useState<string | null>(null);
@@ -53,8 +56,8 @@ export function CreateApiKeyDialog({ workspaceId }: CreateApiKeyDialogProps) {
 		[t]
 	);
 
-	async function onSubmit({ date, expiration: choice, name, scope }: CreateApiKeyValues) {
-		const created = await createApiKeyAction(workspaceId, { expiration: toExpiration(choice, date), name, scope });
+	async function onSubmit({ date, expiration: choice, grants: chosen, name, scope }: CreateApiKeyValues) {
+		const created = await createApiKeyAction(workspaceId, { expiration: toExpiration(choice, date), grants: chosen, name, scope });
 		if (!created.ok) {
 			toast.add({ title: created.error.code === 'quota_exceeded' ? t('billing.quotaExceeded') : t('apiKeys.form.failed'), type: 'error' });
 			return;
@@ -121,6 +124,30 @@ export function CreateApiKeyDialog({ workspaceId }: CreateApiKeyDialogProps) {
 											</Field>
 										)}
 									/>
+									{grants.length > 0 && (
+										<Controller
+											control={form.control}
+											name='grants'
+											render={({ field }) => (
+												<FieldSet>
+													<FieldLegend variant='label'>{t('apiKeys.form.grants')}</FieldLegend>
+													{grants.map(grant => (
+														<Field key={grant} orientation='horizontal'>
+															<Checkbox
+																checked={field.value.includes(grant)}
+																id={`api-key-grant-${grant}`}
+																onCheckedChange={checked => field.onChange(checked ? [...field.value, grant] : field.value.filter(value => value !== grant))}
+															/>
+															<FieldContent>
+																<FieldLabel htmlFor={`api-key-grant-${grant}`}>{t(`apiKeys.grant.${grant}`)}</FieldLabel>
+																<FieldDescription>{t(`apiKeys.grant.${grant}Description`)}</FieldDescription>
+															</FieldContent>
+														</Field>
+													))}
+												</FieldSet>
+											)}
+										/>
+									)}
 									<Controller
 										control={form.control}
 										name='expiration'

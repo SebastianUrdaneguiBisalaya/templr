@@ -635,6 +635,10 @@ export const es: Translation = {
 			write: 'Lectura y escritura',
 			writeDescription: 'También crea, actualiza y elimina plantillas.',
 		},
+		grant: {
+			audit: 'Registro de auditoría',
+			auditDescription: 'También lista el registro de auditoría del workspace.',
+		},
 		status: {
 			active: 'Activa',
 			expiringSoon: 'Caduca pronto',
@@ -648,6 +652,7 @@ export const es: Translation = {
 			nameRequired: 'Ingresa un nombre.',
 			nameTooLong: 'Usa como máximo {{max}} caracteres.',
 			scope: 'Alcance',
+			grants: 'Acceso adicional',
 			expiration: 'Caducidad',
 			expirationDays_one: '{{count}} día',
 			expirationDays_other: '{{count}} días',
