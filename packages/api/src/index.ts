@@ -8,7 +8,7 @@
  *   request and response schemas and the OpenAPI document.
  * - **Actions** (`actions/`): the result type of server actions and the
  *   session runners.
- * - **Operations** (`api-keys/`, `assets/`, `audit/`, `billing/`, `components/`, `templates/`,
+ * - **Operations** (`api-keys/`, `assets/`, `audit/`, `billing/`, `brand-kits/`, `components/`, `templates/`,
  *   `workspaces/`): what the server actions do, with their dependencies
  *   injected so the web app passes the session and cache.
  *
@@ -33,6 +33,7 @@ export { type BillingApi, type BillingOperations, type BillingOperationsDeps, bi
 export { type BillingReceiptsDeps, billingReceiptsResponse } from './billing/receipts';
 export { type BillingTiersDeps, billingTiersResponse } from './billing/tiers';
 export { type AfterResponse, type BillingWebhookDeps, billingWebhookResponse } from './billing/webhook';
+export { type BrandKitOperations, type BrandKitOperationsDeps, type BrandKitsApi, brandKitOperations } from './brand-kits/operations';
 export { type ComponentListQueryInput, type ComponentOperations, type ComponentOperationsDeps, type ComponentsApi, componentOperations } from './components/operations';
 export { type JsonBody, MAX_BODY_BYTES, readJsonBody } from './http/body';
 export { type CorsOrigins, corsHeaders, isOriginAllowed, PREFLIGHT_MAX_AGE_SECONDS, parseCorsOrigins, preflightHeaders } from './http/cors';
