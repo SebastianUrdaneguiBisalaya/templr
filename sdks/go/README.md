@@ -65,6 +65,7 @@ Templr under the workspace settings.
 
 - A `read` key can list, get and render templates, and list images.
 - A `write` key can also upload and delete images.
+- A key with the `audit` grant (given by an owner or admin when creating it) can also list the audit log.
 
 Keys have a fixed expiration and are never renewed automatically. Keep them secret: read the key from the
 environment or a secret manager instead of hard-coding it.
@@ -185,6 +186,21 @@ confirmed, err := client.Assets.Confirm(ctx, upload.AssetID)
 ```go
 images, err := client.Assets.List(ctx, nil)
 _, err = client.Assets.Delete(ctx, asset.ID) // Templates that use it will show a broken image
+```
+
+### Audit log
+
+With a key that has the `audit` grant, `AuditEvents.List` returns one page of the workspace audit log,
+newest first, and `AuditEvents.ListAll` iterates over every event, page by page. In the cloud only the
+events within the audit history of the workspace owner's plan are listed.
+
+```go
+for event, err := range client.AuditEvents.ListAll(ctx, 100) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(event.CreatedAt, event.Actor.Type, event.Action, event.ResourceType, event.Metadata)
+}
 ```
 
 ## Error handling
