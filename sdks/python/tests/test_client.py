@@ -301,6 +301,52 @@ class TestAuditEvents:
         assert [call.request.url.params.get("cursor") for call in route.calls] == [None, "next"]
 
 
+class TestPayments:
+    @respx.mock(base_url=BASE_URL)
+    def test_lists_a_page(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        route = respx_mock.get("/api/v1/payments").respond(200, json=payloads.PAYMENT_PAGE)
+
+        page = client.payments.list(limit=10)
+
+        assert route.calls.last.request.url.params["limit"] == "10"
+        payment = page.items[0]
+        assert payment.status == "approved"
+        assert payment.amount == 19.9
+        assert payment.amount_refunded == 0
+        assert payment.card_last_four_digits == "4242"
+        assert payment.paid_at == datetime(2026, 12, 1, 10, 0, 5, tzinfo=UTC)
+        assert (
+            payment.receipt_url == "https://app.example.com/subscription?receipt=3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a"
+        )
+
+    @respx.mock(base_url=BASE_URL)
+    def test_reads_payments_without_a_receipt(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        assert isinstance(payloads.PAYMENT, dict)
+        pending = {**payloads.PAYMENT, "status": "pending", "paidAt": None, "receiptUrl": None}
+        respx_mock.get("/api/v1/payments").respond(200, json={"items": [pending], "nextCursor": None, "total": 1})
+
+        payment = client.payments.list().items[0]
+
+        assert payment.paid_at is None
+        assert payment.receipt_url is None
+
+    @respx.mock(base_url=BASE_URL)
+    def test_iterates_over_every_page(self, respx_mock: respx.MockRouter, client: Templr) -> None:
+        assert isinstance(payloads.PAYMENT, dict)
+        second = {"items": [{**payloads.PAYMENT, "id": "second"}], "nextCursor": None, "total": 2}
+        route = respx_mock.get("/api/v1/payments").mock(
+            side_effect=[
+                httpx.Response(200, json={"items": [payloads.PAYMENT], "nextCursor": "next", "total": 2}),
+                httpx.Response(200, json=second),
+            ]
+        )
+
+        ids = [payment.id for payment in client.payments.list_all(limit=1)]
+
+        assert ids == ["3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a", "second"]
+        assert [call.request.url.params.get("cursor") for call in route.calls] == [None, "next"]
+
+
 class TestErrors:
     @pytest.mark.parametrize(
         ("status", "code", "error_class"),

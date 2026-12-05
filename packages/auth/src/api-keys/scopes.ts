@@ -6,6 +6,7 @@
  * - `read`: reads templates.
  * - `write`: reads and writes templates (create, update, delete).
  * - `audit` (grant): reads the workspace audit log.
+ * - `billing` (grant): reads the payments of the workspace owner; only the owner can give it.
  *
  * Pure functions: no database or auth access.
  *
@@ -24,7 +25,7 @@ export const apiKeyScopeSchema = z.enum(API_KEY_SCOPES);
 export type ApiKeyScope = z.infer<typeof apiKeyScopeSchema>;
 
 /** Every grant a key can have besides its scope. */
-export const API_KEY_GRANTS = ['audit'] as const;
+export const API_KEY_GRANTS = ['audit', 'billing'] as const;
 
 export const apiKeyGrantSchema = z.enum(API_KEY_GRANTS);
 
@@ -34,11 +35,13 @@ export type ApiKeyGrant = z.infer<typeof apiKeyGrantSchema>;
 /** The permission a member needs to give each grant to a key: what the key may do, the creator must be able to do. */
 export const GRANT_REQUIREMENTS: Readonly<Record<ApiKeyGrant, WorkspacePermission>> = {
 	audit: { auditLog: ['read'] },
+	billing: { billing: ['read'] },
 };
 
 /** The stored permission each grant gives. */
-const GRANT_PERMISSIONS: Readonly<Record<ApiKeyGrant, { readonly resource: 'auditLog'; readonly action: 'read' }>> = {
+const GRANT_PERMISSIONS: Readonly<Record<ApiKeyGrant, { readonly resource: 'auditLog' | 'billing'; readonly action: 'read' }>> = {
 	audit: { action: 'read', resource: 'auditLog' },
+	billing: { action: 'read', resource: 'billing' },
 };
 
 /** The template actions each scope grants. */

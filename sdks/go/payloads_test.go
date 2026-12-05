@@ -110,6 +110,18 @@ func auditEventPagePayload() object {
 	return object{"items": []any{auditEventPayload()}, "nextCursor": nil, "total": 1}
 }
 
+func paymentPayload() object {
+	return object{
+		"id": "3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a", "status": "approved", "amount": 19.9, "amountRefunded": 0, "currency": "USD",
+		"paymentMethodId": "visa", "cardLastFourDigits": "4242", "paidAt": "2026-12-01T10:00:05.000Z", "createdAt": "2026-12-01T10:00:00.000Z",
+		"receiptUrl": "https://app.example.com/subscription?receipt=3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a",
+	}
+}
+
+func paymentPagePayload() object {
+	return object{"items": []any{paymentPayload()}, "nextCursor": nil, "total": 1}
+}
+
 func errorPayload(code, message string, issues ...string) object {
 	if issues == nil {
 		issues = []string{}
@@ -125,6 +137,8 @@ func samples() map[string]object {
 		"AssetUpload":                assetUploadPayload(),
 		"AuditEvent":                 auditEventPayload(),
 		"AuditEventPage":             auditEventPagePayload(),
+		"Payment":                    paymentPayload(),
+		"PaymentPage":                paymentPagePayload(),
 		"Deleted":                    deletedPayload(),
 		"Error":                      errorPayload("validation_error", "Invalid body.", "values.name: expected string"),
 		"RenderedTemplate":           renderedTemplatePayload(),

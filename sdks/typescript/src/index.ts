@@ -33,6 +33,7 @@ export {
 } from './errors.js';
 export type { Assets, CreateUploadOptions, UploadOptions } from './resources/assets.js';
 export type { AuditEvents } from './resources/audit-events.js';
+export type { Payments } from './resources/payments.js';
 export type { ListOptions, ListTemplatesOptions, ListVariablesOptions, RenderOptions, SortOrder, Templates, UpdateVariableOptions } from './resources/templates.js';
 export type {
 	Asset,
@@ -43,6 +44,7 @@ export type {
 	JsonValue,
 	OpenApiDocument,
 	Page,
+	Payment,
 	PresignedUpload,
 	RenderedTemplate,
 	Template,

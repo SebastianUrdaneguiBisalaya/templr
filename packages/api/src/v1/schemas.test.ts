@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { Asset, AssetUpload } from '@templr/assets';
 import type { RenderedTemplate, Template, TemplateVariable, TemplateVersion } from '@templr/templates';
 import type { z } from 'zod';
-import { API_ERROR_CODES, apiError, asset, assetUpload, page, renderedTemplate, template, templateVariableList, templateVersion } from './schemas';
+import type { ApiPayment } from './payments';
+import { API_ERROR_CODES, apiError, asset, assetUpload, page, payment, renderedTemplate, template, templateVariableList, templateVersion } from './schemas';
 
 /** What a client receives: the value serialized to JSON, as `Response.json` does. */
 const overTheWire = <T>(value: T) => JSON.parse(JSON.stringify(value));
@@ -59,6 +60,24 @@ describe('response schemas match the package types', () => {
 
 		expectMatches(asset, image);
 		expectMatches(assetUpload, upload);
+	});
+
+	test('payments', () => {
+		const paid: ApiPayment = {
+			amount: 19.9,
+			amountRefunded: 0,
+			cardLastFourDigits: '4242',
+			createdAt: at,
+			currency: 'USD',
+			id: '0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70',
+			paidAt: at,
+			paymentMethodId: 'visa',
+			receiptUrl: 'https://app.example.com/subscription?receipt=0b6f1c2e-6a3e-4d1a-9f3e-2b1d4c5e6f70',
+			status: 'approved',
+		};
+
+		expectMatches(payment, paid);
+		expectMatches(payment, { ...paid, cardLastFourDigits: null, paidAt: null, paymentMethodId: null, receiptUrl: null, status: 'rejected' });
 	});
 
 	test('reject unknown fields, so the contract never hides a change', () => {

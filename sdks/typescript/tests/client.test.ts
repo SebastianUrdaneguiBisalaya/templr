@@ -302,6 +302,32 @@ describe('assets', () => {
 		expect(requests.every(request => request.url.searchParams.get('limit') === '1')).toBe(true);
 	});
 
+	test('lists payments with their receipt links', async () => {
+		const { client, requests } = clientWith(json(200, payloads.PAYMENT_PAGE));
+		const page = await client.payments.list({ limit: 10 });
+		expect(requests[0]?.url.pathname).toBe('/api/v1/payments');
+		expect(requests[0]?.url.searchParams.get('limit')).toBe('10');
+		expect(page.items[0]?.paidAt).toEqual(new Date('2026-12-01T10:00:05.000Z'));
+		expect(page.items[0]?.receiptUrl).toBe(payloads.PAYMENT.receiptUrl);
+	});
+
+	test('reads payments without a receipt or an approval date', async () => {
+		const pending = { ...payloads.PAYMENT, paidAt: null, receiptUrl: null, status: 'pending' };
+		const { client } = clientWith(json(200, { items: [pending], nextCursor: null, total: 1 }));
+		const page = await client.payments.list();
+		expect(page.items[0]).toMatchObject({ paidAt: null, receiptUrl: null, status: 'pending' });
+	});
+
+	test('iterates over every payment, page by page', async () => {
+		const first = { ...payloads.PAYMENT_PAGE, nextCursor: 'next', total: 2 };
+		const second = { items: [{ ...payloads.PAYMENT, id: 'second' }], nextCursor: null, total: 2 };
+		const { client, requests } = clientWith(json(200, first), json(200, second));
+		const ids: string[] = [];
+		for await (const payment of client.payments.listAll({ limit: 1 })) ids.push(payment.id);
+		expect(ids).toEqual([payloads.PAYMENT.id, 'second']);
+		expect(requests.map(request => request.url.searchParams.get('cursor'))).toEqual([null, 'next']);
+	});
+
 	test('gets the OpenAPI document', async () => {
 		const { client } = clientWith(json(200, { openapi: '3.1.0' }));
 		expect((await client.getOpenApiDocument())['openapi']).toBe('3.1.0');

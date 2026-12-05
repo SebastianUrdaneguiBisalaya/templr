@@ -12,6 +12,7 @@
 
 import { createUploadInputSchema } from '@templr/assets/schemas';
 import { pageQuerySchema } from '@templr/database/pagination';
+import { BILLING_PAYMENT_STATUSES } from '@templr/database/schema';
 import {
 	templateAttributeValueSchema,
 	templateDocumentSchema,
@@ -44,6 +45,9 @@ export const assetListQuery = pageQuerySchema;
 
 /** `GET /api/v1/audit-events`: `cursor` and `limit`. */
 export const auditEventListQuery = pageQuerySchema;
+
+/** `GET /api/v1/payments`: `cursor` and `limit`. */
+export const paymentListQuery = pageQuerySchema;
 
 /** `POST /api/v1/assets`: the image about to be uploaded, with an optional file name. */
 export const createUploadBody = createUploadInputSchema;
@@ -106,6 +110,23 @@ export const auditEvent = z.strictObject({
 	resourceType: z.string().meta({ description: 'What it happened to, e.g. `template`.' }),
 });
 
+/** A payment of the subscription of the workspace owner. Never holds card numbers or tokens. */
+export const payment = z.strictObject({
+	amount: z.number().meta({ description: 'The charged amount, in `currency`.' }),
+	amountRefunded: z.number().meta({ description: 'How much of the amount was refunded, in `currency`; `0` when nothing was.' }),
+	cardLastFourDigits: z.string().nullable().meta({ description: 'The last four digits of the card, when known.' }),
+	createdAt: timestamp,
+	currency: z.string().meta({ description: 'The ISO 4217 code of the currency, e.g. `USD`.' }),
+	id: z.uuid(),
+	paidAt: timestamp.nullable().meta({ description: 'When the payment was approved; `null` while it is not.' }),
+	paymentMethodId: z.string().nullable().meta({ description: 'The card brand, e.g. `visa`, when known.' }),
+	receiptUrl: z.url().nullable().meta({
+		description:
+			'The page of the app that opens the receipt of the payment, where the workspace owner can print it as PDF; `null` when the payment has no receipt (only approved payments get one).',
+	}),
+	status: z.enum(BILLING_PAYMENT_STATUSES).meta({ description: 'The status of the payment, as Mercado Pago reports it.' }),
+});
+
 /** The id of a deleted resource. */
 export const deleted = z.strictObject({ id: z.uuid() });
 
@@ -126,6 +147,7 @@ export const templateSummaryPage = page(templateSummary);
 export const templateVersionSummaryPage = page(templateVersionSummary);
 export const assetPage = page(asset);
 export const auditEventPage = page(auditEvent);
+export const paymentPage = page(payment);
 
 /** The reusable response schemas, by their name in `components.schemas`. */
 export const COMPONENT_SCHEMAS = {
@@ -137,6 +159,8 @@ export const COMPONENT_SCHEMAS = {
 	Deleted: deleted,
 	Error: apiError,
 	JsonValue: templateAttributeValueSchema,
+	Payment: payment,
+	PaymentPage: paymentPage,
 	RenderedTemplate: renderedTemplate,
 	Template: template,
 	TemplateDocument: templateDocumentSchema,

@@ -13,7 +13,18 @@ import { TEMPLATE_VARIABLE_KEY_PATTERN } from '@templr/templates/schemas';
 import { z } from 'zod';
 import { MAX_BODY_BYTES } from '../http/body';
 import { API_ERROR_STATUS } from '../http/responses';
-import { assetListQuery, auditEventListQuery, COMPONENT_SCHEMAS, type ComponentName, createUploadBody, renderBody, templateListQuery, templateQuery, updateVariableBody } from './schemas';
+import {
+	assetListQuery,
+	auditEventListQuery,
+	COMPONENT_SCHEMAS,
+	type ComponentName,
+	createUploadBody,
+	paymentListQuery,
+	renderBody,
+	templateListQuery,
+	templateQuery,
+	updateVariableBody,
+} from './schemas';
 
 /** A JSON Schema as produced by Zod. */
 export type JsonSchema = z.core.JSONSchema.BaseSchema;
@@ -22,7 +33,7 @@ export type JsonSchema = z.core.JSONSchema.BaseSchema;
 export type HttpMethod = 'delete' | 'get' | 'patch' | 'post';
 
 /** Who may call an operation. */
-type Access = 'audit' | 'public' | 'read' | 'write';
+type Access = 'audit' | 'billing' | 'public' | 'read' | 'write';
 
 /** How an operation is described; turned into an OpenAPI operation. */
 export interface OperationSpec {
@@ -38,7 +49,7 @@ export interface OperationSpec {
 	readonly query?: z.ZodObject;
 	readonly success: { readonly description: string; readonly schema?: ComponentName; readonly status: number };
 	readonly summary: string;
-	readonly tag: 'Assets' | 'Audit' | 'Contract' | 'Templates';
+	readonly tag: 'Assets' | 'Audit' | 'Billing' | 'Contract' | 'Templates';
 }
 
 /** Every operation of the REST API v1. */
@@ -120,6 +131,19 @@ export const OPERATIONS: readonly OperationSpec[] = [
 		success: { description: 'A page of audit events.', schema: 'AuditEventPage', status: 200 },
 		summary: 'List audit events',
 		tag: 'Audit',
+	},
+	{
+		access: 'billing',
+		description:
+			"Lists the payments of the workspace owner's subscription, newest first: date, card, status, amount, refunded amount and currency, with the link to the receipt in the app, where the owner can print it as PDF.",
+		errors: [400],
+		method: 'get',
+		operationId: 'listPayments',
+		path: '/api/v1/payments',
+		query: paymentListQuery,
+		success: { description: 'A page of payments.', schema: 'PaymentPage', status: 200 },
+		summary: 'List payments',
+		tag: 'Billing',
 	},
 	{
 		access: 'read',
@@ -261,7 +285,9 @@ function toOperation(spec: OperationSpec) {
 					? `${spec.description} Requires a \`read\` or \`write\` key.`
 					: spec.access === 'audit'
 						? `${spec.description} Requires a key with the \`audit\` grant.`
-						: spec.description,
+						: spec.access === 'billing'
+							? `${spec.description} Requires a key with the \`billing\` grant, which only the workspace owner can give.`
+							: spec.description,
 		operationId: spec.operationId,
 		parameters: [...pathParameters, ...(spec.query ? queryParameters(spec.query) : [])],
 		...(spec.body ? { requestBody: { content: { 'application/json': { schema: requestSchema(spec.body) } }, required: false } } : {}),
@@ -310,6 +336,7 @@ export function buildOpenApiDocument(version = '1.0.0') {
 			{ description: 'Read and render templates.', name: 'Templates' },
 			{ description: 'Upload and manage template images.', name: 'Assets' },
 			{ description: 'Read the workspace audit log.', name: 'Audit' },
+			{ description: "Read the payments of the workspace owner's subscription.", name: 'Billing' },
 			{ description: 'This document.', name: 'Contract' },
 		],
 	};

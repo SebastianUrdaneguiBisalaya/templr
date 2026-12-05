@@ -635,6 +635,8 @@ export const en = {
 		grant: {
 			audit: 'Audit log',
 			auditDescription: 'Also lists the audit log of the workspace.',
+			billing: 'Payments',
+			billingDescription: 'Also lists the payments of your subscription and their receipts.',
 		},
 		status: {
 			active: 'Active',

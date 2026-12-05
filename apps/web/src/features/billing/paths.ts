@@ -9,4 +9,4 @@
 export const CHECKOUT_PATH = '/billing';
 
 /** The billing page of the dashboard: the subscription and the payment history. */
-export const SUBSCRIPTION_PATH = '/subscription';
+export { SUBSCRIPTION_PATH } from '@templr/billing/payments/receipt-url';

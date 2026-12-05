@@ -15,6 +15,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   it).
 - `AuditEvents.List` and `AuditEvents.ListAll` (an `iter.Seq2`) to read the workspace audit log, newest
   first, with the `AuditEvent` and `AuditActor` types. They require a key with the `audit` grant.
+- `Payments.List` and `Payments.ListAll` (an `iter.Seq2`) to read the payments of the workspace owner's
+  subscription, newest first, with the `Payment` type and the `ReceiptURL` of each receipt. They require a key
+  with the `billing` grant, which only the workspace owner can give.
 
 ## [0.2.0] - 2026-12-03
 

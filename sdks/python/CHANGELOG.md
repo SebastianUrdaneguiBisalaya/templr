@@ -15,6 +15,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   return it).
 - `audit_events.list` and `audit_events.list_all`, sync and async, to read the workspace audit log, newest
   first, with the `AuditEvent` and `AuditActor` models. They require a key with the `audit` grant.
+- `payments.list` and `payments.list_all`, sync and async, to read the payments of the workspace owner's
+  subscription, newest first, with the `Payment` model and the `receipt_url` of each receipt. They require a
+  key with the `billing` grant, which only the workspace owner can give.
 
 ## [0.2.0] - 2026-12-03
 

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { grantsOf, permissionsOf, scopeAllows, scopeOf } from './scopes';
+import { can } from '../authorization/permissions';
+import { GRANT_REQUIREMENTS, grantsOf, permissionsOf, scopeAllows, scopeOf } from './scopes';
 
 describe('permissionsOf / scopeOf', () => {
 	test('round-trips every scope', () => {
@@ -39,6 +40,12 @@ describe('scopeAllows', () => {
 		expect(scopeAllows('write', { auditLog: ['read'] })).toBe(false);
 		expect(scopeAllows('read', { auditLog: ['read'] }, ['audit'])).toBe(true);
 	});
+
+	test('reads billing only with the billing grant, and never manages it', () => {
+		expect(scopeAllows('write', { billing: ['read'] }, ['audit'])).toBe(false);
+		expect(scopeAllows('read', { billing: ['read'] }, ['billing'])).toBe(true);
+		expect(scopeAllows('write', { billing: ['manage'] }, ['billing'])).toBe(false);
+	});
 });
 
 describe('permissionsOf / grantsOf', () => {
@@ -46,10 +53,25 @@ describe('permissionsOf / grantsOf', () => {
 		expect(permissionsOf('read', ['audit', 'audit'])).toEqual({ auditLog: ['read'], template: ['read'] });
 		expect(grantsOf(permissionsOf('write', ['audit']))).toEqual(['audit']);
 		expect(scopeOf(permissionsOf('write', ['audit']))).toBe('write');
+		expect(permissionsOf('read', ['billing', 'audit'])).toEqual({ auditLog: ['read'], billing: ['read'], template: ['read'] });
+		expect(grantsOf(permissionsOf('read', ['billing', 'audit']))).toEqual(['audit', 'billing']);
 	});
 
 	test('reads no grants from keys without them', () => {
 		expect(grantsOf(permissionsOf('write'))).toEqual([]);
 		expect(grantsOf(null)).toEqual([]);
+	});
+});
+
+describe('GRANT_REQUIREMENTS', () => {
+	test('lets owners and admins give the audit grant', () => {
+		expect(can(['owner'], GRANT_REQUIREMENTS.audit)).toBe(true);
+		expect(can(['admin'], GRANT_REQUIREMENTS.audit)).toBe(true);
+		expect(can(['editor'], GRANT_REQUIREMENTS.audit)).toBe(false);
+	});
+
+	test('lets only owners give the billing grant', () => {
+		expect(can(['owner'], GRANT_REQUIREMENTS.billing)).toBe(true);
+		for (const role of ['admin', 'editor', 'viewer'] as const) expect(can([role], GRANT_REQUIREMENTS.billing)).toBe(false);
 	});
 });

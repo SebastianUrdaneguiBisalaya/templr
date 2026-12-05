@@ -87,6 +87,21 @@ AUDIT_EVENT: JsonValue = {
 
 AUDIT_EVENT_PAGE: JsonValue = {"items": [AUDIT_EVENT], "nextCursor": None, "total": 1}
 
+PAYMENT: JsonValue = {
+    "id": "3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a",
+    "status": "approved",
+    "amount": 19.9,
+    "amountRefunded": 0,
+    "currency": "USD",
+    "paymentMethodId": "visa",
+    "cardLastFourDigits": "4242",
+    "paidAt": "2026-12-01T10:00:05.000Z",
+    "createdAt": "2026-12-01T10:00:00.000Z",
+    "receiptUrl": "https://app.example.com/subscription?receipt=3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a",
+}
+
+PAYMENT_PAGE: JsonValue = {"items": [PAYMENT], "nextCursor": None, "total": 1}
+
 
 def error_body(code: str, message: str, issues: list[str] | None = None) -> JsonValue:
     """An error response body."""
@@ -99,6 +114,8 @@ SAMPLES: dict[str, JsonValue] = {
     "AssetUpload": ASSET_UPLOAD,
     "AuditEvent": AUDIT_EVENT,
     "AuditEventPage": AUDIT_EVENT_PAGE,
+    "Payment": PAYMENT,
+    "PaymentPage": PAYMENT_PAGE,
     "Deleted": DELETED,
     "Error": error_body("validation_error", "Invalid body.", ["values.name: expected string"]),
     "RenderedTemplate": RENDERED_TEMPLATE,

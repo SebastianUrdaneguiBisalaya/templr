@@ -187,6 +187,9 @@ var operations = []operation{
 	{"AuditEvents.List", "listAuditEvents", func(ctx context.Context, c *templr.Client) error {
 		return ignore(c.AuditEvents.List(ctx, &templr.ListParams{Cursor: "abc", Limit: 10}))
 	}, auditEventPagePayload(), 200},
+	{"Payments.List", "listPayments", func(ctx context.Context, c *templr.Client) error {
+		return ignore(c.Payments.List(ctx, &templr.ListParams{Cursor: "abc", Limit: 10}))
+	}, paymentPagePayload(), 200},
 	{"GetOpenAPIDocument", "getOpenApiDocument", func(ctx context.Context, c *templr.Client) error {
 		return ignore(c.GetOpenAPIDocument(ctx))
 	}, object{"openapi": "3.1.0"}, 200},

@@ -12,6 +12,7 @@ import { confirmAssetUpload, createAssetUpload, deleteAsset, listAssets } from '
 import { listAuditEvents } from './audit';
 import type { StaticRouteContext } from './context';
 import { buildOpenApiDocument } from './openapi';
+import { listPayments } from './payments';
 import { getTemplate, listTemplates, listTemplateVariables, renderTemplate, updateTemplateVariable } from './templates';
 
 /** Built once: the document only changes with the code. */
@@ -26,6 +27,7 @@ export const V1_ROUTES = {
 	'/api/v1/assets/[id]': { DELETE: deleteAsset, OPTIONS: preflightRoute('/api/v1/assets/[id]', ['DELETE']) },
 	'/api/v1/assets/[id]/confirm': { OPTIONS: preflightRoute('/api/v1/assets/[id]/confirm', ['POST']), POST: confirmAssetUpload },
 	'/api/v1/audit-events': { GET: listAuditEvents, OPTIONS: preflightRoute('/api/v1/audit-events', ['GET']) },
+	'/api/v1/payments': { GET: listPayments, OPTIONS: preflightRoute('/api/v1/payments', ['GET']) },
 	'/api/v1/openapi.json': { GET: getOpenApiDocument, OPTIONS: preflightRoute('/api/v1/openapi.json', ['GET']) },
 	'/api/v1/templates': { GET: listTemplates, OPTIONS: preflightRoute('/api/v1/templates', ['GET']) },
 	'/api/v1/templates/[id]': { GET: getTemplate, OPTIONS: preflightRoute('/api/v1/templates/[id]', ['GET']) },

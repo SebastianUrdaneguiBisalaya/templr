@@ -66,6 +66,8 @@ Templr under the workspace settings.
 - A `read` key can list, get and render templates, and list images.
 - A `write` key can also upload and delete images.
 - A key with the `audit` grant (given by an owner or admin when creating it) can also list the audit log.
+- A key with the `billing` grant (given only by the workspace owner when creating it) can also list the payments
+  of the owner's subscription.
 
 Keys have a fixed expiration and are never renewed automatically. Keep them secret: read the key from the
 environment or a secret manager instead of hard-coding it.
@@ -200,6 +202,22 @@ for event, err := range client.AuditEvents.ListAll(ctx, 100) {
 		return err
 	}
 	fmt.Println(event.CreatedAt, event.Actor.Type, event.Action, event.ResourceType, event.Metadata)
+}
+```
+
+### Payments
+
+With a key that has the `billing` grant, `Payments.List` returns one page of the payments of the workspace
+owner's subscription, newest first, and `Payments.ListAll` iterates over every payment, page by page. Each
+payment has a `ReceiptURL` that opens its receipt in the app, where the owner can print it as PDF (nil when
+the payment has no receipt: only approved payments get one).
+
+```go
+for payment, err := range client.Payments.ListAll(ctx, 100) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(payment.CreatedAt, payment.Status, payment.Amount, payment.Currency, payment.ReceiptURL)
 }
 ```
 

@@ -6,6 +6,7 @@
 
 import { Assets } from './resources/assets.js';
 import { AuditEvents } from './resources/audit-events.js';
+import { Payments } from './resources/payments.js';
 import { Templates } from './resources/templates.js';
 import { type OpenApiDocument, openApiDocumentSchema } from './schemas.js';
 import { DEFAULT_TIMEOUT_MS, type Fetch, Transport } from './transport.js';
@@ -41,6 +42,8 @@ export class Templr {
 	readonly assets: Assets;
 	/** Read the audit log; requires a key with the `audit` grant. */
 	readonly auditEvents: AuditEvents;
+	/** Read the payments of the workspace owner's subscription; requires a key with the `billing` grant. */
+	readonly payments: Payments;
 	readonly #transport: Transport;
 
 	/**
@@ -58,6 +61,7 @@ export class Templr {
 		this.templates = new Templates(this.#transport);
 		this.assets = new Assets(this.#transport);
 		this.auditEvents = new AuditEvents(this.#transport);
+		this.payments = new Payments(this.#transport);
 	}
 
 	/** Gets the OpenAPI 3.1 document of the API served by this instance. */

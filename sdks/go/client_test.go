@@ -464,6 +464,66 @@ func TestStopsIteratingAtTheFirstError(t *testing.T) {
 	}
 }
 
+func TestListsPayments(t *testing.T) {
+	client, transport := clientWith(t, jsonReply(200, paymentPagePayload()))
+	page, err := client.Payments.List(ctx, &templr.ListParams{Limit: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := transport.only(t)
+	if request.Path != "/api/v1/payments" || !reflect.DeepEqual(request.Query, map[string]string{"limit": "10"}) {
+		t.Errorf("request %s %v", request.Path, request.Query)
+	}
+	payment := page.Items[0]
+	if payment.Status != "approved" || payment.Amount != 19.9 || payment.AmountRefunded != 0 || payment.Currency != "USD" {
+		t.Errorf("payment %+v", payment)
+	}
+	if payment.CardLastFourDigits == nil || *payment.CardLastFourDigits != "4242" || payment.PaymentMethodID == nil || *payment.PaymentMethodID != "visa" {
+		t.Errorf("card %v %v", payment.PaymentMethodID, payment.CardLastFourDigits)
+	}
+	if payment.PaidAt == nil || !payment.PaidAt.Equal(time.Date(2026, 12, 1, 10, 0, 5, 0, time.UTC)) {
+		t.Errorf("paidAt %v", payment.PaidAt)
+	}
+	if payment.ReceiptURL == nil || *payment.ReceiptURL != "https://app.example.com/subscription?receipt=3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a" {
+		t.Errorf("receiptUrl %v", payment.ReceiptURL)
+	}
+}
+
+func TestReadsPaymentsWithoutAReceipt(t *testing.T) {
+	pending := paymentPayload()
+	pending["status"], pending["paidAt"], pending["receiptUrl"] = "pending", nil, nil
+	client, _ := clientWith(t, jsonReply(200, object{"items": []any{pending}, "nextCursor": nil, "total": 1}))
+	page, err := client.Payments.List(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if payment := page.Items[0]; payment.PaidAt != nil || payment.ReceiptURL != nil {
+		t.Errorf("payment %+v", payment)
+	}
+}
+
+func TestIteratesOverEveryPayment(t *testing.T) {
+	second := paymentPayload()
+	second["id"] = "second"
+	client, transport := clientWith(t,
+		jsonReply(200, object{"items": []any{paymentPayload()}, "nextCursor": "next", "total": 2}),
+		jsonReply(200, object{"items": []any{second}, "nextCursor": nil, "total": 2}),
+	)
+	var ids []string
+	for payment, err := range client.Payments.ListAll(ctx, 1) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, payment.ID)
+	}
+	if !reflect.DeepEqual(ids, []string{"3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a", "second"}) {
+		t.Errorf("ids %v", ids)
+	}
+	if cursor := transport.requests[1].Query["cursor"]; cursor != "next" {
+		t.Errorf("second cursor %q", cursor)
+	}
+}
+
 func TestGetsTheOpenAPIDocument(t *testing.T) {
 	client, _ := clientWith(t, jsonReply(200, object{"openapi": "3.1.0"}))
 	document, err := client.GetOpenAPIDocument(ctx)
