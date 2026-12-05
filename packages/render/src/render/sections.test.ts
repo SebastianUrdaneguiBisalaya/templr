@@ -113,6 +113,41 @@ describe('fillSection', () => {
 		expect(html).not.toContain('acme.test/terms');
 	});
 
+	test('leaves out the legal links the brand kit has no URL for, with their separator', async () => {
+		const footer = fill({ content: { notice: '© Acme', privacy: { label: 'Privacy' }, terms: { label: 'Terms' }, unsubscribe: { label: 'Unsubscribe' } }, key: 'legalFooter' });
+		const result = await renderTemplate({ brand: { variables: { brand_terms_url: 'https://acme.test/terms' } }, document: { content: [...footer], type: 'doc' } });
+		if (!result.ok) throw result.error;
+
+		expect(result.data.html).not.toContain('Unsubscribe');
+		expect(result.data.html).not.toContain('Privacy');
+		expect(result.data.html).not.toContain('{{brand_');
+		expect(result.data.html).not.toContain('·');
+		expect(result.data.html).toContain('href="https://acme.test/terms"');
+	});
+
+	test('keeps the separator between the legal links that remain, and a legal link filled by the values', async () => {
+		const footer = fill({ content: { notice: '© Acme', privacy: { label: 'Privacy' }, terms: { label: 'Terms' }, unsubscribe: { label: 'Unsubscribe' } }, key: 'legalFooter' });
+		const result = await renderTemplate({
+			document: { content: [...footer], type: 'doc' },
+			values: { brand_terms_url: 'https://acme.test/terms', brand_unsubscribe_url: 'https://acme.test/unsubscribe' },
+		});
+		if (!result.ok) throw result.error;
+
+		expect(result.data.html).not.toContain('Privacy');
+		expect(result.data.html.match(/·/g)).toHaveLength(1);
+		expect(result.data.html).toContain('href="https://acme.test/unsubscribe"');
+	});
+
+	test('removes the legal links paragraph when the brand kit has none of their URLs', async () => {
+		const footer = fill({ content: { notice: '© Acme', unsubscribe: { label: 'Unsubscribe' } }, key: 'legalFooter' });
+		const result = await renderTemplate({ document: { content: [...footer], type: 'doc' } });
+		if (!result.ok) throw result.error;
+
+		expect(result.data.html).toContain('© Acme');
+		expect(result.data.html).not.toContain('Unsubscribe');
+		expect(result.data.html.match(/<p\b/g)).toHaveLength(1);
+	});
+
 	test('shows two or three products in one row and four in two rows of two', () => {
 		const rows = (count: number) => {
 			const [grid] = fill({ content: { products: Array.from({ length: count }, (_, index) => product(`p${index}`)) }, key: 'productGrid' });

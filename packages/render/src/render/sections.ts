@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { failure, fromZodError, success } from '../errors';
 import type { RenderResult } from '../types';
 import { brandTokenReference } from './brand';
-import type { TemplateNode } from './document';
+import type { TemplateDocument, TemplateNode } from './document';
 
 /** A token reference, e.g. `token('primary')` is `var(--brand-primary)`. */
 const token = brandTokenReference;
@@ -157,6 +157,9 @@ export type SectionInput = z.input<typeof sectionInputSchema>;
 /** The variables of the brand kit's legal links, used by the legal footer when a link has no URL. */
 const LEGAL_LINK_VARIABLES = { privacy: '{{brand_privacy_url}}', terms: '{{brand_terms_url}}', unsubscribe: '{{brand_unsubscribe_url}}' } as const;
 
+/** The text between the links of the legal footer. */
+const LINK_SEPARATOR = '  ·  ';
+
 /** The space around and between blocks. */
 const SPACING = `padding:${token('spacing')}`;
 /** Headings: the heading font in the text color. */
@@ -239,7 +242,7 @@ const builders: { readonly [Key in SectionKey]: (content: SectionContent<Key>) =
 					paragraph([text(content.notice)], MUTED, 'center'),
 					...(content.address === undefined ? [] : [paragraph([text(content.address)], MUTED, 'center')]),
 					paragraph(
-						links.flatMap((link, index) => (index === 0 ? [link] : [text('  ·  '), link])),
+						links.flatMap((link, index) => (index === 0 ? [link] : [text(LINK_SEPARATOR), link])),
 						MUTED,
 						'center'
 					),
@@ -304,4 +307,60 @@ export function fillSection(input: SectionInput): RenderResult<readonly Template
 		case 'testimonial':
 			return success(builders.testimonial(data.content));
 	}
+}
+
+/** A brand variable that is the whole URL, e.g. `{{brand_privacy_url}}`. */
+const BRAND_VARIABLE_URL_PATTERN = /^\s*\{\{\s*brand_[a-z0-9_]+\s*\}\}\s*$/;
+
+/** Whether a node is text linking to a brand variable that is still unfilled. */
+function isUnsetBrandLink(node: TemplateNode): boolean {
+	return node.type === 'text' && (node.marks ?? []).some(mark => mark.type === 'link' && typeof mark.attrs?.href === 'string' && BRAND_VARIABLE_URL_PATTERN.test(mark.attrs.href));
+}
+
+/** Whether a node is the text between two links of the legal footer. */
+const isSeparator = (node: TemplateNode) => node.type === 'text' && node.text === LINK_SEPARATOR && node.marks === undefined;
+
+/** The children of a node without its unset brand links, nor the separators they leave at an edge or next to another separator. */
+function withoutUnsetBrandLinks(content: readonly TemplateNode[]): TemplateNode[] {
+	const kept: TemplateNode[] = [];
+	for (const node of content) {
+		if (isUnsetBrandLink(node)) continue;
+		const previous = kept.at(-1);
+		if (isSeparator(node) && (previous === undefined || isSeparator(previous))) continue;
+		kept.push(node);
+	}
+	const last = kept.at(-1);
+	return last !== undefined && isSeparator(last) ? kept.slice(0, -1) : kept;
+}
+
+/** A node with its unset brand links left out; `null` when it only held such links. */
+function omitInNode(node: TemplateNode): TemplateNode | null {
+	if (node.content === undefined) return node;
+	const hadLinks = node.content.some(isUnsetBrandLink);
+	const content = node.content.flatMap(child => {
+		const kept = omitInNode(child);
+		return kept === null ? [] : [kept];
+	});
+	const cleaned = hadLinks ? withoutUnsetBrandLinks(content) : content;
+	return hadLinks && cleaned.length === 0 ? null : { ...node, content: cleaned };
+}
+
+/**
+ * Leaves out the links whose URL is a brand variable the brand kit does not
+ * fill (e.g. the privacy link of the legal footer when the brand kit has no
+ * privacy URL), with the separator next to them; a paragraph left without
+ * content is removed. Applied when rendering, after the brand and the values
+ * filled the variables they have, so it follows the brand kit the template
+ * renders with.
+ *
+ * @param document - A document whose brand variables are filled.
+ */
+export function omitUnsetBrandLinks(document: TemplateDocument): TemplateDocument {
+	return {
+		...document,
+		content: document.content.flatMap(node => {
+			const kept = omitInNode(node);
+			return kept === null ? [] : [kept];
+		}),
+	};
 }
