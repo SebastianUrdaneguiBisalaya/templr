@@ -231,6 +231,7 @@ export const en = {
 				gallery: { title: 'Image from assets', description: 'Pick an image of this workspace' },
 				component: { title: 'Component', description: 'Reuse a component of this workspace' },
 				html: { title: 'HTML', description: 'Paste your own HTML and CSS' },
+				container: { title: 'Container', description: 'Centered box with a maximum width' },
 				spacer: { title: 'Spacer', description: 'Empty vertical space' },
 				social: { title: 'Social', description: 'Icons linking to your social profiles' },
 			},

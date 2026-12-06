@@ -10,6 +10,7 @@ import { createTemplateExtensions } from '@templr/render/extensions';
 import { fillSection, SECTION_KEYS, type SectionInput, type SectionKey } from '@templr/render/sections';
 import {
 	COMPONENT_NODE_TYPE,
+	CONTAINER_BLOCK_NODE_TYPE,
 	DEFAULT_SPACER_HEIGHT,
 	HTML_NODE_TYPE,
 	parseEditorDocument,
@@ -50,6 +51,7 @@ import {
 	Share2Icon,
 	ShoppingBagIcon,
 	ShoppingCartIcon,
+	SquareDashedIcon,
 	StarIcon,
 	TagIcon,
 } from 'lucide-react';
@@ -359,6 +361,21 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 			searchTerms: ['html', 'code', 'css', 'custom', 'embed', t('templates.editor.blocks.html.title').toLowerCase()],
 			title: t('templates.editor.blocks.html.title'),
 		};
+		const container: SlashCommandItem = {
+			category: category('Layout'),
+			command: ({ editor: tiptap, range }) => {
+				tiptap
+					.chain()
+					.focus()
+					.deleteRange(range)
+					.insertContent({ content: [{ type: 'paragraph' }], type: CONTAINER_BLOCK_NODE_TYPE })
+					.run();
+			},
+			description: t('templates.editor.blocks.container.description'),
+			icon: <SquareDashedIcon size={20} />,
+			searchTerms: ['container', 'box', 'wrapper', 'width', t('templates.editor.blocks.container.title').toLowerCase()],
+			title: t('templates.editor.blocks.container.title'),
+		};
 		const spacer: SlashCommandItem = {
 			category: category('Layout'),
 			command: ({ editor: tiptap, range }) => {
@@ -429,6 +446,7 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 		});
 		return [
 			...translated,
+			container,
 			spacer,
 			social,
 			...(components ? [component] : []),

@@ -38,6 +38,7 @@ export {
 export {
 	BLANK_TEMPLATE_DOCUMENT,
 	COMPONENT_NODE_TYPE,
+	CONTAINER_BLOCK_NODE_TYPE,
 	countInvalidSpacers,
 	countOversizedHtmlBlocks,
 	DEFAULT_SPACER_HEIGHT,

@@ -19,7 +19,16 @@ import { z } from 'zod';
 import { failure, fromZodError, RenderError, success } from '../errors';
 import type { RenderResult } from '../types';
 import { DARK_COLORS_KEY, darkColorsSchema } from './dark-mode';
-import { COMPONENT_NODE_TYPE, HTML_NODE_TYPE, SPACER_NODE_TYPE, spacerHeightSchema, type TemplateDocument, type TemplateNode, templateAttributeValueSchema } from './document';
+import {
+	COMPONENT_NODE_TYPE,
+	CONTAINER_BLOCK_NODE_TYPE,
+	HTML_NODE_TYPE,
+	SPACER_NODE_TYPE,
+	spacerHeightSchema,
+	type TemplateDocument,
+	type TemplateNode,
+	templateAttributeValueSchema,
+} from './document';
 import { createTemplateExtensions } from './extensions';
 import { savedTemplateDocumentSchema } from './saved';
 import { SOCIAL_NODE_TYPE, socialAttributesSchema } from './social';
@@ -259,6 +268,7 @@ const blockNodeUnionSchema = z
 			.meta({ description: 'A horizontal divider.', id: 'horizontalRule' }),
 		containerSchema('section', { class: classSchema, style: styleSchema }, 'A section: blocks grouped with their own background, padding and border.'),
 		containerSchema('container', {}, 'A container of blocks.'),
+		containerSchema(CONTAINER_BLOCK_NODE_TYPE, { class: classSchema, style: styleSchema }, 'A centered box with a maximum width (its style width) that holds blocks.'),
 		containerSchema('body', layoutAttributes, 'The body of the email.'),
 		containerSchema('div', layoutAttributes, 'A generic container of blocks.'),
 		columnsSchema('twoColumns', 2),
