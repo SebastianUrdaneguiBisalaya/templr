@@ -23,11 +23,11 @@
 }
 
 /*
- * Spacers are empty, so while editing they show a faint fill and the same
- * outlines as the layout blocks, to be found and selected.
+ * Spacers are empty, so while editing they get the same outlines as the layout
+ * blocks (on hover and when selected), to be found and selected. They have no
+ * fill: the editor must show what the email shows.
  */
 .email-canvas .tiptap[contenteditable="true"] [data-spacer] {
-	background-color: rgb(0 0 0 / 0.03);
 	outline: 1px dashed transparent;
 	outline-offset: -1px;
 	transition: outline-color 150ms ease;
@@ -56,4 +56,52 @@
 	inset-block: 0;
 	right: 100%;
 	width: 2.5rem;
+}
+
+/*
+ * The email styles are stored in an invisible node at the start of the document.
+ * It must take no space: its 1px would show as a line above the email.
+ */
+.email-canvas .tiptap [data-type="globalContent"] {
+	display: none;
+}
+
+/* Sent emails center their content in the body; so does the editor. */
+.email-canvas .tiptap .node-container {
+	margin-inline: auto;
+}
+
+/* Images are blocks: place them by their alignment, as the sent email does. */
+.email-canvas .tiptap img[alignment="center"] {
+	margin-inline: auto;
+}
+
+.email-canvas .tiptap img[alignment="right"] {
+	margin-left: auto;
+}
+
+/*
+ * Columns are flex items in the editor and table cells in the sent email: a column
+ * with its own width or vertical alignment keeps it here too.
+ */
+.email-canvas .tiptap .node-column:is([style^="width:"], [style*="; width:"]) {
+	flex: 0 0 auto;
+}
+
+.email-canvas .tiptap .node-column[style*="vertical-align: middle"] {
+	align-self: center;
+}
+
+.email-canvas .tiptap .node-column[style*="vertical-align: bottom"] {
+	align-self: flex-end;
+}
+
+/*
+ * The editor keeps an empty paragraph after an image inside a column, so there is
+ * somewhere to type; the sent email has none. It takes no space here either.
+ */
+.email-canvas .tiptap .node-column > img + p:last-child:has(> br:only-child) {
+	height: 0;
+	overflow: hidden;
+	padding: 0;
 }

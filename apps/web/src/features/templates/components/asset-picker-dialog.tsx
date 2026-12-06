@@ -91,7 +91,7 @@ export function AssetPickerDialog({ onOpenChange, onPick, open, workspaceId }: A
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className='sm:max-w-2xl'>
+			<DialogContent className='flex h-[min(34rem,85svh)] flex-col sm:max-w-2xl'>
 				<DialogHeader>
 					<DialogTitle>{t('templates.editor.gallery.title')}</DialogTitle>
 					<DialogDescription>{t('templates.editor.gallery.description')}</DialogDescription>
@@ -117,21 +117,21 @@ export function AssetPickerDialog({ onOpenChange, onPick, open, workspaceId }: A
 					</Select>
 				)}
 				{state.status === 'loading' ? (
-					<div className='flex h-48 items-center justify-center'>
+					<div className='flex min-h-0 flex-1 items-center justify-center'>
 						<Spinner />
 					</div>
 				) : state.status === 'error' ? (
-					<p className='text-sm text-destructive'>{t('templates.editor.gallery.failed')}</p>
+					<p className='min-h-0 flex-1 text-sm text-destructive'>{t('templates.editor.gallery.failed')}</p>
 				) : state.items.length === 0 ? (
-					<Empty>
+					<Empty className='min-h-0 flex-1'>
 						<EmptyHeader>
 							<EmptyTitle>{t('assets.empty.title')}</EmptyTitle>
 							<EmptyDescription>{t('templates.editor.gallery.empty')}</EmptyDescription>
 						</EmptyHeader>
 					</Empty>
 				) : (
-					<div className='flex max-h-[60svh] flex-col gap-4 overflow-y-auto'>
-						<div className='grid grid-cols-3 gap-3 sm:grid-cols-4'>
+					<div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto'>
+						<div className='grid grid-cols-4 gap-2 sm:grid-cols-6'>
 							{state.items.map(asset => (
 								<button
 									aria-label={t('templates.editor.gallery.pick')}
@@ -140,7 +140,7 @@ export function AssetPickerDialog({ onOpenChange, onPick, open, workspaceId }: A
 									onClick={() => pick(asset.url)}
 									type='button'
 								>
-									<Image alt={asset.description ?? ''} className='object-contain p-2' fill sizes='160px' src={asset.url} unoptimized />
+									<Image alt={asset.description ?? ''} className='object-contain p-2' fill sizes='96px' src={asset.url} unoptimized />
 								</button>
 							))}
 						</div>

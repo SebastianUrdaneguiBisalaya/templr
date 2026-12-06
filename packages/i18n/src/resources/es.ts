@@ -353,8 +353,8 @@ export const es: Translation = {
 				},
 			},
 			brandSections: {
-				hero: { title: 'Portada', description: 'Título, texto, imagen ancha y un botón, con tu marca' },
-				callToAction: { title: 'Llamada a la acción', description: 'Recuadro destacado con un título y un botón, con tu marca' },
+				hero: { title: 'Portada de marca', description: 'Título, texto, imagen ancha y un botón, con tu marca' },
+				callToAction: { title: 'Llamada a la acción de marca', description: 'Recuadro destacado con un título y un botón, con tu marca' },
 				productGrid: { title: 'Cuadrícula de productos', description: 'Productos lado a lado con foto, precio y botón, con tu marca' },
 				testimonial: { title: 'Cita de cliente', description: 'Una cita con el nombre y la foto del cliente, con tu marca' },
 				legalFooter: { title: 'Pie legal', description: 'Aviso, dirección y los enlaces legales de tu kit de marca' },
@@ -410,7 +410,8 @@ export const es: Translation = {
 				emailTitle: 'Estilos del correo',
 				blockTitle: 'Tokens de marca',
 				blockDescription: 'Usa valores del kit de marca para este bloque en lugar de valores fijos.',
-				legalVariables: 'Enlaces legales del kit de marca, para enlaces y texto: {{variables}}.',
+				legalVariables: 'Enlaces legales del kit de marca, para enlaces y texto:',
+				noKitsOption: 'Sin kits de marca',
 				email: {
 					background: 'Fondo',
 					contentBackground: 'Fondo del contenido',
@@ -452,6 +453,10 @@ export const es: Translation = {
 				set: 'Definir',
 				clear: 'Quitar {{name}}',
 				clearAll: 'Quitar todos',
+			},
+			divider: {
+				color: 'Color',
+				thickness: 'Grosor (px)',
 			},
 			spacer: {
 				height: 'Altura (px)',

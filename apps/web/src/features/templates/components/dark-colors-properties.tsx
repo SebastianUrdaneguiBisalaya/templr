@@ -65,18 +65,18 @@ function ColorRow({ name, onChange, value }: ColorRowProps) {
 
 	return (
 		<Field orientation='horizontal'>
-			<FieldLabel className='flex-1' htmlFor={id}>
+			<FieldLabel className='min-w-0 flex-1 text-xs font-normal text-muted-foreground' htmlFor={id}>
 				{label}
 			</FieldLabel>
 			{value === undefined ? (
-				<Button id={id} onClick={() => onChange(DEFAULT_DARK_COLORS[name])} size='sm' variant='outline'>
+				<Button id={id} onClick={() => onChange(DEFAULT_DARK_COLORS[name])} size='xs' variant='outline'>
 					<PlusIcon />
 					{t('templates.editor.darkColors.set')}
 				</Button>
 			) : (
 				<>
 					<Input
-						className='h-8 w-12 cursor-pointer p-1'
+						className='h-6 w-12 cursor-pointer p-1 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-sm [&::-webkit-color-swatch]:border-0'
 						id={id}
 						onChange={event => {
 							const parsed = darkColorSchema.safeParse(event.target.value);
@@ -85,7 +85,7 @@ function ColorRow({ name, onChange, value }: ColorRowProps) {
 						type='color'
 						value={value}
 					/>
-					<Button aria-label={t('templates.editor.darkColors.clear', { name: label })} onClick={() => onChange(undefined)} size='icon-sm' variant='ghost'>
+					<Button aria-label={t('templates.editor.darkColors.clear', { name: label })} onClick={() => onChange(undefined)} size='icon-xs' variant='ghost'>
 						<XIcon />
 					</Button>
 				</>
@@ -115,15 +115,15 @@ export function DarkColorsProperties() {
 
 	return (
 		<section className='flex flex-col gap-2 border-t pt-4'>
-			<div className='flex items-center justify-between gap-2'>
+			<div className='flex h-6 items-center justify-between gap-2'>
 				<h3 className='text-xs font-medium text-muted-foreground'>{t('templates.editor.darkColors.title')}</h3>
 				{anySet && editor && (
-					<Button onClick={() => writeDarkColors(editor, {})} size='sm' variant='ghost'>
+					<Button onClick={() => writeDarkColors(editor, {})} size='xs' variant='ghost'>
 						{t('templates.editor.darkColors.clearAll')}
 					</Button>
 				)}
 			</div>
-			<FieldDescription>{t('templates.editor.darkColors.description')}</FieldDescription>
+			<FieldDescription className='text-xs'>{t('templates.editor.darkColors.description')}</FieldDescription>
 			{DARK_COLOR_NAMES.map(name => (
 				<ColorRow key={name} name={name} onChange={value => change(name, value)} value={colors[name]} />
 			))}

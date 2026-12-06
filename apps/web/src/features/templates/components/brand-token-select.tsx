@@ -39,7 +39,7 @@ export function BrandTokenSelect({ kind, label, onChange, value }: BrandTokenSel
 
 	return (
 		<Field orientation='horizontal'>
-			<FieldLabel className='flex-1' htmlFor={id}>
+			<FieldLabel className='min-w-0 flex-1 text-xs font-normal text-muted-foreground' htmlFor={id}>
 				{label}
 			</FieldLabel>
 			<Select
@@ -50,12 +50,12 @@ export function BrandTokenSelect({ kind, label, onChange, value }: BrandTokenSel
 				}}
 				value={value ?? CUSTOM}
 			>
-				<SelectTrigger className='h-8 w-40' id={id} size='sm'>
+				<SelectTrigger className='h-8 w-36 shrink-0 text-xs' id={id} size='sm'>
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
 					{items.map(item => (
-						<SelectItem key={item.value} value={item.value}>
+						<SelectItem className='text-xs' key={item.value} value={item.value}>
 							<span className='flex items-center gap-2'>
 								<Swatch kind={kind} value={isBrandTokenName(item.value) ? brand.tokens[item.value] : undefined} />
 								{item.label}

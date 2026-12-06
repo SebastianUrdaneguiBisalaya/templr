@@ -23,7 +23,7 @@ export function BlockBrandProperties({ onStyleChange, style }: BlockBrandPropert
 	return (
 		<section className='flex flex-col gap-2 border-t pt-4'>
 			<h3 className='text-xs font-medium text-muted-foreground'>{t('templates.editor.brand.blockTitle')}</h3>
-			<FieldDescription>{t('templates.editor.brand.blockDescription')}</FieldDescription>
+			<FieldDescription className='text-xs'>{t('templates.editor.brand.blockDescription')}</FieldDescription>
 			{BLOCK_TOKEN_PROPERTIES.map(property => (
 				<BrandTokenSelect
 					key={property.id}

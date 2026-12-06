@@ -3,6 +3,7 @@
 import { EDITOR_THEMES, getEmailTheming, setGlobalStyles } from '@react-email/editor/plugins';
 import { BRAND_KIT_VARIABLES } from '@templr/brand-kits/tokens';
 import { useTranslation } from '@templr/i18n/react';
+import { Badge } from '@templr/ui/components/badge';
 import { Field, FieldDescription, FieldLabel } from '@templr/ui/components/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@templr/ui/components/select';
 import { useCurrentEditor, useEditorState } from '@tiptap/react';
@@ -28,17 +29,19 @@ function BrandKitSelect() {
 
 	return (
 		<Field>
-			<FieldLabel htmlFor={id}>{t('templates.editor.brand.kit')}</FieldLabel>
+			<FieldLabel className='text-xs' htmlFor={id}>
+				{t('templates.editor.brand.kit')}
+			</FieldLabel>
 			<Select
-				disabled={onBrandKitChange === undefined}
+				disabled={onBrandKitChange === undefined || brandKits.length === 0}
 				items={items}
 				onValueChange={next => {
 					if (typeof next === 'string') onBrandKitChange?.(next === WORKSPACE_DEFAULT ? null : next);
 				}}
-				value={linked && brandKitId !== null ? brandKitId : WORKSPACE_DEFAULT}
+				value={brandKits.length === 0 ? null : linked && brandKitId !== null ? brandKitId : WORKSPACE_DEFAULT}
 			>
-				<SelectTrigger className='h-8 w-full' id={id} size='sm'>
-					<SelectValue />
+				<SelectTrigger className='h-8 w-full text-xs' id={id} size='sm'>
+					<SelectValue placeholder={t('templates.editor.brand.noKitsOption')} />
 				</SelectTrigger>
 				<SelectContent>
 					{items.map(item => (
@@ -48,7 +51,7 @@ function BrandKitSelect() {
 					))}
 				</SelectContent>
 			</Select>
-			{brandKits.length === 0 && <FieldDescription>{t('templates.editor.brand.noKits')}</FieldDescription>}
+			{brandKits.length === 0 && <FieldDescription className='text-xs'>{t('templates.editor.brand.noKits')}</FieldDescription>}
 		</Field>
 	);
 }
@@ -66,7 +69,7 @@ export function BrandProperties() {
 	return (
 		<section className='flex flex-col gap-2 border-t pt-4'>
 			<h3 className='text-xs font-medium text-muted-foreground'>{t('templates.editor.brand.title')}</h3>
-			<FieldDescription>{t('templates.editor.brand.description')}</FieldDescription>
+			<FieldDescription className='text-xs'>{t('templates.editor.brand.description')}</FieldDescription>
 			<BrandKitSelect />
 			{editor && theming && (
 				<>
@@ -82,7 +85,14 @@ export function BrandProperties() {
 					))}
 				</>
 			)}
-			<FieldDescription>{t('templates.editor.brand.legalVariables', { variables: BRAND_KIT_VARIABLES.map(key => `{{${key}}}`).join(', ') })}</FieldDescription>
+			<FieldDescription className='pt-2 text-xs'>{t('templates.editor.brand.legalVariables')}</FieldDescription>
+			<ul className='flex flex-wrap gap-1.5'>
+				{BRAND_KIT_VARIABLES.map(key => (
+					<li key={key}>
+						<Badge className='font-mono font-normal select-all' variant='secondary'>{`{{${key}}}`}</Badge>
+					</li>
+				))}
+			</ul>
 		</section>
 	);
 }
