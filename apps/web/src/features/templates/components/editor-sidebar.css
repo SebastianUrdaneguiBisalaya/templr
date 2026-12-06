@@ -1,0 +1,29 @@
+/*
+ * The inspector of `@react-email/editor` sets its inputs in a monospace font and
+ * a fixed 3.5rem: colors and URLs get cut off and numbers look unlike the rest
+ * of the panel. Its text areas have no border at all.
+ */
+.editor-sidebar :is([data-re-inspector-input], [data-re-inspector-color-hex], [data-re-inspector-unit]) {
+	font-family: inherit;
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.editor-sidebar [data-re-inspector-color-hex] {
+	max-width: 4.5rem;
+}
+
+.editor-sidebar [data-re-inspector-unit] {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* Text attributes (an image's alt text and source) take the rest of their row. */
+.editor-sidebar [data-re-inspector-prop-row] > :is(input, textarea) {
+	flex: 1;
+	min-width: 0;
+	max-width: 11rem;
+	border: 1px solid var(--border);
+	border-radius: 0.25rem;
+}

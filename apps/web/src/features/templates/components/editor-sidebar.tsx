@@ -1,6 +1,7 @@
 'use client';
 
 import '@react-email/editor/styles/inspector.css';
+import './editor-sidebar.css';
 import { EditorFocusScope, Inspector, type SlashCommandItem } from '@react-email/editor/ui';
 import { useTranslation } from '@templr/i18n/react';
 import { COMPONENT_NODE_TYPE, CONTAINER_BLOCK_NODE_TYPE, DEFAULT_SPACER_HEIGHT, HTML_NODE_TYPE, SOCIAL_NODE_TYPE, SPACER_NODE_TYPE, socialAttributesSchema } from '@templr/templates/schemas';
@@ -9,6 +10,8 @@ import { useCurrentEditor } from '@tiptap/react';
 import { BlockBrandProperties } from './block-brand-properties';
 import { BrandProperties } from './brand-properties';
 import { DarkColorsProperties } from './dark-colors-properties';
+import { DividerProperties } from './divider-properties';
+import { ImageAlignmentProperties } from './image-alignment-properties';
 import { SocialProperties } from './social-properties';
 import { SpacerProperties } from './spacer-properties';
 import { VariablesPanel } from './variables-panel';
@@ -47,7 +50,7 @@ export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 		<EditorFocusScope>
 			<aside
 				aria-label={t('templates.editor.sidebar.label')}
-				className='flex w-80 shrink-0 flex-col border-l bg-background [--re-bg-hover:var(--muted)] [--re-bg:var(--background)] [--re-border:var(--border)] [--re-text-muted:var(--muted-foreground)] [--re-text:var(--foreground)]'
+				className='editor-sidebar flex w-80 shrink-0 flex-col border-l bg-background [--re-bg-hover:var(--muted)] [--re-bg:var(--background)] [--re-border:var(--border)] [--re-text-muted:var(--muted-foreground)] [--re-text:var(--foreground)]'
 			>
 				<Tabs className='flex min-h-0 flex-1 flex-col gap-0' defaultValue={editable ? 'blocks' : 'variables'}>
 					<div className='border-b p-2'>
@@ -86,7 +89,7 @@ export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 							))}
 						</div>
 					</TabsContent>
-					<TabsContent className='min-h-0 flex-1 overflow-y-auto p-3 text-sm' value='properties'>
+					<TabsContent className='min-h-0 flex-1 overflow-y-auto p-3 text-xs' value='properties'>
 						<Inspector.Root className='flex flex-col gap-4'>
 							<Inspector.Breadcrumb />
 							<Inspector.Document>
@@ -128,10 +131,17 @@ export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 											</>
 										);
 									}
+									if (context.nodeType === 'horizontalRule') {
+										return <DividerProperties position={context.nodePos.pos} />;
+									}
 									if (context.nodeType !== SPACER_NODE_TYPE) {
 										const style = context.getAttr('style');
+										const alignment = context.getAttr('alignment');
 										return (
 											<>
+												{context.nodeType === 'image' && (
+													<ImageAlignmentProperties alignment={typeof alignment === 'string' ? alignment : 'center'} onChange={next => context.setAttr('alignment', next)} />
+												)}
 												<Inspector.Node />
 												<BlockBrandProperties onStyleChange={next => context.setAttr('style', next)} style={typeof style === 'string' ? style : ''} />
 											</>

@@ -3,13 +3,15 @@
 import './email-canvas.css';
 import './variable-chip.css';
 import { offset } from '@floating-ui/dom';
+import { getEmailTheming } from '@react-email/editor/plugins';
 import { BubbleMenu, SlashCommand, type SlashCommandItem } from '@react-email/editor/ui';
 import { brandTokenProperties } from '@templr/render/brand';
 import type { Content, Editor, Extensions } from '@tiptap/core';
 import { DragHandle, type DragHandleProps } from '@tiptap/extension-drag-handle-react';
-import { EditorContent, EditorContext, useEditor } from '@tiptap/react';
+import { EditorContent, EditorContext, useEditor, useEditorState } from '@tiptap/react';
 import { GripHorizontalIcon, GripVerticalIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { readCanvasStyles } from '../canvas-styles';
 import { useTemplateBrand } from './brand-context';
 import { columnDragRules, type DragTargetKind, dragTargetKind, type Pointer } from './drag-targets';
 
@@ -62,6 +64,7 @@ export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate,
 	const { brand } = useTemplateBrand();
 	// The brand tokens as CSS custom properties, so the styles that reference them show their values.
 	const brandProperties = useMemo(() => brandTokenProperties(brand.tokens), [brand.tokens]);
+	const canvas = useEditorState({ editor, selector: ({ editor: current }) => readCanvasStyles(current ? getEmailTheming(current).styles : []) }) ?? readCanvasStyles([]);
 	const pointer = useRef<Pointer | null>(null);
 	// Read by the handle's position while it moves; the state only switches its icon.
 	const targetKind = useRef<DragTargetKind>('block');
@@ -104,13 +107,17 @@ export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate,
 			<div className='flex min-h-0 flex-1'>
 				<div className='flex min-w-0 flex-1 flex-col overflow-auto bg-muted/30 p-6'>
 					{/*
-					 * The email card: white in light and dark mode, like most inboxes show it. The editor
-					 * theme styles `.ProseMirror` as the email body (and resets its padding), so the card's
-					 * padding and corners live on this wrapper; the body only grows to fill it. Its content is
-					 * as wide as the rendered email (600px, the React Email container), so lines break like in
-					 * the inbox; narrower screens scroll sideways. It defines the brand tokens for the styles inside.
+					 * The email card, drawn like the sent email: the body background fills it and the
+					 * content is centered at the email's content width (600px unless set), so lines break
+					 * like in the inbox; narrower screens scroll sideways. White in light and dark mode,
+					 * like most inboxes show it. The editor theme styles `.ProseMirror` as the email body
+					 * (and resets its padding), so the card's padding lives on this wrapper, where the
+					 * drag handle sits. It defines the brand tokens for the styles inside.
 					 */}
-					<div className='email-canvas relative mx-auto flex w-[calc(600px+5rem)] shrink-0 grow flex-col overflow-hidden border bg-white px-10 py-8 shadow-xs' style={brandProperties}>
+					<div
+						className='email-canvas relative mx-auto flex shrink-0 grow flex-col overflow-hidden border bg-white px-10 py-8 shadow-xs'
+						style={{ ...brandProperties, backgroundColor: canvas.background, width: `calc(${canvas.contentWidth} + 5rem + 2px)` }}
+					>
 						<EditorContent className='flex flex-1 flex-col [&>.ProseMirror]:flex-1' editor={editor} />
 					</div>
 				</div>
@@ -134,7 +141,7 @@ export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate,
 							</div>
 						</DragHandle>
 					)}
-					<BubbleMenu hideWhenActiveMarks={['link']} hideWhenActiveNodes={['button', 'horizontalRule']} />
+					<BubbleMenu hideWhenActiveMarks={['link']} hideWhenActiveNodes={['button', 'horizontalRule', 'image']} />
 					<BubbleMenu.LinkDefault />
 					<BubbleMenu.ButtonDefault />
 					<BubbleMenu.ImageDefault />

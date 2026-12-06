@@ -253,11 +253,11 @@ const blockNodeUnionSchema = z
 						alignment: z.enum(['left', 'center', 'right']).nullable().optional().describe('Where the image is placed.'),
 						alt: z.string().optional().describe('The alternative text of the image.'),
 						class: classSchema,
-						height: z.string().optional().describe('The height, e.g. "200", or "auto".'),
+						height: z.union([z.string(), z.number()]).optional().describe('The height, e.g. "200", or "auto".'),
 						href: z.string().nullable().optional().describe('Where the image links to, or null for no link.'),
 						src: z.string().optional().describe('The absolute URL of the image (PNG, JPG or GIF).'),
 						style: styleSchema,
-						width: z.string().optional().describe('The width, e.g. "600", or "auto".'),
+						width: z.union([z.string(), z.number()]).optional().describe('The width, e.g. "600", or "auto".'),
 					})
 					.optional(),
 				type: z.literal('image'),

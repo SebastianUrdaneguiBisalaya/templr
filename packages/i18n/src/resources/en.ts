@@ -351,8 +351,8 @@ export const en = {
 				},
 			},
 			brandSections: {
-				hero: { title: 'Hero', description: 'Heading, text, wide image and a button, in your brand' },
-				callToAction: { title: 'Call to action', description: 'Highlighted box with a heading and a button, in your brand' },
+				hero: { title: 'Brand hero', description: 'Heading, text, wide image and a button, in your brand' },
+				callToAction: { title: 'Brand call to action', description: 'Highlighted box with a heading and a button, in your brand' },
 				productGrid: { title: 'Product grid', description: 'Products side by side with photo, price and button, in your brand' },
 				testimonial: { title: 'Customer quote', description: 'A quote with the name and photo of the customer, in your brand' },
 				legalFooter: { title: 'Legal footer', description: 'Notice, address and the legal links of your brand kit' },
@@ -408,7 +408,8 @@ export const en = {
 				emailTitle: 'Email styles',
 				blockTitle: 'Brand tokens',
 				blockDescription: 'Use values of the brand kit for this block instead of fixed ones.',
-				legalVariables: 'Legal links of the brand kit, for links and text: {{variables}}.',
+				legalVariables: 'Legal links of the brand kit, for links and text:',
+				noKitsOption: 'No brand kits',
 				email: {
 					background: 'Background',
 					contentBackground: 'Content background',
@@ -450,6 +451,10 @@ export const en = {
 				set: 'Set',
 				clear: 'Clear {{name}}',
 				clearAll: 'Clear all',
+			},
+			divider: {
+				color: 'Color',
+				thickness: 'Thickness (px)',
 			},
 			spacer: {
 				height: 'Height (px)',

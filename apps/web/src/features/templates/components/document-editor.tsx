@@ -316,6 +316,8 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 	const [galleryOpen, setGalleryOpen] = useState(false);
 	const [componentPickerOpen, setComponentPickerOpen] = useState(false);
 	const [htmlDialogOpen, setHtmlDialogOpen] = useState(false);
+	// Where the block of a dialog goes. Opening a dialog moves the editor's selection, so it is kept when the dialog opens.
+	const insertAt = useRef(0);
 	// The browser image node uploads images; it has the same name, attributes and output as the template one.
 	const imageExtension = useEditorImage({ uploadImage: file => uploadAssetImage(file, workspaceId) });
 	// Column reordering, typing `{{ }}`, showing components and previewing HTML blocks and social icons only change how the document is edited, so the server does not need them.
@@ -343,6 +345,7 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 			category: category('Layout'),
 			command: ({ editor: tiptap, range }) => {
 				tiptap.chain().focus().deleteRange(range).run();
+				insertAt.current = tiptap.state.selection.from;
 				setComponentPickerOpen(true);
 			},
 			description: t('templates.editor.blocks.component.description'),
@@ -354,6 +357,7 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 			category: category('Layout'),
 			command: ({ editor: tiptap, range }) => {
 				tiptap.chain().focus().deleteRange(range).run();
+				insertAt.current = tiptap.state.selection.from;
 				setHtmlDialogOpen(true);
 			},
 			description: t('templates.editor.blocks.html.description'),
@@ -455,6 +459,7 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 				category: category(imageSlashCommand.category),
 				command: ({ editor: tiptap, range }) => {
 					tiptap.chain().focus().deleteRange(range).run();
+					insertAt.current = tiptap.state.selection.from;
 					setGalleryOpen(true);
 				},
 				description: t('templates.editor.blocks.gallery.description'),
@@ -466,6 +471,10 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 			...presets,
 		];
 	}, [components, t]);
+
+	function insertFromDialog(content: TemplateNode) {
+		editor.editorRef.current?.chain().focus().insertContentAt(insertAt.current, content).run();
+	}
 
 	return (
 		<ComponentWorkspaceContext value={workspaceId}>
@@ -480,17 +489,12 @@ export function DocumentCanvas({ components = false, document, editable, editor,
 				sidebar={<EditorSidebar blocks={slashCommands} editable={editable} />}
 				slashCommands={slashCommands}
 			/>
-			<AssetPickerDialog onOpenChange={setGalleryOpen} onPick={src => editor.editorRef.current?.chain().focus().setImage({ src }).run()} open={galleryOpen} workspaceId={workspaceId} />
-			<HtmlEditorDialog
-				html=''
-				onOpenChange={setHtmlDialogOpen}
-				onSave={html => editor.editorRef.current?.chain().focus().insertContent({ attrs: { html }, type: HTML_NODE_TYPE }).run()}
-				open={htmlDialogOpen}
-			/>
+			<AssetPickerDialog onOpenChange={setGalleryOpen} onPick={src => insertFromDialog({ attrs: { src }, type: 'image' })} open={galleryOpen} workspaceId={workspaceId} />
+			<HtmlEditorDialog html='' onOpenChange={setHtmlDialogOpen} onSave={html => insertFromDialog({ attrs: { html }, type: HTML_NODE_TYPE })} open={htmlDialogOpen} />
 			{components && (
 				<ComponentPickerDialog
 					onOpenChange={setComponentPickerOpen}
-					onPick={componentId => editor.editorRef.current?.chain().focus().insertContent({ attrs: { componentId }, type: COMPONENT_NODE_TYPE }).run()}
+					onPick={componentId => insertFromDialog({ attrs: { componentId }, type: COMPONENT_NODE_TYPE })}
 					open={componentPickerOpen}
 					workspaceId={workspaceId}
 				/>

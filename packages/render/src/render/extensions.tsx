@@ -17,14 +17,20 @@ import { COMPONENT_NODE_TYPE, CONTAINER_BLOCK_NODE_TYPE, DEFAULT_CONTAINER_BLOCK
 import { SOCIAL_NETWORKS, SOCIAL_NODE_TYPE, type SocialLink, socialAttributesSchema, socialIconPath } from './social';
 import type { TemplateValues } from './values';
 
+/** An image size: the inspector writes a number, other sources text. */
+const imageSizeSchema = z
+	.union([z.string(), z.number().transform(String)])
+	.transform(size => (size === '' ? 'auto' : size))
+	.default('auto');
+
 const imageAttributesSchema = z.object({
 	alignment: z.enum(['left', 'center', 'right']).catch('center'),
 	alt: z.string().default(''),
-	height: z.string().default('auto'),
+	height: imageSizeSchema,
 	href: z.string().nullable().default(null),
 	src: z.string().default(''),
 	style: z.string().default(''),
-	width: z.string().default('auto'),
+	width: imageSizeSchema,
 });
 
 /**
