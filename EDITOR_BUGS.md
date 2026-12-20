@@ -13,6 +13,7 @@ Found while building 10 email templates in the editor.
 - [x] Social icons were uneven (X looked bigger than the rest) and too close to each other.
 
 - [x] Components and HTML blocks showed the email's dark styles in the editor when the system was in dark mode.
+- [x] Template thumbnails showed the email's dark styles when the system was in dark mode.
 
 ## Missing tools
 
