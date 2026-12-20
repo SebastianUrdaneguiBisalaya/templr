@@ -111,3 +111,14 @@ describe('convertHtmlEmail', () => {
 		expect(!result.ok && result.error.code).toBe('invalid_input');
 	});
 });
+
+describe('convertHtmlEmail button text', () => {
+	test('drops the marks of a button link so the document stays valid', () => {
+		const html =
+			'<table><tr><td><a href="https://example.com" style="display:inline-block;padding:12px 24px;background-color:#d62351;color:#fff"><span style="letter-spacing:1px">Watch</span></a></td></tr></table>';
+		const result = convertHtmlEmail(html);
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		expect(JSON.stringify(result.data.document)).not.toContain('"marks"');
+	});
+});
