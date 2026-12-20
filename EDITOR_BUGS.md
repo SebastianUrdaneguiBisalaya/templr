@@ -9,6 +9,8 @@ Found while building 10 email templates in the editor.
 - [x] Creating a template leaves the user on the list instead of opening the editor.
 
 - [x] Creating a component leaves the user on the list instead of opening its editor.
+- [x] A block with its own dark colors made the editor raise a React "unsupported style property" error.
+- [x] Social icons were uneven (X looked bigger than the rest) and too close to each other.
 
 ## Missing tools
 

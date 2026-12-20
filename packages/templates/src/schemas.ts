@@ -61,6 +61,7 @@ export {
 	type SocialLink,
 	type SocialNetwork,
 	socialAttributesSchema,
+	socialIconGap,
 	socialIconPath,
 	socialLinkSchema,
 } from '@templr/render/social';

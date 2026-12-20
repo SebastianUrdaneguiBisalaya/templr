@@ -14,7 +14,7 @@ import { Container, Img, Link } from 'react-email';
 import { z } from 'zod';
 import type { TemplateBrand } from './brand';
 import { COMPONENT_NODE_TYPE, CONTAINER_BLOCK_NODE_TYPE, DEFAULT_CONTAINER_BLOCK_WIDTH, DEFAULT_SPACER_HEIGHT, HTML_NODE_TYPE, SPACER_NODE_TYPE, spacerHeightSchema } from './document';
-import { SOCIAL_NETWORKS, SOCIAL_NODE_TYPE, type SocialLink, socialAttributesSchema, socialIconPath } from './social';
+import { SOCIAL_NETWORKS, SOCIAL_NODE_TYPE, type SocialLink, socialAttributesSchema, socialIconGap, socialIconPath } from './social';
 import type { TemplateValues } from './values';
 
 /** An image size: the inspector writes a number, other sources text. */
@@ -349,6 +349,7 @@ export function createSocialNode(publicUrl: string, brandLinks: readonly SocialL
 			const links = (attributes.brandLinks ? brandLinks : attributes.links).filter(link => link.url !== '');
 			if (links.length === 0) return null;
 			const size = `${attributes.size}px`;
+			const iconGap = socialIconGap(attributes.size);
 			return (
 				<table border={0} cellPadding={0} cellSpacing={0} role='presentation' style={style} width='100%'>
 					<tbody>
@@ -356,7 +357,7 @@ export function createSocialNode(publicUrl: string, brandLinks: readonly SocialL
 							<td align={attributes.alignment}>
 								{links.map((link, index) => (
 									// biome-ignore lint/suspicious/noArrayIndexKey: links may repeat a network, and the list is rendered once, never reordered.
-									<Link href={link.url} key={index} style={{ display: 'inline-block', padding: '0 4px', textDecoration: 'none' }}>
+									<Link href={link.url} key={index} style={{ display: 'inline-block', padding: `0 ${iconGap}px`, textDecoration: 'none' }}>
 										<Img
 											alt={SOCIAL_NETWORKS[link.network]}
 											height={attributes.size}

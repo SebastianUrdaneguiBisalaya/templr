@@ -114,6 +114,7 @@ export {
 	type SocialLink,
 	type SocialNetwork,
 	socialAttributesSchema,
+	socialIconGap,
 	socialIconPath,
 	socialLinkSchema,
 } from './render/social';
