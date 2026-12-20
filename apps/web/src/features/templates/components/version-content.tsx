@@ -58,7 +58,7 @@ export async function VersionContent({ params }: VersionContentProps) {
 						version={found.data.version}
 						workspaceId={workspace.id}
 					/>
-					<Button render={<Link href={templatePath(found.data.templateId)} />} size='sm' variant='outline'>
+					<Button nativeButton={false} render={<Link href={templatePath(found.data.templateId)} />} size='sm' variant='outline'>
 						<ArrowLeftIcon />
 						{t('templates.versions.backToEditor')}
 					</Button>

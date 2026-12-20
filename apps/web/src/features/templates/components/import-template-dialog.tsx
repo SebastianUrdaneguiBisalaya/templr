@@ -100,7 +100,9 @@ export function ImportTemplateDialog({ workspaceId }: ImportTemplateDialogProps)
 								<Button onClick={() => changeOpen(false)} variant='outline'>
 									{t('templates.import.close')}
 								</Button>
-								<Button render={<Link href={templatePath(imported.template.id)} />}>{t('templates.import.openEditor')}</Button>
+								<Button nativeButton={false} render={<Link href={templatePath(imported.template.id)} />}>
+									{t('templates.import.openEditor')}
+								</Button>
 							</DialogFooter>
 						</>
 					) : (
