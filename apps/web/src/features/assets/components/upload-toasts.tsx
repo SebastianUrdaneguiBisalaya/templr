@@ -7,6 +7,7 @@ import { Progress } from '@templr/ui/components/progress';
 import { createToastManager, Toast, ToastContent, ToastPortal, ToastProvider, ToastViewport, toast, useToastManager } from '@templr/ui/components/toast';
 import { ItemValidationError, isActiveItem, type UploadItem, type UploadItemState, useUploadActions, useUploadEvents, useUploadItem, useUploads, useWarnBeforeUnload } from '@upflowi/react';
 import { XIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ASSET_UPLOAD_REJECTIONS, type UploadContext, type UploadMeta, uploads } from '../uploads';
 
@@ -118,11 +119,13 @@ function UploadToastList() {
 /**
  * Keeps one toast per upload: opens it when the upload is added and closes it
  * when the upload finishes or is removed. When every upload settles, the app's
- * toasts say how many images were uploaded, or that the avatar changed. While any upload runs, closing
+ * toasts say how many images were uploaded, or that the avatar changed, and the
+ * page is refreshed to show them. While any upload runs, closing
  * or reloading the tab asks for confirmation, since that stops the uploads.
  */
 function UploadToastSync() {
 	const { t } = useTranslation();
+	const router = useRouter();
 	const ids = useUploads<readonly string[], UploadContext, UploadMeta>(snapshot => snapshot.items.filter(showsToast).map(item => item.id));
 	const shown = useRef(new Set<string>());
 	useWarnBeforeUnload();
@@ -150,6 +153,8 @@ function UploadToastSync() {
 		onBatchSettled: ({ items }) => {
 			const done = items.filter(item => item.state === 'done');
 			const images = done.filter(item => item.context.kind === 'asset').length;
+			// The confirm action's own refresh does not always reach the open page.
+			if (done.length > 0) router.refresh();
 			if (images > 0) toast.add({ title: t('assets.upload.uploaded', { count: images }), type: 'success' });
 			if (done.some(item => item.context.kind === 'avatar')) toast.add({ title: t('settings.profile.avatarUpdated'), type: 'success' });
 		},
