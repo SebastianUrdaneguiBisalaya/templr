@@ -352,7 +352,8 @@ function blockNodes(children: readonly ChildNode[], counters: Counters): Templat
 			// A link styled as a button, on its own.
 			if (isButtonLink(child) && !hasBlockContent(child)) {
 				flush();
-				const content = trimInline(inlineNodes(child.children, []));
+				// A button holds plain text: the editor schema rejects marks (bold, styled spans...) inside it.
+				const content = trimInline(inlineNodes(child.children, [])).map(({ marks: _marks, ...node }) => node);
 				blocks.push({
 					attrs: { ...(child.attribs.href ? { href: child.attribs.href } : {}), ...(child.attribs.style ? { style: child.attribs.style } : {}) },
 					...(content.length > 0 ? { content } : {}),
