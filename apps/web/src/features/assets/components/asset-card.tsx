@@ -83,7 +83,7 @@ export function AssetCard({ assetId, description, details, folderId, url, worksp
 					>
 						<EllipsisIcon />
 					</DropdownMenuTrigger>
-					<DropdownMenuContent align='end'>
+					<DropdownMenuContent align='end' className='min-w-42'>
 						<DropdownMenuItem onClick={() => setDescribing(true)}>
 							<TextIcon />
 							{t('assets.details.action')}
