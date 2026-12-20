@@ -8,6 +8,8 @@ Found while building 10 email templates in the editor.
 - [x] Dark mode colors are global only: a block with its own background became unreadable in dark mode.
 - [x] Creating a template leaves the user on the list instead of opening the editor.
 
+- [x] Creating a component leaves the user on the list instead of opening its editor.
+
 ## Missing tools
 
 - [x] Web fonts are not loaded in the rendered email.

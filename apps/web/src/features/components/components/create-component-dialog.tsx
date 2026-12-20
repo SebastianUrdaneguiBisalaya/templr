@@ -9,10 +9,12 @@ import { FieldGroup } from '@templr/ui/components/field';
 import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { PlusIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { TextField } from '@/features/forms/text-field';
 import { createComponentAction } from '@/lib/components/actions';
+import { componentPath } from '../paths';
 import { type ComponentNameValues, componentNameFormSchema } from '../schemas';
 
 interface CreateComponentDialogProps {
@@ -20,10 +22,11 @@ interface CreateComponentDialogProps {
 	readonly workspaceId: string;
 }
 
-/** "New component" button and its dialog: creates a component with a blank document; the list refreshes. */
+/** "New component" button and its dialog: creates a component with a blank document and opens its editor. */
 export function CreateComponentDialog({ workspaceId }: CreateComponentDialogProps) {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
+	const router = useRouter();
 	const schema = useMemo(() => componentNameFormSchema(t), [t]);
 	const form = useForm<ComponentNameValues>({ defaultValues: { name: '' }, resolver: zodResolver(schema) });
 
@@ -36,6 +39,7 @@ export function CreateComponentDialog({ workspaceId }: CreateComponentDialogProp
 		toast.add({ title: t('components.form.created', { name: created.data.name }), type: 'success' });
 		form.reset();
 		setOpen(false);
+		router.push(componentPath(created.data.id));
 	}
 
 	return (
