@@ -15,6 +15,13 @@ Found while building 10 email templates in the editor.
 - [x] Components and HTML blocks showed the email's dark styles in the editor when the system was in dark mode.
 - [x] Template thumbnails showed the email's dark styles when the system was in dark mode.
 
+## HTML import
+
+- [x] A template imported from its own downloaded HTML could not be previewed: the import left marks (e.g. a styled span) inside the text of a button, which the editor schema rejects.
+- [ ] Text links lose their color on import (the link mark only keeps the URL), so they turn the browser's blue. Not fixed.
+- [ ] Buttons lose their alignment on import and the dark mode rules are dropped (reported by the import). Not fixed.
+- [ ] HTML copied from a design tool (flex layouts, computed styles) imports with a broken layout: only table-based email HTML maps well to blocks. Not fixed.
+
 ## Missing tools
 
 - [x] Web fonts are not loaded in the rendered email.
