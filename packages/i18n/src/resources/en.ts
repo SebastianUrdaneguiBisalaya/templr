@@ -444,6 +444,18 @@ export const en = {
 					'content-width': 'Content width',
 				},
 			},
+			blockStyle: {
+				font: 'Font',
+				defaultFont: 'Email default',
+				backgroundImage: 'Background image',
+				choose: 'Choose',
+				removeImage: 'Remove background image',
+				imagePosition: 'Image position',
+				imageSize: 'Image size',
+				darkTitle: 'Block colors in dark mode',
+				darkDescription: 'Colors of this block for email clients in dark mode.',
+				dark: { background: 'Background', text: 'Text', border: 'Border' },
+			},
 			darkColors: {
 				title: 'Dark mode',
 				description: 'Optional colors for email clients in dark mode. Without them, each client darkens the email in its own way.',

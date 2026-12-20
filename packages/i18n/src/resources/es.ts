@@ -446,6 +446,18 @@ export const es: Translation = {
 					'content-width': 'Ancho del contenido',
 				},
 			},
+			blockStyle: {
+				font: 'Fuente',
+				defaultFont: 'La del correo',
+				backgroundImage: 'Imagen de fondo',
+				choose: 'Elegir',
+				removeImage: 'Quitar imagen de fondo',
+				imagePosition: 'Posición de la imagen',
+				imageSize: 'Tamaño de la imagen',
+				darkTitle: 'Colores del bloque en modo oscuro',
+				darkDescription: 'Colores de este bloque para los clientes de correo en modo oscuro.',
+				dark: { background: 'Fondo', text: 'Texto', border: 'Borde' },
+			},
 			darkColors: {
 				title: 'Modo oscuro',
 				description: 'Colores opcionales para los clientes de correo en modo oscuro. Sin ellos, cada cliente oscurece el correo a su manera.',

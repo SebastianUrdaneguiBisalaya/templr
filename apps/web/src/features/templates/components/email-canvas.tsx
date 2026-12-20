@@ -1,5 +1,6 @@
 'use client';
 
+import { EMAIL_FONTS } from '@templr/templates/schemas';
 import './email-canvas.css';
 import './variable-chip.css';
 import { offset } from '@floating-ui/dom';
@@ -14,6 +15,9 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { readCanvasStyles } from '../canvas-styles';
 import { useTemplateBrand } from './brand-context';
 import { columnDragRules, type DragTargetKind, dragTargetKind, type Pointer } from './drag-targets';
+
+/** Every web font of the editor. */
+const CANVAS_FONTS_URL = `https://fonts.googleapis.com/css2?${EMAIL_FONTS.flatMap(font => (font.google === null ? [] : [`family=${font.google}`])).join('&')}&display=swap`;
 
 interface EmailCanvasProps {
 	readonly content: Content;
@@ -104,6 +108,8 @@ export function EmailCanvas({ content, editable, extensions, onEditor, onUpdate,
 
 	return (
 		<EditorContext value={context}>
+			{/* The web fonts the blocks can use, so the canvas shows them. */}
+			<link href={CANVAS_FONTS_URL} precedence='default' rel='stylesheet' />
 			<div className='flex min-h-0 flex-1'>
 				<div className='flex min-w-0 flex-1 flex-col overflow-auto bg-muted/30 p-6'>
 					{/*
