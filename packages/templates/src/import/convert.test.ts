@@ -89,7 +89,7 @@ describe('convertHtmlEmail', () => {
 		const { document, report } = convert(EMAIL);
 
 		expect(nodesOf(document).find(node => node.type === 'htmlBlock')?.attrs?.html).toBe('<dl><dt>Term</dt><dd>Definition</dd></dl>');
-		expect(report).toEqual({ darkModeRules: 1, dropped: 0, htmlBlocks: 1, mediaQueries: 1, outlookComments: 2 });
+		expect(report).toEqual({ darkModeRules: 0, dropped: 0, htmlBlocks: 1, mediaQueries: 1, outlookComments: 2 });
 	});
 
 	test('removes scripts and unsafe content', () => {
@@ -120,5 +120,72 @@ describe('convertHtmlEmail button text', () => {
 		expect(result.ok).toBe(true);
 		if (!result.ok) return;
 		expect(JSON.stringify(result.data.document)).not.toContain('"marks"');
+	});
+});
+
+describe('convertHtmlEmail styles', () => {
+	const globalOf = (document: TemplateDocument) => document.content.find(node => node.type === 'globalContent');
+
+	test('reads the link color from the text links, not the buttons', () => {
+		const html =
+			'<p><a href="https://a.test" style="color:#d62351">One</a> <a href="https://b.test" style="color:#D62351">Two</a> <a href="https://c.test" style="color:#111111">Three</a></p>' +
+			'<table><tr><td><a href="https://d.test" style="display:inline-block;padding:10px 20px;background-color:#000000;color:#ffffff">Go</a></td></tr></table>';
+		const result = convertHtmlEmail(html);
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		expect(JSON.stringify(globalOf(result.data.document))).toContain('"value":"#d62351"');
+	});
+
+	test('keeps the alignment of the cell that holds a button', () => {
+		const html = '<table><tr><td align="left"><a href="https://a.test" style="display:inline-block;padding:10px 20px;background-color:#000000;color:#ffffff">Go</a></td></tr></table>';
+		const result = convertHtmlEmail(html);
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		expect(JSON.stringify(result.data.document)).toContain('"alignment":"left"');
+	});
+
+	test('reads the dark colors and does not count them as removed', () => {
+		const css =
+			'@media (prefers-color-scheme: dark){body,body > table > tbody > tr > td{background-color:#0d0b0c !important}body,td,p{color:#f5f0f0 !important}a,a span{color:#e23a63 !important}a.button{background-color:#e23a63 !important}a.button,a.button span{color:#ffffff !important;-webkit-text-fill-color:#ffffff !important}}';
+		const result = convertHtmlEmail(`<html><head><style>${css}</style></head><body><p>Hi</p></body></html>`);
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		const data = JSON.stringify(globalOf(result.data.document));
+		expect(data).toContain('"background":"#0d0b0c"');
+		expect(data).toContain('"text":"#f5f0f0"');
+		expect(data).toContain('"link":"#e23a63"');
+		expect(data).toContain('"buttonBackground":"#e23a63"');
+		expect(data).toContain('"buttonText":"#ffffff"');
+		expect(result.data.report.darkModeRules).toBe(0);
+	});
+
+	test('counts a dark mode query without readable colors as removed', () => {
+		const result = convertHtmlEmail('<html><head><style>@media (prefers-color-scheme: dark){.x{opacity:.5}}</style></head><body><p>Hi</p></body></html>');
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		expect(result.data.report.darkModeRules).toBe(1);
+		expect(globalOf(result.data.document)).toBeUndefined();
+	});
+
+	test('round trips the styles of a rendered template', async () => {
+		const document: TemplateDocument = {
+			content: [
+				{ attrs: { data: { darkColors: { background: '#0d0b0c', link: '#e23a63' } } }, type: 'globalContent' },
+				{ content: [{ marks: [{ attrs: { href: 'https://a.test', target: '_blank' }, type: 'link' }], text: 'Link', type: 'text' }], type: 'paragraph' },
+				{ attrs: { alignment: 'left', href: 'https://b.test' }, content: [{ text: 'Go', type: 'text' }], type: 'button' },
+			],
+			type: 'doc',
+		};
+		const rendered = await renderTemplate({ document });
+		expect(rendered.ok).toBe(true);
+		if (!rendered.ok) return;
+		const result = convertHtmlEmail(rendered.data.html);
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		const data = JSON.stringify(globalOf(result.data.document));
+		expect(data).toContain('"background":"#0d0b0c"');
+		expect(data).toContain('"link":"#e23a63"');
+		expect(JSON.stringify(result.data.document)).toContain('"alignment":"left"');
+		expect(savedTemplateDocumentSchema.safeParse(result.data.document).success).toBe(true);
 	});
 });

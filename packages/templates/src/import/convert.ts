@@ -17,6 +17,7 @@
  * @module
  */
 
+import { type DarkColors, GLOBAL_CONTENT_NODE_TYPE } from '@templr/render/dark-mode';
 import { HTML_NODE_TYPE, htmlBlockBytes, MAX_HTML_BLOCK_BYTES, type TemplateDocument, type TemplateNode } from '@templr/render/document';
 import { TEMPLATE_VARIABLE_TEXT_PATTERN } from '@templr/render/variables';
 import type { ChildNode, Element } from 'domhandler';
@@ -30,7 +31,7 @@ import { MAX_IMPORT_HTML_BYTES } from './limits';
 
 /** What the import simplified or kept as HTML, to tell the user. */
 export interface HtmlImportReport {
-	/** Dark mode rules (`prefers-color-scheme`) removed. */
+	/** Dark mode media queries (`prefers-color-scheme`) where no color could be read, so they were removed. */
 	readonly darkModeRules: number;
 	/** Content without a matching block that did not fit in an HTML block, removed. */
 	readonly dropped: number;
@@ -355,7 +356,11 @@ function blockNodes(children: readonly ChildNode[], counters: Counters): Templat
 				// A button holds plain text: the editor schema rejects marks (bold, styled spans...) inside it.
 				const content = trimInline(inlineNodes(child.children, [])).map(({ marks: _marks, ...node }) => node);
 				blocks.push({
-					attrs: { ...(child.attribs.href ? { href: child.attribs.href } : {}), ...(child.attribs.style ? { style: child.attribs.style } : {}) },
+					attrs: {
+						...(alignmentAround(child) ? { alignment: alignmentAround(child) } : {}),
+						...(child.attribs.href ? { href: child.attribs.href } : {}),
+						...(child.attribs.style ? { style: child.attribs.style } : {}),
+					},
 					...(content.length > 0 ? { content } : {}),
 					type: 'button',
 				});
@@ -377,17 +382,114 @@ function blockNodes(children: readonly ChildNode[], counters: Counters): Templat
 	return blocks;
 }
 
-/** Counts the CSS and comments that cannot be kept: media queries, dark mode rules and Outlook conditional comments. */
-function countUnkept(html: string): Pick<HtmlImportReport, 'darkModeRules' | 'mediaQueries' | 'outlookComments'> {
-	let mediaQueries = 0;
-	let darkModeRules = 0;
-	for (const [, css = ''] of html.matchAll(STYLE_ELEMENT)) {
-		for (const [query] of css.matchAll(MEDIA_QUERY)) {
-			if (DARK_MODE.test(query)) darkModeRules += 1;
-			else mediaQueries += 1;
+/** A hex color as `#rrggbb` in lower case, or `undefined` when it is not a hex color (`rgb()`, names...). */
+function hexColor(value: string): string | undefined {
+	const color = value
+		.replace(/!important/i, '')
+		.trim()
+		.toLowerCase();
+	if (/^#[0-9a-f]{6}$/.test(color)) return color;
+	const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(color);
+	return short ? `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}` : undefined;
+}
+
+/** The value of a CSS property in a list of declarations (`a:b;c:d`), or `undefined`. */
+function declaredValue(declarations: string, property: string): string | undefined {
+	for (const declaration of declarations.split(';')) {
+		const colon = declaration.indexOf(':');
+		if (colon !== -1 && declaration.slice(0, colon).trim().toLowerCase() === property) return declaration.slice(colon + 1).trim();
+	}
+	return undefined;
+}
+
+/** The body of the block that opens at `open` (the index of its `{`), without the braces. */
+function blockBody(css: string, open: number): string {
+	let depth = 0;
+	for (let index = open; index < css.length; index += 1) {
+		if (css[index] === '{') depth += 1;
+		else if (css[index] === '}' && --depth === 0) return css.slice(open + 1, index);
+	}
+	return css.slice(open + 1);
+}
+
+/** The dark colors a dark mode media query sets, read from the rules of Templr's own export (`body`, `a`, `a.button`). */
+function darkColorsOf(body: string): DarkColors {
+	const colors: { -readonly [Name in keyof DarkColors]: DarkColors[Name] } = {};
+	for (const [, selectorList = '', declarations = ''] of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+		const selectors = selectorList.split(',').map(selector => selector.trim());
+		// `[data-ogsc] …` rules repeat the same colors for Outlook.com.
+		if (selectors.some(selector => selector.startsWith('['))) continue;
+		const text = hexColor(declaredValue(declarations, 'color') ?? '');
+		const background = hexColor(declaredValue(declarations, 'background-color') ?? declaredValue(declarations, 'background') ?? '');
+		if (selectors.includes('a.button span') && text) colors.buttonText = text;
+		else if (selectors.includes('a.button') && background) colors.buttonBackground = background;
+		else if (selectors.includes('a') && text) colors.link = text;
+		else if (selectors.includes('body')) {
+			if (background) colors.background = background;
+			if (text) colors.text = text;
 		}
 	}
-	return { darkModeRules, mediaQueries, outlookComments: [...html.matchAll(OUTLOOK_COMMENT)].length };
+	return colors;
+}
+
+/** The dark colors of the dark mode media queries of the HTML, and how many of those queries set none. */
+function readDarkColors(html: string): { readonly colors: DarkColors; readonly unread: number } {
+	let colors: DarkColors = {};
+	let unread = 0;
+	for (const [, css = ''] of html.matchAll(STYLE_ELEMENT)) {
+		for (const match of css.matchAll(MEDIA_QUERY)) {
+			if (!DARK_MODE.test(match[0])) continue;
+			const read = darkColorsOf(blockBody(css, match.index + match[0].length - 1));
+			if (Object.keys(read).length === 0) unread += 1;
+			colors = { ...colors, ...read };
+		}
+	}
+	return { colors, unread };
+}
+
+/** Every element below the given nodes, in document order. */
+function elementsOf(nodes: readonly ChildNode[]): Element[] {
+	return nodes.filter(isElement).flatMap(element => [element, ...elementsOf(element.children)]);
+}
+
+/** The color most text links share, as hex, or `undefined` when there is none. Buttons are links too and are left out. */
+function dominantLinkColor(nodes: readonly ChildNode[]): string | undefined {
+	const counts = new Map<string, number>();
+	for (const element of elementsOf(nodes)) {
+		if (element.name !== 'a' || !element.attribs.href || isButtonLink(element)) continue;
+		const color = hexColor(declaredValue(element.attribs.style ?? '', 'color') ?? '');
+		if (color) counts.set(color, (counts.get(color) ?? 0) + 1);
+	}
+	return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+/** Where the cell or block around an element aligns its content (`align` or `text-align`), or `undefined`. */
+function alignmentAround(element: Element): 'center' | 'left' | 'right' | undefined {
+	for (let parent = element.parent; parent; parent = parent.parent) {
+		if (!isElement(parent)) continue;
+		const value = (parent.attribs.align ?? declaredValue(parent.attribs.style ?? '', 'text-align') ?? '').trim().toLowerCase();
+		if (value === 'left' || value === 'center' || value === 'right') return value;
+	}
+	return undefined;
+}
+
+/** The global content node that holds the link color and the dark colors, or nothing when there are none. */
+function globalContentNodes(linkColor: string | undefined, darkColors: DarkColors): TemplateNode[] {
+	const darkSet = Object.keys(darkColors).length > 0;
+	if (!linkColor && !darkSet) return [];
+	const styles = linkColor ? [{ classReference: 'link', id: 'link', inputs: [{ classReference: 'link', label: 'Color', prop: 'color', type: 'color', value: linkColor }], title: 'Link' }] : [];
+	return [{ attrs: { data: { ...(darkSet ? { darkColors } : {}), ...(styles.length > 0 ? { styles } : {}) } }, type: GLOBAL_CONTENT_NODE_TYPE }];
+}
+
+/** Counts the CSS and comments that cannot be kept: media queries and Outlook conditional comments. Dark mode rules are read by {@link readDarkColors}. */
+function countUnkept(html: string): Pick<HtmlImportReport, 'mediaQueries' | 'outlookComments'> {
+	let mediaQueries = 0;
+	for (const [, css = ''] of html.matchAll(STYLE_ELEMENT)) {
+		for (const [query] of css.matchAll(MEDIA_QUERY)) {
+			if (!DARK_MODE.test(query)) mediaQueries += 1;
+		}
+	}
+	return { mediaQueries, outlookComments: [...html.matchAll(OUTLOOK_COMMENT)].length };
 }
 
 /**
@@ -416,9 +518,11 @@ export function convertHtmlEmail(html: string): TemplatesResult<ConvertedHtmlEma
 		return failure(new TemplatesError('invalid_input', 'The HTML could not be read.', { cause: error instanceof Error ? error : undefined }));
 	}
 	const counters: Counters = { dropped: 0, htmlBlocks: 0 };
-	const content = blockNodes(parseDocument(sanitizeHtml(inlined, SANITIZE_OPTIONS)).children, counters);
+	const children = parseDocument(sanitizeHtml(inlined, SANITIZE_OPTIONS)).children;
+	const content = blockNodes(children, counters);
+	const dark = readDarkColors(html);
 	return success({
-		document: { content: content.length > 0 ? content : [paragraph()], type: 'doc' },
-		report: { ...unkept, dropped: counters.dropped, htmlBlocks: counters.htmlBlocks },
+		document: { content: [...globalContentNodes(dominantLinkColor(children), dark.colors), ...(content.length > 0 ? content : [paragraph()])], type: 'doc' },
+		report: { ...unkept, darkModeRules: dark.unread, dropped: counters.dropped, htmlBlocks: counters.htmlBlocks },
 	});
 }
