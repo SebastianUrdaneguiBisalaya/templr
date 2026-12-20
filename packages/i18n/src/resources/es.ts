@@ -550,7 +550,16 @@ export const es: Translation = {
 		preview: {
 			open: 'Vista previa',
 			title: 'Vista previa',
-			description: 'Completa las variables para ver el email tal como lo recibirán tus destinatarios. Las variables vacías usan su valor por defecto.',
+			description: 'El correo como lo recibirán tus destinatarios. Usa Variables para completar los valores.',
+			variables: {
+				open_one: 'Variables ({{count}})',
+				open_other: 'Variables ({{count}})',
+				title: 'Variables',
+				filled: '{{filled}} de {{total}} completadas',
+				reset: 'Restablecer',
+				search: 'Buscar variables',
+				noMatches: 'Ninguna variable coincide.',
+			},
 			noVariables: 'El email tal como lo recibirán tus destinatarios.',
 			noFallback: 'Sin valor por defecto: no muestra nada si está vacía.',
 			failed: 'No pudimos generar la vista previa. Inténtalo de nuevo.',

@@ -548,7 +548,16 @@ export const en = {
 		preview: {
 			open: 'Preview',
 			title: 'Preview',
-			description: 'Fill in the variables to see the email as your recipients will get it. Empty variables use their fallback.',
+			description: 'The email as your recipients will get it. Use Variables to fill in the values.',
+			variables: {
+				open_one: 'Variables ({{count}})',
+				open_other: 'Variables ({{count}})',
+				title: 'Variables',
+				filled: '{{filled}} of {{total}} filled',
+				reset: 'Reset',
+				search: 'Search variables',
+				noMatches: 'No variables match.',
+			},
 			noVariables: 'The email as your recipients will get it.',
 			noFallback: 'No fallback: renders nothing when empty.',
 			failed: 'We could not render the preview. Please try again.',

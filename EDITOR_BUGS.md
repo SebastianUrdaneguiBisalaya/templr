@@ -22,3 +22,4 @@ Found while building 10 email templates in the editor.
 - [x] No control for the background image of a section or container.
 - [x] No control for the dark colors of a single block.
 - [ ] No image crop tool. Proposed, not built.
+- [x] The preview listed every variable above the email, which does not scale to 15 or 20 variables. They now live in a Variables popover.
