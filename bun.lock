@@ -419,8 +419,8 @@
     "@upflowi/transport-xhr": "0.3.0",
     "@useguardrail/core": "0.1.0",
     "@useguardrail/react": "0.1.0",
-    "@usehotkeys/core": "0.1.0",
-    "@usehotkeys/react": "0.1.1",
+    "@usehotkeys/core": "0.1.1",
+    "@usehotkeys/react": "0.1.2",
     "auth": "1.7.27",
     "babel-plugin-react-compiler": "1.0.0",
     "better-auth": "1.7.27",
@@ -1267,9 +1267,9 @@
 
     "@useguardrail/react": ["@useguardrail/react@0.1.0", "", { "peerDependencies": { "@useguardrail/core": "^0.1.0", "react": ">=18.0.0" } }, "sha512-KA6WVJJ4buESuusu8wntjUWlDTRbmn22fe7zrnvdrkfQMIicfZnN2J8VL6x9PbwoH5J/70a6yPNiTvu47RECfw=="],
 
-    "@usehotkeys/core": ["@usehotkeys/core@0.1.0", "", {}, "sha512-JY2uU39HKpgBCFCmFm3QYlHtWcqOPcotCByutZgJARy/CX7Y0L3dd5XBkJwWgBzisOT401HHLXd53xMaJisRjA=="],
+    "@usehotkeys/core": ["@usehotkeys/core@0.1.1", "", {}, "sha512-+6f8zFJHFl5SyHxUb8E1G0eYdoAoD5cWzePhD/sbyLQC442BxQtbuoPyIxqAwdseck6sco5brN1aLesLnuMHgQ=="],
 
-    "@usehotkeys/react": ["@usehotkeys/react@0.1.1", "", { "peerDependencies": { "@usehotkeys/core": "0.1.0", "react": ">=18.0.0" } }, "sha512-nvIrVjPYX+2vore4oP42A5MQqr3cEGCijzRDjz1WYNYSpAaHIUSZyqS3fxYsewoAoyf5paOmlvqbkfW7sjiOGQ=="],
+    "@usehotkeys/react": ["@usehotkeys/react@0.1.2", "", { "peerDependencies": { "@usehotkeys/core": "0.1.1", "react": ">=18.0.0" } }, "sha512-/ZwpRA0qh4GnZofTKlI4YvXlqGJ0tZ2B3/6e4z7PwQJJi4mXyrGHB5KN6IjXf7i68ykO3XlbQL6dd5KgkWCxjw=="],
 
     "@yuku-core/binding-android-arm64": ["@yuku-core/binding-android-arm64@0.19.0", "", { "os": "android", "cpu": "arm64" }, "sha512-wdL2XmTiZixAOaHk9Z0JJZ8u9Qm8d333Zjpc6gaxXFX+UR5BlsfxZ7a2+2Rm71pamppsPYGUGFq2oVLbh6DISw=="],
 
