@@ -75,9 +75,11 @@ export {
 	templateNodeSchema,
 } from './render/document';
 export { ComponentNode, createSocialNode, createTemplateExtensions, createVariableNode, HtmlNode, ImageNode, SocialNode, SpacerNode, type TemplateExtensionOptions } from './render/extensions';
+export { EMAIL_FONTS, type EmailFont, webFontsUrl } from './render/fonts';
 export { fillHtmlBlocks, sanitizeHtmlBlock, sanitizeHtmlBlocks } from './render/html';
 export { templateDocumentJsonSchema, templateDocumentModelSchema, validateTemplateDocument } from './render/model';
 export { type RenderedTemplate, type RenderTemplateInput, renderTemplate } from './render/render';
+export { BLOCK_DARK_PROPERTIES, COLUMN_STACK_BREAKPOINT } from './render/responsive';
 export { savedTemplateDocumentSchema } from './render/saved';
 export {
 	fillSection,
