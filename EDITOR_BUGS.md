@@ -12,6 +12,8 @@ Found while building 10 email templates in the editor.
 - [x] A block with its own dark colors made the editor raise a React "unsupported style property" error.
 - [x] Social icons were uneven (X looked bigger than the rest) and too close to each other.
 
+- [x] Components and HTML blocks showed the email's dark styles in the editor when the system was in dark mode.
+
 ## Missing tools
 
 - [x] Web fonts are not loaded in the rendered email.
