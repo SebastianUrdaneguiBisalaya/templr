@@ -17,14 +17,14 @@ describe('responsive and dark email HTML', () => {
 	});
 
 	test('moves the dark colors of a block into a class and its rules', async () => {
-		const output = await html({ attrs: { style: 'background-color:#ffffff;--dark-background-color:#111111;--dark-color:#eeeeee' }, content: [paragraph('')], type: 'section' });
+		const output = await html({ attrs: { style: 'background-color:#ffffff;-tplr-dark-background-color:#111111;-tplr-dark-color:#eeeeee' }, content: [paragraph('')], type: 'section' });
 		expect(output).toContain('class="tplr-dk-1"');
 		expect(output).toContain('.tplr-dk-1.tplr-dk-1{background-color:#111111 !important;color:#eeeeee !important');
-		expect(output).not.toContain('--dark-');
+		expect(output).not.toContain('-tplr-dark-');
 	});
 
 	test('drops dark colors that are not hex colors', async () => {
-		const output = await html(paragraph('--dark-color:red}body{display:none'));
+		const output = await html(paragraph('-tplr-dark-color:red}body{display:none'));
 		expect(output).not.toContain('display:none');
 	});
 

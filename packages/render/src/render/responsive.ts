@@ -3,7 +3,7 @@
  * stack on narrow screens and the dark mode colors of single blocks.
  *
  * A block sets its own dark colors with the {@link BLOCK_DARK_PROPERTIES}
- * declarations in its inline style (`--dark-color:#ffffff`). Email clients do
+ * declarations in its inline style (`-tplr-dark-color:#ffffff`). Email clients do
  * not read custom properties reliably, so {@link extractBlockDarkColors} moves
  * them into a class and its `prefers-color-scheme` rules.
  *
@@ -16,9 +16,9 @@ import type { TemplateDocument, TemplateNode } from './document';
 
 /** The inline style declarations that set a block's colors in dark mode. */
 export const BLOCK_DARK_PROPERTIES = {
-	background: '--dark-background-color',
-	border: '--dark-border-color',
-	text: '--dark-color',
+	background: '-tplr-dark-background-color',
+	border: '-tplr-dark-border-color',
+	text: '-tplr-dark-color',
 } as const;
 
 /** The screen width, in CSS pixels, under which columns stack. */
@@ -92,7 +92,7 @@ export function extractBlockDarkColors(document: TemplateDocument): { readonly c
 		const content = node.content?.map(visit);
 		const style = node.attrs?.style;
 		const next = content === undefined ? node : { ...node, content };
-		if (typeof style !== 'string' || !style.includes('--dark-')) return next;
+		if (typeof style !== 'string' || !style.includes('-tplr-dark-')) return next;
 		const split = splitStyle(style);
 		if (Object.keys(split.dark).length === 0) return { ...next, attrs: { ...node.attrs, style: split.style } };
 		const className = `${CLASS_PREFIX}${media.length + 1}`;
