@@ -3,7 +3,7 @@
 import './component-block.css';
 import { useTranslation } from '@templr/i18n/react';
 import { SocialNode } from '@templr/render/extensions';
-import { SOCIAL_NETWORKS, type SocialAttributes, socialAttributesSchema, socialIconPath } from '@templr/templates/schemas';
+import { SOCIAL_NETWORKS, type SocialAttributes, socialAttributesSchema, socialIconGap, socialIconPath } from '@templr/templates/schemas';
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { Share2Icon } from 'lucide-react';
 import { useTemplateBrand } from './brand-context';
@@ -41,7 +41,10 @@ function SocialBlockView({ node }: NodeViewProps) {
 			{links.length === 0 ? (
 				<p className='p-4 text-sm text-muted-foreground'>{t('templates.editor.social.empty')}</p>
 			) : (
-				<div className='flex flex-wrap gap-2 px-2 py-3' style={{ justifyContent: alignment === 'left' ? 'flex-start' : alignment === 'right' ? 'flex-end' : 'center' }}>
+				<div
+					className='flex flex-wrap px-2 py-3'
+					style={{ columnGap: socialIconGap(size) * 2, rowGap: socialIconGap(size), justifyContent: alignment === 'left' ? 'flex-start' : alignment === 'right' ? 'flex-end' : 'center' }}
+				>
 					{links
 						.map((link, position) => ({ ...link, id: `${position}-${link.network}` }))
 						.map(link => (

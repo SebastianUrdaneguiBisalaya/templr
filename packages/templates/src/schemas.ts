@@ -6,6 +6,7 @@
  * @module
  */
 
+export { BLOCK_DARK_PROPERTIES, EMAIL_FONTS } from '@templr/render';
 export { htmlForColorMode, INVERTED_FRAME_FILTER, PREVIEW_COLOR_MODES, type PreviewColorMode } from '@templr/render/color-modes';
 export {
 	DARK_COLOR_NAMES,
@@ -60,6 +61,7 @@ export {
 	type SocialLink,
 	type SocialNetwork,
 	socialAttributesSchema,
+	socialIconGap,
 	socialIconPath,
 	socialLinkSchema,
 } from '@templr/render/social';

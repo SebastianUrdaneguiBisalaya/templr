@@ -66,6 +66,16 @@ export const MIN_SOCIAL_ICON_SIZE = 16;
 /** The largest icon, in pixels. */
 export const MAX_SOCIAL_ICON_SIZE = 64;
 
+/**
+ * The space, in pixels, on each side of an icon: a quarter of its size, and
+ * never under 6, so the gap between two icons is half the icon.
+ *
+ * @param size - The icon size, in pixels.
+ */
+export function socialIconGap(size: number): number {
+	return Math.max(6, Math.round(size / 4));
+}
+
 /** The links a social block can hold. */
 export const MAX_SOCIAL_LINKS = 20;
 

@@ -15,7 +15,9 @@ import { applyBrand, BRAND_VARIABLE_PREFIX, type TemplateBrandInput, templateBra
 import { addDarkMode, parseDarkColors } from './dark-mode';
 import { type TemplateDocument, templateDocumentSchema } from './document';
 import { createTemplateExtensions } from './extensions';
+import { webFontsUrl } from './fonts';
 import { fillHtmlBlocks, sanitizeHtmlBlocks } from './html';
+import { COLUMN_STACK_CSS, extractBlockDarkColors, hasColumns } from './responsive';
 import { omitUnsetBrandLinks } from './sections';
 import { parseTemplateValues, type templateValuesSchema } from './values';
 
@@ -80,12 +82,14 @@ export async function renderTemplate(input: RenderTemplateInput): Promise<Render
 	if (!checked.ok) return checked;
 
 	// Values are filled in before sanitizing, so an unsafe URL in a value is removed too.
-	const document = sanitizeHtmlBlocks(fillHtmlBlocks(branded, values));
+	const filled = sanitizeHtmlBlocks(fillHtmlBlocks(branded, values));
+	const { css: blockDarkCss, document } = extractBlockDarkColors(filled);
 	let editor: Editor | null = null;
 	try {
 		editor = new Editor({ content: document, element: null, extensions });
 		const rendered = await composeReactEmail({ editor, pretty: false });
-		return success({ html: addDarkMode(rendered.unformattedHtml, darkColors.data), text: rendered.text });
+		const html = addHeadTags(rendered.unformattedHtml, headTags(webFontsUrl(document), hasColumns(document) ? COLUMN_STACK_CSS : '', blockDarkCss));
+		return success({ html: addDarkMode(html, darkColors.data), text: rendered.text });
 	} catch (error) {
 		if (error instanceof z.ZodError) {
 			return failure(fromZodError('invalid_document', 'The template document has invalid attributes.', error));
@@ -94,6 +98,19 @@ export async function renderTemplate(input: RenderTemplateInput): Promise<Render
 	} finally {
 		editor?.destroy();
 	}
+}
+
+/** The `<head>` tags of the web fonts, the column stacking and the dark colors of single blocks. */
+function headTags(fonts: string | null, columnsCss: string, darkCss: string): string {
+	const link = fonts === null ? '' : `<link rel="stylesheet" href="${fonts.replaceAll('&', '&amp;')}"/>`;
+	const meta = darkCss === '' ? '' : '<meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/>';
+	const css = `${columnsCss}${darkCss}`;
+	return `${link}${meta}${css === '' ? '' : `<style>${css}</style>`}`;
+}
+
+/** Adds tags at the end of the `<head>`. */
+function addHeadTags(html: string, tags: string): string {
+	return tags === '' ? html : html.replace(/<\/head\s*>/i, match => `${tags}${match}`);
 }
 
 /** The public URL of the social icons without a trailing slash: the given one, else `BETTER_AUTH_URL`, else empty. */

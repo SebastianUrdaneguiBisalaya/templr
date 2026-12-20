@@ -7,6 +7,7 @@
  * @module
  */
 
+import { htmlForColorMode } from '@templr/templates/schemas';
 import type { ActionErrorCode, ActionResult } from '../actions/result';
 
 /**
@@ -60,5 +61,6 @@ function thumbnailErrorStatus(code: ActionErrorCode): number {
  */
 export function thumbnailResponse(result: ActionResult<{ readonly html: string }>): Response {
 	if (!result.ok) return new Response(null, { headers: { 'Cache-Control': 'no-store' }, status: thumbnailErrorStatus(result.error.code) });
-	return new Response(result.data.html, { headers: THUMBNAIL_HEADERS, status: 200 });
+	// The thumbnail is always light: the viewer's dark system must not apply the email's dark styles.
+	return new Response(htmlForColorMode(result.data.html, 'light'), { headers: THUMBNAIL_HEADERS, status: 200 });
 }

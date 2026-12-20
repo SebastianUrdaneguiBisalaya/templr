@@ -90,12 +90,22 @@ const MONO_COLORS: Readonly<Record<Exclude<SocialIconStyle, 'color'>, string>> =
 /** The folder the icons are written to: `public` + {@link SOCIAL_ICONS_PATH}. */
 const OUTPUT = join(import.meta.dir, '..', 'public');
 
+/** How much of the square each logo fills, so every icon looks the same size next to the others. */
+const DEFAULT_FILL = 0.86;
+
+/** Logos that look bigger than the rest at the same size: X is a solid shape that touches every edge. */
+const FILL: Partial<Record<SocialNetwork, number>> = { x: 0.7 };
+
 /** An SVG centered in a transparent square, so wide logos are not stretched when shown square. */
-function square(svg: string): string {
+function square(svg: string, fill: number): string {
 	const size = SOCIAL_ICON_FILE_SIZE;
-	// The outer `<svg>` tag's own size and fit are replaced with the square's.
+	const inner = Math.round(size * fill);
+	const offset = (size - inner) / 2;
+	// The outer `<svg>` tag's own size and fit are replaced with the logo's room in the square.
 	const fitted = svg.replace(/^<svg\b[^>]*>/, tag =>
-		tag.replace(/\s(?:width|height|preserveAspectRatio)="[^"]*"/g, '').replace('<svg', `<svg width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"`)
+		tag
+			.replace(/\s(?:width|height|preserveAspectRatio|x|y)="[^"]*"/g, '')
+			.replace('<svg', `<svg x="${offset}" y="${offset}" width="${inner}" height="${inner}" preserveAspectRatio="xMidYMid meet"`)
 	);
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${fitted}</svg>`;
 }
@@ -118,7 +128,7 @@ async function main() {
 		await mkdir(join(OUTPUT, SOCIAL_ICONS_PATH, style), { recursive: true });
 		for (const network of Object.keys(SOURCES) as SocialNetwork[]) {
 			// `Object.keys` loses the key type; `SOURCES` is a record of exactly these networks.
-			const png = new Resvg(square(iconSvg(network, style))).render().asPng();
+			const png = new Resvg(square(iconSvg(network, style), FILL[network] ?? DEFAULT_FILL)).render().asPng();
 			await writeFile(join(OUTPUT, socialIconPath(network, style)), png);
 			written += 1;
 		}

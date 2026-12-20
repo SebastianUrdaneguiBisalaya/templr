@@ -9,10 +9,12 @@ import { FieldGroup } from '@templr/ui/components/field';
 import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
 import { PlusIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { TextField } from '@/features/forms/text-field';
 import { createTemplateAction } from '@/lib/templates/actions';
+import { templatePath } from '../paths';
 import { type CreateTemplateValues, createTemplateSchema } from '../schemas';
 
 interface CreateTemplateDialogProps {
@@ -20,10 +22,11 @@ interface CreateTemplateDialogProps {
 	readonly workspaceId: string;
 }
 
-/** "New template" button and its dialog: creates a template with a blank document; the list refreshes. */
+/** "New template" button and its dialog: creates a template with a blank document and opens its editor. */
 export function CreateTemplateDialog({ workspaceId }: CreateTemplateDialogProps) {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
+	const router = useRouter();
 	const schema = useMemo(() => createTemplateSchema(t), [t]);
 	const form = useForm<CreateTemplateValues>({ defaultValues: { name: '' }, resolver: zodResolver(schema) });
 
@@ -36,6 +39,7 @@ export function CreateTemplateDialog({ workspaceId }: CreateTemplateDialogProps)
 		toast.add({ title: t('templates.form.created', { name: created.data.name }), type: 'success' });
 		form.reset();
 		setOpen(false);
+		router.push(templatePath(created.data.id));
 	}
 
 	return (

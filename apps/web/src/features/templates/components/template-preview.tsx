@@ -7,11 +7,13 @@ import { htmlForColorMode, INVERTED_FRAME_FILTER, PREVIEW_COLOR_MODES, type Prev
 import { Button } from '@templr/ui/components/button';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@templr/ui/components/field';
 import { Input } from '@templr/ui/components/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@templr/ui/components/input-group';
+import { Popover, PopoverContent, PopoverTrigger } from '@templr/ui/components/popover';
 import { Separator } from '@templr/ui/components/separator';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@templr/ui/components/sheet';
 import { Spinner } from '@templr/ui/components/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@templr/ui/components/toggle-group';
-import { ContrastIcon, DownloadIcon, EyeIcon, InfoIcon, MonitorIcon, MoonIcon, SmartphoneIcon, SunIcon, TabletIcon } from 'lucide-react';
+import { BracesIcon, ContrastIcon, DownloadIcon, EyeIcon, InfoIcon, MonitorIcon, MoonIcon, RotateCcwIcon, SearchIcon, SmartphoneIcon, SunIcon, TabletIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 
@@ -37,6 +39,76 @@ const colorModeSchema = z.enum(PREVIEW_COLOR_MODES);
 
 /** Characters that file names cannot contain on common systems. */
 const UNSAFE_FILE_NAME = /[\\/:*?"<>|]+/g;
+
+/** From how many variables the popover offers a search. */
+const SEARCH_FROM = 8;
+
+interface VariablesPopoverProps {
+	readonly onChange: (values: Readonly<Record<string, string>>) => void;
+	readonly values: Readonly<Record<string, string>>;
+	readonly variables: readonly TemplateVariable[];
+}
+
+/**
+ * "Variables" button and its popover: an input per variable of the template,
+ * in a scrolling list (with a search when there are many). The preview behind
+ * it renders again as the values change, so the email stays in sight.
+ */
+function VariablesPopover({ onChange, values, variables }: VariablesPopoverProps) {
+	const { t } = useTranslation();
+	const [query, setQuery] = useState('');
+	const filled = Object.values(values).filter(value => value !== '').length;
+	const shown = variables.filter(variable => variable.key.toLowerCase().includes(query.trim().toLowerCase()));
+
+	return (
+		<Popover>
+			<PopoverTrigger render={<Button size='sm' variant='outline' />}>
+				<BracesIcon />
+				{t('templates.preview.variables.open', { count: variables.length })}
+			</PopoverTrigger>
+			<PopoverContent align='end' className='w-96 gap-3'>
+				<div className='flex items-center justify-between gap-2'>
+					<div className='flex flex-col'>
+						<h3 className='font-medium'>{t('templates.preview.variables.title')}</h3>
+						<p className='text-xs text-muted-foreground'>{t('templates.preview.variables.filled', { filled, total: variables.length })}</p>
+					</div>
+					<Button disabled={filled === 0} onClick={() => onChange({})} size='xs' variant='ghost'>
+						<RotateCcwIcon />
+						{t('templates.preview.variables.reset')}
+					</Button>
+				</div>
+				{variables.length >= SEARCH_FROM && (
+					<InputGroup>
+						<InputGroupAddon>
+							<SearchIcon />
+						</InputGroupAddon>
+						<InputGroupInput
+							aria-label={t('templates.preview.variables.search')}
+							onChange={event => setQuery(event.target.value)}
+							placeholder={t('templates.preview.variables.search')}
+							value={query}
+						/>
+					</InputGroup>
+				)}
+				<FieldGroup className='max-h-80 gap-4 overflow-auto pr-1'>
+					{shown.length === 0 && <p className='py-4 text-center text-xs text-muted-foreground'>{t('templates.preview.variables.noMatches')}</p>}
+					{shown.map(variable => (
+						<Field key={variable.key}>
+							<FieldLabel htmlFor={`preview-${variable.key}`}>{variable.key}</FieldLabel>
+							<Input
+								id={`preview-${variable.key}`}
+								onChange={event => onChange({ ...values, [variable.key]: event.target.value })}
+								placeholder={variable.fallback ?? undefined}
+								value={values[variable.key] ?? ''}
+							/>
+							{variable.fallback === null && <FieldDescription>{t('templates.preview.noFallback')}</FieldDescription>}
+						</Field>
+					))}
+				</FieldGroup>
+			</PopoverContent>
+		</Popover>
+	);
+}
 
 interface TemplatePreviewProps {
 	/** The download name, without the `.html` extension. */
@@ -130,22 +202,6 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 						<SheetTitle>{t('templates.preview.title')}</SheetTitle>
 						<SheetDescription>{variables.length === 0 ? t('templates.preview.noVariables') : t('templates.preview.description')}</SheetDescription>
 					</SheetHeader>
-					{variables.length > 0 && (
-						<FieldGroup className='max-h-48 shrink-0 overflow-auto px-4'>
-							{variables.map(variable => (
-								<Field key={variable.key}>
-									<FieldLabel htmlFor={`preview-${variable.key}`}>{variable.key}</FieldLabel>
-									<Input
-										id={`preview-${variable.key}`}
-										onChange={event => setValues(current => ({ ...current, [variable.key]: event.target.value }))}
-										placeholder={variable.fallback ?? undefined}
-										value={values[variable.key] ?? ''}
-									/>
-									{variable.fallback === null && <FieldDescription>{t('templates.preview.noFallback')}</FieldDescription>}
-								</Field>
-							))}
-						</FieldGroup>
-					)}
 					<div className='flex flex-wrap items-center justify-between gap-2 px-4'>
 						<div className='flex flex-wrap items-center gap-2'>
 							{/* No spacing: the items join into one group, like a button group. */}
@@ -170,10 +226,13 @@ export function TemplatePreview({ fileName, loadVariables, render }: TemplatePre
 								})}
 							</ToggleGroup>
 						</div>
-						<Button disabled={preview.status !== 'ready'} onClick={download} size='sm'>
-							<DownloadIcon />
-							{t('templates.preview.download')}
-						</Button>
+						<div className='flex items-center gap-2'>
+							{variables.length > 0 && <VariablesPopover onChange={setValues} values={values} variables={variables} />}
+							<Button disabled={preview.status !== 'ready'} onClick={download} size='sm'>
+								<DownloadIcon />
+								{t('templates.preview.download')}
+							</Button>
+						</div>
 					</div>
 					{colorMode !== 'light' && (
 						<p className='flex items-start gap-1.5 px-4 text-xs text-muted-foreground'>

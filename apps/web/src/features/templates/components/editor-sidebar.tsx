@@ -8,6 +8,7 @@ import { COMPONENT_NODE_TYPE, CONTAINER_BLOCK_NODE_TYPE, DEFAULT_SPACER_HEIGHT, 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@templr/ui/components/tabs';
 import { useCurrentEditor } from '@tiptap/react';
 import { BlockBrandProperties } from './block-brand-properties';
+import { BlockStyleProperties } from './block-style-properties';
 import { BrandProperties } from './brand-properties';
 import { DarkColorsProperties } from './dark-colors-properties';
 import { DividerProperties } from './divider-properties';
@@ -127,6 +128,11 @@ export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 												<Inspector.Padding {...context} />
 												<Inspector.Background {...context} />
 												<Inspector.Border {...context} />
+												<BlockStyleProperties
+													nodeType={context.nodeType}
+													onStyleChange={next => context.setAttr('style', next)}
+													style={typeof style === 'string' ? style : ''}
+												/>
 												<BlockBrandProperties onStyleChange={next => context.setAttr('style', next)} style={typeof style === 'string' ? style : ''} />
 											</>
 										);
@@ -143,6 +149,13 @@ export function EditorSidebar({ blocks, editable }: EditorSidebarProps) {
 													<ImageAlignmentProperties alignment={typeof alignment === 'string' ? alignment : 'center'} onChange={next => context.setAttr('alignment', next)} />
 												)}
 												<Inspector.Node />
+												{context.nodeType !== 'image' && (
+													<BlockStyleProperties
+														nodeType={context.nodeType}
+														onStyleChange={next => context.setAttr('style', next)}
+														style={typeof style === 'string' ? style : ''}
+													/>
+												)}
 												<BlockBrandProperties onStyleChange={next => context.setAttr('style', next)} style={typeof style === 'string' ? style : ''} />
 											</>
 										);

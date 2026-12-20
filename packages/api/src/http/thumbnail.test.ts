@@ -7,11 +7,17 @@ function failed(code: ActionErrorCode) {
 }
 
 describe('thumbnailResponse', () => {
+	test("always shows the email in light mode, whatever the viewer's system uses", async () => {
+		const response = thumbnailResponse({ data: { html: '<style>@media (prefers-color-scheme: dark){p{color:#fff}}</style><p>Hi</p>' }, ok: true });
+
+		expect(await response.text()).toContain('@media (max-width: -1px)');
+	});
+
 	test('returns the HTML as a sandboxed, privately cached document', async () => {
 		const response = thumbnailResponse({ data: { html: '<p>Hello</p>' }, ok: true });
 
 		expect(response.status).toBe(200);
-		expect(await response.text()).toBe('<p>Hello</p>');
+		expect(await response.text()).toBe('<style data-templr-preview>:root{color-scheme:light}</style><p>Hello</p>');
 		expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
 		expect(response.headers.get('cache-control')).toBe(`private, max-age=${THUMBNAIL_MAX_AGE_SECONDS}`);
 		expect(response.headers.get('content-security-policy')).toStartWith('sandbox;');

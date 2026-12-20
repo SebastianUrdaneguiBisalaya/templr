@@ -1,5 +1,6 @@
 'use client';
 
+import { htmlForColorMode } from '@templr/templates/schemas';
 import { useRef, useState } from 'react';
 
 interface HtmlFrameProps {
@@ -29,7 +30,8 @@ export function HtmlFrame({ html, title }: HtmlFrameProps) {
 			ref={frame}
 			// Same origin only to measure its height; scripts stay blocked.
 			sandbox='allow-same-origin'
-			srcDoc={html}
+			// The canvas is always light, so the viewer's dark system must not apply the email's dark styles.
+			srcDoc={htmlForColorMode(html, 'light')}
 			style={{ height }}
 			tabIndex={-1}
 			title={title}
