@@ -33,10 +33,10 @@ export async function DevelopersSection() {
 							<ApiKeysPreview />
 						</div>
 						<div className='flex flex-wrap gap-2 pt-2'>
-							<ButtonLink href={reference} size='sm'>
+							<ButtonLink href={reference} size='sm' track='developers_reference'>
 								{t('landing.developers.reference')}
 							</ButtonLink>
-							<ButtonLink href={`${APP_URL}/api/v1/openapi.json`} size='sm' variant='outline'>
+							<ButtonLink href={`${APP_URL}/api/v1/openapi.json`} size='sm' variant='outline' track='developers_openapi'>
 								openapi.json
 							</ButtonLink>
 						</div>

@@ -9,7 +9,7 @@ export async function HeroSection() {
 	const locale = await getLocale();
 
 	return (
-		<section className='pt-[88px] text-center'>
+		<section data-section='hero' className='pt-[88px] text-center'>
 			<Container>
 				<h1 className='mx-auto max-w-[12ch] text-[clamp(44px,7.4vw,92px)] leading-[0.98] font-medium tracking-[-0.045em]'>
 					<span className='block'>{t('landing.hero.title')}</span>
@@ -17,8 +17,10 @@ export async function HeroSection() {
 				</h1>
 				<p className='mx-auto mt-[26px] max-w-[540px] text-lg leading-[1.55] text-ink-soft'>{t('landing.hero.description')}</p>
 				<div className='mt-8 flex flex-wrap justify-center gap-2.5'>
-					<ButtonLink href={SIGN_IN_URL}>{t('landing.hero.start')}</ButtonLink>
-					<ButtonLink href={docsUrl(locale)} variant='ghost'>
+					<ButtonLink href={SIGN_IN_URL} track='hero_start'>
+						{t('landing.hero.start')}
+					</ButtonLink>
+					<ButtonLink href={docsUrl(locale)} variant='ghost' track='hero_docs'>
 						{t('landing.hero.api')}
 					</ButtonLink>
 				</div>

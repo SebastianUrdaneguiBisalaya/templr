@@ -90,7 +90,7 @@ export function Pricing() {
 						<tr>
 							{PLANS.map(plan => (
 								<td key={plan.id} className={`border-b border-l border-line-strong px-6 pt-5 pb-6 ${plan.highlighted ? 'bg-butter' : ''}`}>
-									<ButtonLink href={ctaHref(plan)} size='sm' fullWidth variant={plan.highlighted ? 'primary' : 'ghost'}>
+									<ButtonLink href={ctaHref(plan)} size='sm' fullWidth variant={plan.highlighted ? 'primary' : 'ghost'} track={`pricing_${plan.id}`}>
 										{t(`landing.pricing.plans.${plan.id}.cta`)}
 									</ButtonLink>
 								</td>

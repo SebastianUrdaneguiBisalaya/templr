@@ -60,8 +60,10 @@ export async function SelfHostingSection() {
 							))}
 						</ul>
 						<div className='mt-auto flex flex-wrap gap-2'>
-							<ButtonLink href='#pricing'>{t('landing.selfHosting.cloud.plans')}</ButtonLink>
-							<ButtonLink href={docsUrl(locale, SELF_HOSTING_DOCS_PATH)} variant='ghost'>
+							<ButtonLink href='#pricing' track='self_hosting_plans'>
+								{t('landing.selfHosting.cloud.plans')}
+							</ButtonLink>
+							<ButtonLink href={docsUrl(locale, SELF_HOSTING_DOCS_PATH)} variant='ghost' track='self_hosting_docs'>
 								{t('landing.pricing.plans.selfHosted.cta')}
 							</ButtonLink>
 						</div>
