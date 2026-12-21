@@ -13,10 +13,10 @@ export interface NavbarLink {
 /** The links of the navbar, in order: the sections of the landing page, then the docs. */
 export function navbarLinks(locale: Locale): readonly NavbarLink[] {
 	return [
-		{ label: 'product', href: '#product' },
-		{ label: 'selfHosted', href: '#self-hosted' },
-		{ label: 'pricing', href: '#pricing' },
-		{ label: 'developers', href: '#developers' },
+		{ label: 'product', href: '/#product' },
+		{ label: 'selfHosted', href: '/#self-hosted' },
+		{ label: 'pricing', href: '/#pricing' },
+		{ label: 'developers', href: '/#developers' },
 		{ label: 'docs', href: docsUrl(locale) },
 	];
 }

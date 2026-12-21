@@ -4,6 +4,7 @@ import { AuthLink } from '@/features/auth/components/auth-link';
 import { AuthSection } from '@/features/auth/components/auth-section';
 import { RedirectIfSignedIn } from '@/features/auth/components/redirect-if-signed-in';
 import { SignUpForm } from '@/features/auth/components/sign-up-form';
+import { WithLegalUrls } from '@/features/auth/components/with-legal-urls';
 import { AUTH_PATHS } from '@/features/auth/paths';
 import { getT } from '@/lib/i18n';
 
@@ -25,7 +26,7 @@ export default async function SignUpPage() {
 			}
 			title={t('auth.signUp.title')}
 		>
-			<SignUpForm />
+			<WithLegalUrls>{urls => <SignUpForm legalUrls={urls} />}</WithLegalUrls>
 			<Suspense>
 				<RedirectIfSignedIn />
 			</Suspense>

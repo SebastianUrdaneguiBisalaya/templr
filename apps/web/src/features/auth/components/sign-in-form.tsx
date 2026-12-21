@@ -8,13 +8,14 @@ import { Spinner } from '@templr/ui/components/spinner';
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { TextField } from '@/features/forms/text-field';
+import type { LegalUrls } from '@/features/legal/urls';
 import { type SignInValues, signInSchema } from '../schemas';
 import { GoogleButton } from './google-button';
 import { LegalNotice } from './legal-notice';
 import { useSendCode } from './use-send-code';
 
 /** Sign in with an emailed code or with Google. */
-export function SignInForm() {
+export function SignInForm({ legalUrls }: { readonly legalUrls: LegalUrls }) {
 	const { t } = useTranslation();
 	const sendCode = useSendCode();
 	const schema = useMemo(() => signInSchema(t), [t]);
@@ -30,7 +31,7 @@ export function SignInForm() {
 					{form.formState.isSubmitting && <Spinner data-icon='inline-start' />}
 					{t('auth.sendCode')}
 				</Button>
-				<LegalNotice page='signIn' />
+				<LegalNotice page='signIn' urls={legalUrls} />
 			</FieldGroup>
 		</form>
 	);

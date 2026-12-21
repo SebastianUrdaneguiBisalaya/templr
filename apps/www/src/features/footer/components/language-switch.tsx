@@ -12,13 +12,13 @@ interface LanguageSwitchProps {
 
 /**
  * The `EN / ES` switch of the footer. A language saves the locale in the
- * cookie the proxy reads and loads the landing page again, now in it.
+ * cookie the proxy reads and loads the page again, now in it.
  */
 export function LanguageSwitch({ current, label }: LanguageSwitchProps) {
 	function change(locale: Locale) {
 		if (locale === current) return;
 		document.cookie = serializeLocaleCookie(locale);
-		window.location.assign('/');
+		window.location.reload();
 	}
 
 	return (

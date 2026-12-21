@@ -5,8 +5,10 @@
  * @module
  */
 
-/** The legal pages. */
-export const LEGAL_PATHS = {
+import type { LegalDocumentKind } from '@templr/i18n';
+
+/** The path of each legal page. */
+export const LEGAL_PATHS: Readonly<Record<LegalDocumentKind, string>> = {
 	privacy: '/privacy-policy',
 	terms: '/terms-and-conditions',
-} as const;
+};

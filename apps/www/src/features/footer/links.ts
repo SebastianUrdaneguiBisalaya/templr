@@ -1,4 +1,5 @@
 import type { Locale, Translation } from '@templr/i18n';
+import { LEGAL_PATHS } from '@/features/legal/paths';
 import { docsUrl, REPO_URL, SELF_HOSTING_DOCS_PATH } from '@/lib/site';
 
 /** A text of the footer, as a key of `landing.footer`. */
@@ -23,9 +24,9 @@ export function footerColumns(locale: Locale): readonly FooterColumn[] {
 		{
 			heading: 'product',
 			links: [
-				{ label: 'editor', href: '#editor' },
-				{ label: 'components', href: '#components' },
-				{ label: 'pricing', href: '#pricing' },
+				{ label: 'editor', href: '/#editor' },
+				{ label: 'components', href: '/#components' },
+				{ label: 'pricing', href: '/#pricing' },
 				{ label: 'changelog', href: `${REPO_URL}/releases` },
 			],
 		},
@@ -42,6 +43,8 @@ export function footerColumns(locale: Locale): readonly FooterColumn[] {
 		{
 			heading: 'legal',
 			links: [
+				{ label: 'terms', href: LEGAL_PATHS.terms },
+				{ label: 'privacy', href: LEGAL_PATHS.privacy },
 				{ label: 'license', href: `${REPO_URL}/blob/main/LICENSE` },
 				{ label: 'security', href: `${REPO_URL}/blob/main/SECURITY.md` },
 				{ label: 'codeOfConduct', href: `${REPO_URL}/blob/main/CODE_OF_CONDUCT.md` },
