@@ -11,6 +11,7 @@ export async function McpSection() {
 
 	const labels: McpLabels = {
 		client: t('landing.mcp.demo.client'),
+		composer: { claude: t('landing.mcp.demo.composer.claude'), codex: t('landing.mcp.demo.composer.codex'), gemini: t('landing.mcp.demo.composer.gemini') },
 		connected: t('landing.mcp.demo.connected'),
 		draft: t('landing.mcp.demo.draft'),
 		footer: 'Acme Inc.',
@@ -36,8 +37,8 @@ export async function McpSection() {
 				// Not translated: a variable of the template, which i18next would otherwise fill in.
 				variable: '{{firstName}}',
 			},
+			client: 'claude',
 			id: 'welcome',
-			label: t('landing.mcp.welcome.label'),
 			reply: t('landing.mcp.welcome.reply'),
 		},
 		{
@@ -49,8 +50,8 @@ export async function McpSection() {
 				{ result: t('landing.mcp.results.rendered'), tool: 'preview_template' },
 			],
 			email: { body: t('landing.mcp.change.body'), cta: t('landing.mcp.change.cta'), heading: t('landing.mcp.change.heading'), name: t('landing.mcp.change.name') },
+			client: 'codex',
 			id: 'change',
-			label: t('landing.mcp.change.label'),
 			reply: t('landing.mcp.change.reply'),
 		},
 		{
@@ -62,8 +63,8 @@ export async function McpSection() {
 				{ result: t('landing.mcp.results.created'), tool: 'create_template' },
 			],
 			email: { body: t('landing.mcp.photo.body'), cta: t('landing.mcp.photo.cta'), heading: t('landing.mcp.photo.heading'), name: t('landing.mcp.photo.name') },
+			client: 'gemini',
 			id: 'photo',
-			label: t('landing.mcp.photo.label'),
 			reply: t('landing.mcp.photo.reply'),
 		},
 	];

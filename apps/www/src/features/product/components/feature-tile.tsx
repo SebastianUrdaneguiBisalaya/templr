@@ -10,7 +10,7 @@ interface FeatureTileProps {
 	readonly title: string;
 }
 
-/** A feature of the product: a pastel tile with its text and a mockup of the app. */
+/** A feature of the product: a pastel tile with its text and a mockup of the app, which takes all the height left. */
 export function FeatureTile({ children, className, number, text, title }: FeatureTileProps) {
 	return (
 		<article className={`flex min-w-0 flex-col gap-4 rounded-[22px] p-6 ${className}`}>
@@ -19,7 +19,7 @@ export function FeatureTile({ children, className, number, text, title }: Featur
 				<span className='font-mono text-xs opacity-60'>{number}</span>
 			</div>
 			<p className='max-w-[48ch] text-[14.5px] text-ink-soft'>{text}</p>
-			<div className='app-ui mt-auto overflow-hidden rounded-xl border border-ink bg-background text-sm'>{children}</div>
+			<div className='app-ui flex-1 overflow-hidden rounded-xl border border-ink bg-background text-sm'>{children}</div>
 		</article>
 	);
 }

@@ -22,7 +22,7 @@ export function ComponentsPreview() {
 	const { t } = useTranslation();
 
 	return (
-		<div className='flex flex-col gap-3 p-3'>
+		<div className='flex h-full flex-col gap-3 p-3'>
 			<div className='rounded-md border border-dashed p-2'>
 				<span className='mb-1.5 flex items-center gap-1 text-xs text-muted-foreground'>
 					<BlocksIcon aria-hidden className='size-3' />
@@ -30,10 +30,10 @@ export function ComponentsPreview() {
 				</span>
 				<Header />
 			</div>
-			<div className='grid grid-cols-3 gap-3'>
+			<div className='grid flex-1 grid-cols-3 gap-3'>
 				{TEMPLATES.map(template => (
 					<Card className='gap-0 py-0' key={template}>
-						<div className='flex flex-col gap-1.5 border-b bg-muted p-2'>
+						<div className='flex flex-1 flex-col gap-1.5 border-b bg-muted p-2'>
 							<Header />
 							<span className='h-1 rounded-full bg-neutral-300' />
 							<span className='h-1 w-2/3 rounded-full bg-neutral-300' />

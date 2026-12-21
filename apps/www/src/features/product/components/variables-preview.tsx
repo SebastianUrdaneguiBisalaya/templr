@@ -21,7 +21,7 @@ export function VariablesPreview() {
 	}, []);
 
 	return (
-		<div className='flex flex-col gap-3 p-3' inert>
+		<div className='flex h-full flex-col justify-between gap-3 p-3' inert>
 			<p className='truncate text-lg font-medium'>
 				{t('landing.product.variables.greeting')} {names[step % names.length]},
 			</p>

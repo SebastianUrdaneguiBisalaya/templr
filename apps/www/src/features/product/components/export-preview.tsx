@@ -25,7 +25,7 @@ export function ExportPreview() {
 	const [name, setName] = useState('John Doe');
 
 	return (
-		<div className='flex flex-col gap-3 p-3'>
+		<div className='flex h-full flex-col gap-3 p-3'>
 			<Input aria-label='firstName' className='h-8 text-xs' onChange={event => setName(event.target.value)} value={name} />
 			<div className='flex flex-wrap items-center justify-between gap-2'>
 				<ToggleGroup
@@ -50,7 +50,7 @@ export function ExportPreview() {
 					</Button>
 				</div>
 			</div>
-			<div className={`mx-auto flex flex-col gap-2 rounded-md border bg-white p-3 text-neutral-900 transition-[width] duration-200 ${WIDTHS[device]}`}>
+			<div className={`mx-auto flex flex-1 flex-col gap-2 rounded-md border bg-white p-3 text-neutral-900 transition-[width] duration-200 ${WIDTHS[device]}`}>
 				<p className='truncate text-sm font-semibold'>
 					{t('landing.product.variables.greeting')} {name || t('landing.product.variables.fallback')},
 				</p>

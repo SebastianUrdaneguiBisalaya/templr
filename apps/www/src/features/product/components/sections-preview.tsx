@@ -20,11 +20,11 @@ export function SectionsPreview() {
 	const { t } = useTranslation();
 
 	return (
-		<div className='flex flex-col gap-2 p-3' inert>
+		<div className='flex h-full flex-col gap-2 p-3' inert>
 			<h4 className='text-xs font-medium text-muted-foreground'>{t('templates.editor.blockCategories.sections')}</h4>
-			<div className='grid grid-cols-2 gap-2 sm:grid-cols-4'>
+			<div className='grid flex-1 auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-4'>
 				{SECTIONS.map(([id, Icon]) => (
-					<div className='flex flex-col items-center gap-1.5 rounded-md border bg-background px-2 py-3 text-center text-xs' key={id}>
+					<div className='flex flex-col items-center justify-center gap-1.5 rounded-md border bg-background px-2 py-3 text-center text-xs' key={id}>
 						<Icon className='size-5 text-muted-foreground' />
 						<span className='line-clamp-2'>{t(`templates.editor.sections.presets.${id}.title`)}</span>
 					</div>

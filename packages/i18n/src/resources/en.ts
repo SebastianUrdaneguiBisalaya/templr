@@ -1637,6 +1637,7 @@ export const en = {
 				client: 'Your AI client',
 				connected: 'Templr connected',
 				draft: 'Draft',
+				composer: { claude: 'Reply to Claude…', codex: 'Ask Codex anything', gemini: 'Ask Gemini' },
 				open: 'Open the draft in the editor',
 				unsubscribe: 'Unsubscribe',
 			},
@@ -1652,7 +1653,6 @@ export const en = {
 				described: 'description saved',
 			},
 			welcome: {
-				label: 'Welcome email',
 				ask: 'Create a welcome email for new Acme users. Greet them by first name.',
 				reply: 'Done. I used your default brand kit and a first name variable.',
 				name: 'Welcome',
@@ -1661,7 +1661,6 @@ export const en = {
 				cta: 'Open your dashboard',
 			},
 			change: {
-				label: 'Change a draft',
 				ask: 'Make the Spring sale email shorter and change the button to “Shop the sale”.',
 				reply: 'I shortened the copy and renamed the button. Nothing was published.',
 				name: 'Spring sale',
@@ -1670,7 +1669,6 @@ export const en = {
 				cta: 'Shop the sale',
 			},
 			photo: {
-				label: 'Use my photo',
 				ask: 'Upload the photo at acme.example/product.jpg and announce the launch with it.',
 				reply: 'The photo is in your library with a description, and in the new draft.',
 				name: 'Launch',
@@ -1710,6 +1708,21 @@ export const en = {
 				title: 'Run it with Compose.',
 				text: 'With the bundled PostgreSQL or your own database. For personal, non-commercial use only.',
 				editComment: 'Fill in .env before starting',
+				copyDocker: 'Copy Docker commands',
+				copyAgent: 'Copy prompt for your agent',
+				copied: 'Copied',
+				dockerHint: 'Clone, fill in .env and start with Compose.',
+				agentHint: 'Markdown steps for Claude, Codex or Gemini to install it.',
+				agent: {
+					title: 'Install Templr with Docker',
+					goal: '## Goal\nInstall and start a self-hosted Templr instance on this machine with Docker Compose, then tell me how to open it.',
+					requirements: '## Requirements\nCheck these first and tell me what is missing instead of installing it silently:\n- Docker and Docker Compose, running\n- git',
+					steps: '## Steps\nRun these commands in order:\n\n```bash\n{commands}\n```\n\nStop after creating `.env` and ask me for the values before running the last command.',
+					rules: '## Rules\n- Ask me for `DATABASE_URL` (or use the bundled PostgreSQL), `MAILING_PROVIDER` and the `S3_*` settings. Never invent values or secrets.\n- Do not commit or share the `.env` file.\n- Self-hosting is for personal, non-commercial use only.',
+					verify: '## Verify\nRun `docker compose ps` and check that every service is up. If one fails, read its logs with `docker compose logs` and fix it with me.',
+					docs: '## Docs\nFor anything this prompt does not cover, read:',
+					report: '## When you finish\nReport the URL and port where Templr is running, and anything I still need to configure.',
+				},
 				variables: {
 					database: 'Bundled or external PostgreSQL',
 					mailing: 'SMTP, Resend or Mailgun, for sign-in codes',

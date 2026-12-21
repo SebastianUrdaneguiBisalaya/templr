@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { SegmentedControl } from '@/components/segmented-control';
 import type { McpLabels, McpScenario } from '../types';
+import { McpChat } from './mcp-chat';
+import { MCP_CLIENT_NAMES, McpClientIcon } from './mcp-client-icon';
+import { McpEmailPreview } from './mcp-email-preview';
 import { McpStage } from './mcp-stage';
 
 interface McpDemoProps {
@@ -18,10 +21,34 @@ export function McpDemo({ labels, scenarios }: McpDemoProps) {
 	return (
 		<>
 			<div className='mb-3.5 max-w-full overflow-x-auto'>
-				<SegmentedControl label={labels.selector} onChange={setSelected} options={scenarios.map(item => ({ label: item.label, value: item.id }))} value={selected} />
+				<SegmentedControl
+					label={labels.selector}
+					onChange={setSelected}
+					options={scenarios.map(item => ({
+						label: (
+							<span className='flex items-center gap-2'>
+								<span className='grid size-5 place-items-center rounded-full bg-white'>
+									<McpClientIcon className='size-3.5' client={item.client} />
+								</span>
+								{MCP_CLIENT_NAMES[item.client]}
+							</span>
+						),
+						value: item.id,
+					}))}
+					value={selected}
+				/>
 			</div>
-			<div className='rounded-[28px] bg-peach p-4 sm:p-8'>
-				<McpStage key={scenario.id} labels={labels} scenario={scenario} />
+			<div className='grid rounded-[28px] bg-peach p-4 sm:p-8'>
+				{/* Every scenario takes room here, hidden, so the box is as tall as the tallest and does not jump between tabs. */}
+				{scenarios.map(item => (
+					<div aria-hidden className='pointer-events-none invisible col-start-1 row-start-1 grid gap-5 lg:grid-cols-[1.25fr_1fr]' inert key={item.id}>
+						<McpChat labels={labels} scenario={item} />
+						<McpEmailPreview email={item.email} labels={labels} />
+					</div>
+				))}
+				<div className='col-start-1 row-start-1 grid'>
+					<McpStage key={scenario.id} labels={labels} scenario={scenario} />
+				</div>
 			</div>
 		</>
 	);

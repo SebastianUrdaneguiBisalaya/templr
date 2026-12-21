@@ -1641,6 +1641,7 @@ export const es: Translation = {
 				client: 'Tu cliente de IA',
 				connected: 'Templr conectado',
 				draft: 'Borrador',
+				composer: { claude: 'Responde a Claude…', codex: 'Pregúntale lo que quieras a Codex', gemini: 'Pregúntale a Gemini' },
 				open: 'Abrir el borrador en el editor',
 				unsubscribe: 'Darse de baja',
 			},
@@ -1656,7 +1657,6 @@ export const es: Translation = {
 				described: 'descripción guardada',
 			},
 			welcome: {
-				label: 'Email de bienvenida',
 				ask: 'Crea un email de bienvenida para los nuevos usuarios de Acme. Salúdalos por su nombre.',
 				reply: 'Listo. Usé tu kit de marca predeterminado y una variable para el nombre.',
 				name: 'Bienvenida',
@@ -1665,7 +1665,6 @@ export const es: Translation = {
 				cta: 'Abrir tu panel',
 			},
 			change: {
-				label: 'Cambiar un borrador',
 				ask: 'Acorta el email de la venta de primavera y cambia el botón a “Ver ofertas”.',
 				reply: 'Acorté el texto y cambié el botón. No se publicó nada.',
 				name: 'Venta de primavera',
@@ -1674,7 +1673,6 @@ export const es: Translation = {
 				cta: 'Ver ofertas',
 			},
 			photo: {
-				label: 'Usar mi foto',
 				ask: 'Sube la foto de acme.example/producto.jpg y anuncia el lanzamiento con ella.',
 				reply: 'La foto está en tu biblioteca con una descripción, y en el borrador nuevo.',
 				name: 'Lanzamiento',
@@ -1714,6 +1712,21 @@ export const es: Translation = {
 				title: 'Levántalo con Compose.',
 				text: 'Con el PostgreSQL incluido o tu propia base de datos. Solo para uso personal y no comercial.',
 				editComment: 'Completa el .env antes de iniciar',
+				copyDocker: 'Copiar comandos de Docker',
+				copyAgent: 'Copiar prompt para tu agente',
+				copied: 'Copiado',
+				dockerHint: 'Clona, completa el .env e inicia con Compose.',
+				agentHint: 'Pasos en Markdown para que Claude, Codex o Gemini lo instalen.',
+				agent: {
+					title: 'Instala Templr con Docker',
+					goal: '## Objetivo\nInstala e inicia una instancia self-hosted de Templr en esta máquina con Docker Compose, y luego dime cómo abrirla.',
+					requirements: '## Requisitos\nVerifícalos primero y dime qué falta en lugar de instalarlo en silencio:\n- Docker y Docker Compose, en ejecución\n- git',
+					steps: '## Pasos\nEjecuta estos comandos en orden:\n\n```bash\n{commands}\n```\n\nDetente después de crear `.env` y pídeme los valores antes de ejecutar el último comando.',
+					rules: '## Reglas\n- Pídeme `DATABASE_URL` (o usa el PostgreSQL incluido), `MAILING_PROVIDER` y los ajustes `S3_*`. Nunca inventes valores ni secretos.\n- No hagas commit ni compartas el archivo `.env`.\n- El self-hosting es solo para uso personal y no comercial.',
+					verify: '## Verifica\nEjecuta `docker compose ps` y comprueba que todos los servicios estén activos. Si alguno falla, lee sus logs con `docker compose logs` y corrígelo conmigo.',
+					docs: '## Documentación\nPara lo que este prompt no cubra, lee:',
+					report: '## Al terminar\nDime la URL y el puerto donde corre Templr, y qué me falta por configurar.',
+				},
 				variables: {
 					database: 'PostgreSQL incluido o externo',
 					mailing: 'SMTP, Resend o Mailgun, para los códigos de acceso',
