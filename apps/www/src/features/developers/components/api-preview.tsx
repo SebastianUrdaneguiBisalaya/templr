@@ -1,9 +1,13 @@
 'use client';
 
-import { CodeBlock, CodeBlockContent, CodeBlockCopyButton } from '@templr/ui/components/code-block';
+import { useTranslation } from '@templr/i18n/react';
+import { Button } from '@templr/ui/components/button';
+import { CodeBlock, CodeBlockContent } from '@templr/ui/components/code-block';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@templr/ui/components/tabs';
+import { CopyIcon } from 'lucide-react';
 import { useState } from 'react';
 import { highlight } from '@/lib/highlight';
+import { useCopy } from '@/lib/use-copy';
 
 /** The same render call with each SDK, as their READMEs write it, and over plain HTTP. */
 const SNIPPETS = [
@@ -50,6 +54,8 @@ email, err := client.Templates.Render(ctx, templateID,
 
 /** The render call: a window with a tab per language, as the design draws it. */
 export function ApiPreview() {
+	const copy = useCopy();
+	const { t } = useTranslation();
 	const [language, setLanguage] = useState<string>(SNIPPETS[0].value);
 	const current = SNIPPETS.find(snippet => snippet.value === language) ?? SNIPPETS[0];
 
@@ -63,7 +69,9 @@ export function ApiPreview() {
 						</TabsTrigger>
 					))}
 				</TabsList>
-				<CodeBlockCopyButton className='ml-auto' value={current.code} />
+				<Button aria-label={t('landing.copy.label')} className='ml-auto' onClick={() => copy(current.code)} size='icon-xs' type='button' variant='ghost'>
+					<CopyIcon aria-hidden />
+				</Button>
 			</div>
 			{SNIPPETS.map(snippet => (
 				<TabsContent key={snippet.value} value={snippet.value}>

@@ -3,6 +3,7 @@ import { DM_Sans, Manrope } from 'next/font/google';
 import '../globals.css';
 import { LOCALES } from '@templr/i18n';
 import { I18nProvider } from '@templr/i18n/react';
+import { LandingToaster } from '@/components/landing-toaster';
 import { getLocale, getT } from '@/lib/i18n';
 import { SITE_NAME, SITE_URL } from '@/lib/site';
 
@@ -33,7 +34,10 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
 		// `suppressHydrationWarning`: the docs theme (next-themes) sets the class of `<html>` before hydration.
 		<html lang={locale} suppressHydrationWarning className={`h-full antialiased font-sans ${manrope.variable} ${dmSans.variable}`}>
 			<body className='min-h-full flex flex-col'>
-				<I18nProvider locale={locale}>{children}</I18nProvider>
+				<I18nProvider locale={locale}>
+					{children}
+					<LandingToaster />
+				</I18nProvider>
 			</body>
 		</html>
 	);
