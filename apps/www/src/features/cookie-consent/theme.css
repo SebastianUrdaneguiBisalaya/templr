@@ -13,12 +13,27 @@
 	--c15t-text: var(--color-ink);
 	--c15t-text-muted: var(--color-muted);
 	--c15t-overlay: rgb(17 17 16 / 0.32);
-	--c15t-switch-track: var(--color-line-strong);
-	--c15t-switch-track-active: var(--color-mint);
+	--c15t-switch-track: #c9c8bd;
+	--c15t-switch-track-active: #2fbf71;
 	--c15t-switch-thumb: #fff;
 	--c15t-font-family: var(--font-sans), system-ui, sans-serif;
 	--c15t-radius-sm: 8px;
 	--c15t-radius-md: 999px;
 	--c15t-radius-lg: 22px;
 	--c15t-shadow-lg: 0 18px 48px rgb(17 17 16 / 0.12);
+}
+
+/*
+ * The switches: on hover the track keeps a gray darker than the hovered row
+ * (the default hover color is the row's own, so the switch would fade into it).
+ */
+:root:root [data-slot="switch"] {
+	--switch-background-color-hover: #b3b2a6;
+}
+
+/* The preference rows (accordion): a small radius, not the full pill of the buttons. */
+:root:root [data-testid^="consent-widget-accordion-item"],
+:root:root [data-testid^="consent-widget-accordion-item"] > div,
+:root:root [data-testid^="consent-widget-accordion-trigger"] {
+	border-radius: 12px;
 }
