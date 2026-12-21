@@ -1,4 +1,9 @@
-import { sendGTMEvent } from '@next/third-parties/google';
+/** Pushes an event to the `dataLayer`; the container processes it once it loads. */
+function sendGTMEvent(data: Readonly<Record<string, string | undefined>>): void {
+	// `Window.dataLayer` is declared by @c15t/integrations; the queue may not exist before the container loads.
+	window.dataLayer = window.dataLayer ?? [];
+	window.dataLayer.push(data);
+}
 
 /**
  * The events the landing page sends to the `dataLayer` of Google Tag Manager.

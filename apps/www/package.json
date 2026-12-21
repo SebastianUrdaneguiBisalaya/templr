@@ -13,7 +13,6 @@
   "dependencies": {
     "@c15t/integrations": "catalog:",
     "@c15t/translations": "catalog:",
-    "@next/third-parties": "catalog:",
     "@ridemountainpig/svgl-react": "catalog:",
     "@templr/i18n": "workspace:*",
     "@templr/ui": "workspace:*",
