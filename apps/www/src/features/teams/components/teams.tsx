@@ -12,6 +12,7 @@ const ROLES: readonly Role[] = ['owner', 'admin', 'editor', 'viewer'];
 /** Fake workspaces of the same account, each with a different role. */
 const WORKSPACES = [
 	{ initials: 'LM', name: 'Lumora Marketing', role: 'owner' },
+	{ initials: 'FA', name: 'Fjord Agency', role: 'admin' },
 	{ initials: 'NS', name: 'Northwind Studio', role: 'editor' },
 	{ initials: 'A', name: 'Acme', role: 'viewer' },
 ] as const;
