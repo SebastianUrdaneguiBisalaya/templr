@@ -38,8 +38,13 @@ export interface AssetFolderRepository {
 	rename(workspaceId: string, folderId: string, name: string): Promise<AssetFolderRecord | null>;
 }
 
-/** The ready images of each folder, counted in the select. */
-const assetCount = sql<number>`(SELECT count(*) FROM ${assets} WHERE ${assets.folderId} = ${assetFolders.id} AND ${assets.status} = 'ready')`.mapWith(Number);
+/**
+ * The ready images of each folder, counted in the select. Drizzle leaves the
+ * table off the columns of a single-table select (`"folder_id" = "id"`), so
+ * inside the subquery `id` would be the image's own and nothing would match.
+ * The names are written out: the image is aliased and the folder qualified.
+ */
+const assetCount = sql<number>`(SELECT count(*) FROM ${assets} AS counted WHERE counted.folder_id = ${assetFolders}.id AND counted.status = 'ready')`.mapWith(Number);
 
 const columns = {
 	assetCount,
