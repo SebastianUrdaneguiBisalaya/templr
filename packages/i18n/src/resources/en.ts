@@ -1838,7 +1838,6 @@ export const en = {
 			contents: 'Contents',
 			contentsLabel: 'Contents of the document',
 			disclaimer: 'This summary is for convenience. The full text below is what applies.',
-			also: 'Also read',
 			backHome: 'Back to home',
 		},
 	},

@@ -1,10 +1,8 @@
 import { getLegalDocument, type LegalDocumentKind } from '@templr/i18n';
-import Link from 'next/link';
 import { Container } from '@/components/container';
 import { Footer } from '@/features/footer/components/footer';
 import { Navbar } from '@/features/navbar/components/navbar';
 import { getLocale, getT } from '@/lib/i18n';
-import { LEGAL_PATHS } from '../paths';
 import { LegalSection } from './legal-section';
 
 /** The colors of each document: the header band and the key points. */
@@ -12,8 +10,6 @@ const TONES: Readonly<Record<LegalDocumentKind, { readonly header: string; reado
 	terms: { header: 'bg-lilac', highlights: ['bg-butter', 'bg-mint', 'bg-sky', 'bg-peach'] },
 	privacy: { header: 'bg-mint', highlights: ['bg-sky', 'bg-pink', 'bg-butter', 'bg-lilac'] },
 };
-
-const OTHER: Readonly<Record<LegalDocumentKind, LegalDocumentKind>> = { privacy: 'terms', terms: 'privacy' };
 
 interface LegalPageProps {
 	readonly kind: LegalDocumentKind;
@@ -27,7 +23,6 @@ interface LegalPageProps {
 export async function LegalPage({ kind }: LegalPageProps) {
 	const [locale, t] = await Promise.all([getLocale(), getT()]);
 	const document = getLegalDocument(locale, kind);
-	const other = getLegalDocument(locale, OTHER[kind]);
 	const tone = TONES[kind];
 	const updated = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(document.updated));
 
@@ -42,12 +37,6 @@ export async function LegalPage({ kind }: LegalPageProps) {
 						<p className='mt-6 max-w-[580px] text-[17px] leading-relaxed text-ink-soft'>{document.description}</p>
 						<div className='mt-9 flex flex-wrap items-center gap-3'>
 							<span className='inline-flex h-8 items-center rounded-full bg-white/70 px-3.5 font-mono text-xs text-ink-soft'>{t('landing.legal.updated', { date: updated })}</span>
-							<Link
-								className='inline-flex h-8 items-center rounded-full bg-ink px-3.5 text-[13px] text-white transition-colors duration-200 hover:bg-ink-soft'
-								href={LEGAL_PATHS[OTHER[kind]]}
-							>
-								{t('landing.legal.also')}: {other.title}
-							</Link>
 						</div>
 					</header>
 				</Container>

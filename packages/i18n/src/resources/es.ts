@@ -1842,7 +1842,6 @@ export const es: Translation = {
 			contents: 'Contenido',
 			contentsLabel: 'Contenido del documento',
 			disclaimer: 'Este resumen es solo por comodidad. Lo que aplica es el texto completo de abajo.',
-			also: 'Lee también',
 			backHome: 'Volver al inicio',
 		},
 	},
