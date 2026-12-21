@@ -1637,6 +1637,7 @@ export const en = {
 				client: 'Your AI client',
 				connected: 'Templr connected',
 				draft: 'Draft',
+				composer: { claude: 'Reply to Claude…', codex: 'Ask Codex anything', gemini: 'Ask Gemini' },
 				open: 'Open the draft in the editor',
 				unsubscribe: 'Unsubscribe',
 			},
@@ -1652,7 +1653,6 @@ export const en = {
 				described: 'description saved',
 			},
 			welcome: {
-				label: 'Welcome email',
 				ask: 'Create a welcome email for new Acme users. Greet them by first name.',
 				reply: 'Done. I used your default brand kit and a first name variable.',
 				name: 'Welcome',
@@ -1661,7 +1661,6 @@ export const en = {
 				cta: 'Open your dashboard',
 			},
 			change: {
-				label: 'Change a draft',
 				ask: 'Make the Spring sale email shorter and change the button to “Shop the sale”.',
 				reply: 'I shortened the copy and renamed the button. Nothing was published.',
 				name: 'Spring sale',
@@ -1670,7 +1669,6 @@ export const en = {
 				cta: 'Shop the sale',
 			},
 			photo: {
-				label: 'Use my photo',
 				ask: 'Upload the photo at acme.example/product.jpg and announce the launch with it.',
 				reply: 'The photo is in your library with a description, and in the new draft.',
 				name: 'Launch',

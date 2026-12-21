@@ -1641,6 +1641,7 @@ export const es: Translation = {
 				client: 'Tu cliente de IA',
 				connected: 'Templr conectado',
 				draft: 'Borrador',
+				composer: { claude: 'Responde a Claude…', codex: 'Pregúntale lo que quieras a Codex', gemini: 'Pregúntale a Gemini' },
 				open: 'Abrir el borrador en el editor',
 				unsubscribe: 'Darse de baja',
 			},
@@ -1656,7 +1657,6 @@ export const es: Translation = {
 				described: 'descripción guardada',
 			},
 			welcome: {
-				label: 'Email de bienvenida',
 				ask: 'Crea un email de bienvenida para los nuevos usuarios de Acme. Salúdalos por su nombre.',
 				reply: 'Listo. Usé tu kit de marca predeterminado y una variable para el nombre.',
 				name: 'Bienvenida',
@@ -1665,7 +1665,6 @@ export const es: Translation = {
 				cta: 'Abrir tu panel',
 			},
 			change: {
-				label: 'Cambiar un borrador',
 				ask: 'Acorta el email de la venta de primavera y cambia el botón a “Ver ofertas”.',
 				reply: 'Acorté el texto y cambié el botón. No se publicó nada.',
 				name: 'Venta de primavera',
@@ -1674,7 +1673,6 @@ export const es: Translation = {
 				cta: 'Ver ofertas',
 			},
 			photo: {
-				label: 'Usar mi foto',
 				ask: 'Sube la foto de acme.example/producto.jpg y anuncia el lanzamiento con ella.',
 				reply: 'La foto está en tu biblioteca con una descripción, y en el borrador nuevo.',
 				name: 'Lanzamiento',

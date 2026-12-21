@@ -11,7 +11,14 @@ const HTML = `<!DOCTYPE html>
 <html>
   <body>
     <table width="600">
-      <tr><td><h1>Spring sale</h1></td></tr>`;
+      <tr><td><h1>Spring sale</h1></td></tr>
+      <tr><td><p>Up to 40% off everything.</p></td></tr>
+      <tr><td><a href="https://acme.example/sale">Shop now</a></td></tr>
+      <tr><td><img src="https://acme.example/hero.jpg"></td></tr>
+      <tr><td>Acme Inc. · Lima, Peru</td></tr>
+    </table>
+  </body>
+</html>`;
 
 /** The HTML import dialog of the app: the pasted email, and the file upload. */
 export function ImportPreview() {
@@ -31,7 +38,7 @@ export function ImportPreview() {
 				</Button>
 			</div>
 			<CodeBlock className='min-h-28 flex-1 rounded-md bg-muted/30' size='sm'>
-				<CodeBlockContent>
+				<CodeBlockContent className='overflow-y-hidden'>
 					<span>{highlight(HTML, 'html')}</span>
 				</CodeBlockContent>
 			</CodeBlock>

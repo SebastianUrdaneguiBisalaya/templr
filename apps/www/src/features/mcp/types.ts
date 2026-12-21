@@ -5,10 +5,15 @@ export interface McpCall {
 	readonly tool: string;
 }
 
+/** The AI clients the demo imitates, one per request. */
+export type McpClient = 'claude' | 'codex' | 'gemini';
+
 /** One request to the assistant and what it does with it. */
 export interface McpScenario {
 	readonly ask: string;
 	readonly calls: readonly McpCall[];
+	/** The client that receives the request, which sets how the chat looks. */
+	readonly client: McpClient;
 	/** The draft it leaves. */
 	readonly email: {
 		readonly body: string;
@@ -20,14 +25,14 @@ export interface McpScenario {
 		readonly variable?: string;
 	};
 	readonly id: 'welcome' | 'change' | 'photo';
-	/** The name of the request, in the selector. */
-	readonly label: string;
 	readonly reply: string;
 }
 
 /** The texts of the demo around the scenarios. */
 export interface McpLabels {
 	readonly client: string;
+	/** The placeholder of the message box of each client. */
+	readonly composer: Readonly<Record<McpClient, string>>;
 	readonly connected: string;
 	readonly draft: string;
 	readonly footer: string;
