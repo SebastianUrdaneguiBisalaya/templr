@@ -2,8 +2,9 @@
 
 import { useTranslation } from '@templr/i18n/react';
 import { Button } from '@templr/ui/components/button';
-import { Textarea } from '@templr/ui/components/textarea';
+import { CodeBlock, CodeBlockContent } from '@templr/ui/components/code-block';
 import { FileUpIcon } from 'lucide-react';
+import { highlight } from '@/lib/highlight';
 
 /** The start of the email being imported. */
 const HTML = `<!DOCTYPE html>
@@ -17,7 +18,7 @@ export function ImportPreview() {
 	const { t } = useTranslation();
 
 	return (
-		<div className='flex flex-col gap-3 p-3' inert>
+		<div className='flex h-full flex-col gap-3 p-3' inert>
 			<div>
 				<h4 className='font-medium'>{t('templates.import.title')}</h4>
 				<p className='text-xs text-muted-foreground'>{t('templates.import.description')}</p>
@@ -29,7 +30,11 @@ export function ImportPreview() {
 					{t('templates.import.file')}
 				</Button>
 			</div>
-			<Textarea className='h-28 resize-none font-mono text-xs [field-sizing:fixed]' readOnly value={HTML} />
+			<CodeBlock className='min-h-28 flex-1 rounded-md bg-muted/30' size='sm'>
+				<CodeBlockContent>
+					<span>{highlight(HTML, 'html')}</span>
+				</CodeBlockContent>
+			</CodeBlock>
 			<Button className='self-end' size='sm'>
 				{t('templates.import.submit')}
 			</Button>

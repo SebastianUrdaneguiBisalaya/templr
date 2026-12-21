@@ -1717,6 +1717,8 @@ export const es: Translation = {
 				copyDocker: 'Copiar comandos de Docker',
 				copyAgent: 'Copiar prompt para tu agente',
 				copied: 'Copiado',
+				dockerHint: 'Clona, completa el .env e inicia con Compose.',
+				agentHint: 'Pasos en Markdown para que Claude, Codex o Gemini lo instalen.',
 				agent: {
 					title: 'Instala Templr con Docker',
 					goal: '## Objetivo\nInstala e inicia una instancia self-hosted de Templr en esta máquina con Docker Compose, y luego dime cómo abrirla.',

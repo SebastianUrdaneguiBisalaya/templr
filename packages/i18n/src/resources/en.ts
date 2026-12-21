@@ -1713,6 +1713,8 @@ export const en = {
 				copyDocker: 'Copy Docker commands',
 				copyAgent: 'Copy prompt for your agent',
 				copied: 'Copied',
+				dockerHint: 'Clone, fill in .env and start with Compose.',
+				agentHint: 'Markdown steps for Claude, Codex or Gemini to install it.',
 				agent: {
 					title: 'Install Templr with Docker',
 					goal: '## Goal\nInstall and start a self-hosted Templr instance on this machine with Docker Compose, then tell me how to open it.',

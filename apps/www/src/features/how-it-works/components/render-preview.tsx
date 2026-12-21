@@ -1,4 +1,5 @@
 import { CodeBlock, CodeBlockContent, CodeBlockHeader, CodeBlockTitle } from '@templr/ui/components/code-block';
+import { highlight } from '@/lib/highlight';
 
 /** A call to the render route of the REST API and its answer. */
 const EXAMPLE = `{
@@ -18,7 +19,9 @@ export function RenderPreview() {
 			<CodeBlockHeader>
 				<CodeBlockTitle>POST /api/v1/templates/:id/render</CodeBlockTitle>
 			</CodeBlockHeader>
-			<CodeBlockContent>{EXAMPLE}</CodeBlockContent>
+			<CodeBlockContent>
+				<span>{highlight(EXAMPLE, 'json')}</span>
+			</CodeBlockContent>
 		</CodeBlock>
 	);
 }

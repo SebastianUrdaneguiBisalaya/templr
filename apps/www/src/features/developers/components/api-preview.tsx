@@ -3,7 +3,7 @@
 import { CodeBlock, CodeBlockContent, CodeBlockCopyButton } from '@templr/ui/components/code-block';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@templr/ui/components/tabs';
 import { useState } from 'react';
-import { highlight } from '../highlight';
+import { highlight } from '@/lib/highlight';
 
 /** The same render call with each SDK, as their READMEs write it, and over plain HTTP. */
 const SNIPPETS = [
