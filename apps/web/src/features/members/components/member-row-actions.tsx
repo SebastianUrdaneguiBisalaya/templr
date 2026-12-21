@@ -111,7 +111,7 @@ export function MemberRowActions({ canTransfer, memberId, memberName, role, work
 				<DropdownMenuTrigger render={<Button aria-label={t('members.actions')} size='icon-sm' variant='ghost' />}>
 					<EllipsisIcon />
 				</DropdownMenuTrigger>
-				<DropdownMenuContent align='end'>
+				<DropdownMenuContent align='end' className='min-w-45'>
 					{canUpdate && (
 						<DropdownMenuSub>
 							<DropdownMenuSubTrigger>

@@ -85,6 +85,11 @@ export const en = {
 			placeholder: 'Type a page name…',
 			empty: 'No results.',
 			navigation: 'Navigation',
+			hints: {
+				navigate: 'Navigate',
+				open: 'Open',
+				close: 'Close',
+			},
 		},
 		workspace: {
 			label: 'Workspace',
@@ -899,7 +904,7 @@ export const en = {
 	},
 	apiKeys: {
 		title: 'API keys',
-		description: "Keys let your apps render this workspace's templates through the REST API.",
+		description: "Keys let your apps render this workspace's templates through the REST API or the SDKs.",
 		loadFailed: 'We could not load the API keys. Please try again.',
 		total_one: '{{count}} API key',
 		total_other: '{{count}} API keys',

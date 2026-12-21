@@ -2,9 +2,10 @@
 
 import { useTranslation } from '@templr/i18n/react';
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@templr/ui/components/command';
+import { Kbd, KbdGroup } from '@templr/ui/components/kbd';
 import { SidebarMenuButton, SidebarMenuItem } from '@templr/ui/components/sidebar';
 import { useHotkeys } from '@usehotkeys/react';
-import { SearchIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, CornerDownLeftIcon, SearchIcon } from 'lucide-react';
 import { useState } from 'react';
 import { PermissionGate } from '@/features/permissions/permission-gate';
 import { navItems, navPermission } from '../navigation';
@@ -46,7 +47,7 @@ export function CommandPalette({ billingEnabled, hasWorkspace }: CommandPaletteP
 
 	return (
 		<SidebarMenuItem>
-			<SidebarMenuButton onClick={() => setOpen(true)} tooltip={t('dashboard.commandPalette.trigger')}>
+			<SidebarMenuButton className='bg-sidebar-accent text-sidebar-accent-foreground' onClick={() => setOpen(true)} tooltip={t('dashboard.commandPalette.trigger')}>
 				<SearchIcon />
 				<span>{t('dashboard.commandPalette.trigger')}</span>
 				<HotkeyHint className='ml-auto group-data-[collapsible=icon]:hidden' combo={COMMAND_PALETTE_HOTKEY} />
@@ -67,6 +68,31 @@ export function CommandPalette({ billingEnabled, hasWorkspace }: CommandPaletteP
 							))}
 						</CommandGroup>
 					</CommandList>
+					<div className='flex items-center justify-between gap-4 border-t px-3 py-2 text-xs text-muted-foreground'>
+						<span className='flex items-center gap-1.5'>
+							<KbdGroup>
+								<Kbd>
+									<ArrowUpIcon />
+								</Kbd>
+								<Kbd>
+									<ArrowDownIcon />
+								</Kbd>
+							</KbdGroup>
+							{t('dashboard.commandPalette.hints.navigate')}
+						</span>
+						<div className='flex items-center gap-4'>
+							<span className='flex items-center gap-1.5'>
+								<Kbd>
+									<CornerDownLeftIcon />
+								</Kbd>
+								{t('dashboard.commandPalette.hints.open')}
+							</span>
+							<span className='flex items-center gap-1.5'>
+								<Kbd>Esc</Kbd>
+								{t('dashboard.commandPalette.hints.close')}
+							</span>
+						</div>
+					</div>
 				</Command>
 			</CommandDialog>
 		</SidebarMenuItem>
