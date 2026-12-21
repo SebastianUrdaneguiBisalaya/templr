@@ -6,7 +6,7 @@ import { CHECKOUT_PATH } from '@/features/billing/paths';
 import { type ProxyAccess, proxyAccess, withAccessPass } from '@/lib/billing/access-pass';
 
 /** Pages anyone can open; every other page needs a session. */
-const PUBLIC_PATHS = ['/auth', '/privacy-policy', '/terms-and-conditions'];
+const PUBLIC_PATHS = ['/auth'];
 
 function isPublic(path: string): boolean {
 	return PUBLIC_PATHS.some(prefix => path === prefix || path.startsWith(`${prefix}/`));

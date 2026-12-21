@@ -1479,10 +1479,6 @@ export const en = {
 		editor: 'editor',
 		viewer: 'viewer',
 	},
-	legal: {
-		terms: { title: 'Terms and Conditions' },
-		privacy: { title: 'Privacy Policy' },
-	},
 	landing: {
 		navbar: {
 			label: 'Main',
@@ -1829,9 +1825,21 @@ export const en = {
 			license: 'License',
 			security: 'Security',
 			codeOfConduct: 'Code of conduct',
+			terms: 'Terms and conditions',
+			privacy: 'Privacy policy',
 			copyright: '© {{year}} Templr · PolyForm Noncommercial 1.0.0 · SDKs MIT',
 			createdBy: 'Created by',
 			language: 'Language',
+		},
+		legal: {
+			eyebrow: 'Legal',
+			updated: 'Last updated {{date}}',
+			inShort: 'In short',
+			contents: 'Contents',
+			contentsLabel: 'Contents of the document',
+			disclaimer: 'This summary is for convenience. The full text below is what applies.',
+			also: 'Also read',
+			backHome: 'Back to home',
 		},
 	},
 	metadata: {
