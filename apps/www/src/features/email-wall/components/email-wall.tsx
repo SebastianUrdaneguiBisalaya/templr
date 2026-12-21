@@ -25,8 +25,8 @@ interface EmailWallProps {
 }
 
 /**
- * The wall of emails: columns drifting in alternating directions, which stop
- * under the pointer. With reduced motion they stay still.
+ * The wall of emails: columns drifting in alternating directions without ever
+ * stopping, not even under the pointer. With reduced motion they stay still.
  */
 export function EmailWall({ emails }: EmailWallProps) {
 	const ref = useRef<HTMLDivElement>(null);
@@ -38,26 +38,13 @@ export function EmailWall({ emails }: EmailWallProps) {
 	useEffect(() => {
 		const wall = ref.current;
 		if (!wall || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		const tweens: gsap.core.Tween[] = [];
 		const context = gsap.context(() => {
 			wall.querySelectorAll('[data-column]').forEach((column, index) => {
 				const up = index % 2 === 0;
-				tweens.push(gsap.fromTo(column, { yPercent: up ? 0 : -50 }, { duration: LOOP_SECONDS + index * 6, ease: 'none', repeat: -1, yPercent: up ? -50 : 0 }));
+				gsap.fromTo(column, { yPercent: up ? 0 : -50 }, { duration: LOOP_SECONDS + index * 6, ease: 'none', repeat: -1, yPercent: up ? -50 : 0 });
 			});
 		}, wall);
-		const pause = () => {
-			for (const tween of tweens) tween.pause();
-		};
-		const resume = () => {
-			for (const tween of tweens) tween.resume();
-		};
-		wall.addEventListener('pointerenter', pause);
-		wall.addEventListener('pointerleave', resume);
-		return () => {
-			wall.removeEventListener('pointerenter', pause);
-			wall.removeEventListener('pointerleave', resume);
-			context.revert();
-		};
+		return () => context.revert();
 	}, []);
 
 	return (
