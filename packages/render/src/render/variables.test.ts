@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { HTML_NODE_TYPE, type TemplateDocument, type TemplateNode } from './document';
-import { listInvalidVariableKeys, listTemplateVariables, listTemplateVariableUsages, TEMPLATE_VARIABLE_KEY_PATTERN, TEMPLATE_VARIABLE_TEXT_PATTERN } from './variables';
+import { listInvalidVariableKeys, listTemplateVariables, listTemplateVariableUsages, TEMPLATE_VARIABLE_KEY_PATTERN, TEMPLATE_VARIABLE_TEXT_PATTERN, variablesFromText } from './variables';
 
 const variable = (key: string, fallback: string | null = null): TemplateNode => ({ attrs: { fallback, key }, type: 'variable' });
 const paragraph = (...content: TemplateNode[]): TemplateNode => ({ content, type: 'paragraph' });
@@ -92,5 +92,26 @@ describe('listInvalidVariableKeys', () => {
 
 	test('returns nothing when every key is valid', () => {
 		expect(listInvalidVariableKeys(doc(paragraph(variable('name'), variable('plan_2'))))).toEqual([]);
+	});
+});
+
+describe('variablesFromText', () => {
+	const text = (value: string, marks?: TemplateNode['marks']): TemplateNode => (marks ? { marks, text: value, type: 'text' } : { text: value, type: 'text' });
+
+	test('turns the variables written as text into variable nodes, keeping the rest of the text', () => {
+		expect(variablesFromText([paragraph(text('Your code: {{ verification_code }}. Bye'))])).toEqual([paragraph(text('Your code: '), variable('verification_code'), text('. Bye'))]);
+	});
+
+	test('keeps the marks of the text on the text and on the variable, in nested nodes', () => {
+		const bold = [{ type: 'bold' }];
+		const nested: TemplateNode = { content: [paragraph(text('{{name}}', bold))], type: 'section' };
+
+		expect(variablesFromText([nested])).toEqual([{ content: [paragraph({ attrs: { fallback: null, key: 'name' }, marks: bold, type: 'variable' })], type: 'section' }]);
+	});
+
+	test('leaves brand variables, code and text without variables as they are', () => {
+		const nodes = [paragraph(text('{{brand_privacy_url}}'), text('{{code}}', [{ type: 'code' }]), text('Hello'), text('{{ not valid }}'))];
+
+		expect(variablesFromText(nodes)).toEqual(nodes);
 	});
 });

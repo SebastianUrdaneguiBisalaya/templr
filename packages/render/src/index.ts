@@ -129,5 +129,6 @@ export {
 	type TemplateVariable,
 	type TemplateVariableUsage,
 	templateVariableKeySchema,
+	variablesFromText,
 } from './render/variables';
 export type { RenderFailure, RenderResult, RenderSuccess } from './types';

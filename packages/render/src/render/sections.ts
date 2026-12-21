@@ -31,7 +31,7 @@ export const MAX_SECTION_URL_LENGTH = 2048;
 /** A text slot: plain text, which may contain `{{ variables }}`. */
 export const sectionTextSlotSchema = z.string().trim().min(1).max(MAX_SECTION_TEXT_LENGTH);
 
-/** A URL: absolute (`https://…`, `mailto:…`) or a `{{ variable }}`. */
+/** A URL: absolute (`https://…`, `mailto:…`), a brand variable (`{{ brand_privacy_url }}`) or the merge tag of the email provider, which stays as written. */
 const urlSchema = z.string().trim().min(1).max(MAX_SECTION_URL_LENGTH);
 
 /** An image slot: where the image is and its alternative text. */
@@ -42,7 +42,9 @@ export const sectionImageSlotSchema = z.strictObject({
 
 /** A link slot: the text that is shown and where it goes. */
 export const sectionLinkSlotSchema = z.strictObject({
-	href: urlSchema.describe('Where the link goes: an absolute URL or a {{variable}}.'),
+	href: urlSchema.describe(
+		'Where the link goes: an absolute URL. Variables are not filled in URLs: a `{{brand_x}}` variable of the brand kit is, and anything else, such as the merge tag of the email provider (`{{unsubscribe_url}}`), stays as written for the provider to fill.'
+	),
 	label: sectionTextSlotSchema.describe('The text of the link.'),
 });
 

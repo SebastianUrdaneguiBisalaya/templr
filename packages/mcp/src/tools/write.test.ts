@@ -55,6 +55,21 @@ describe('create_template', () => {
 		expect(log).toEqual([{ actor: { id: 'key-1', type: 'api_key' }, workspaceId: WORKSPACE_ID }]);
 	});
 
+	test('turns the variables written as text into variables, in sections and in documents', async () => {
+		const { data, writer } = setup();
+		const document = { content: [{ content: [{ text: 'Code: {{ verification_code }}', type: 'text' }], type: 'paragraph' }], type: 'doc' };
+
+		await createTemplate(writer, WRITE_ACCESS, createTemplateInputSchema.parse({ name: 'Sections', sections: [{ content: { text: 'Hi {{ first_name }}', title: 'Welcome' }, key: 'hero' }] }));
+		const fromSections = JSON.stringify(data.templates.at(-1)?.document);
+		await createTemplate(writer, WRITE_ACCESS, createTemplateInputSchema.parse({ document, name: 'Document' }));
+		const fromDocument = JSON.stringify(data.templates.at(-1)?.document);
+
+		expect(fromSections).toContain('"type":"variable"');
+		expect(fromSections).toContain('"key":"first_name"');
+		expect(fromDocument).toContain('"key":"verification_code"');
+		expect(fromDocument).not.toContain('{{');
+	});
+
 	test('returns the problems of invalid sections and documents', async () => {
 		const { log, writer } = setup();
 

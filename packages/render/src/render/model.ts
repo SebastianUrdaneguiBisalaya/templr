@@ -91,7 +91,13 @@ const markSchema = z
 				attrs: z
 					.strictObject({
 						class: classSchema,
-						href: z.string().nullable().optional().describe('Where the link goes: an absolute URL, e.g. "https://acme.com", or a {{variable}}.'),
+						href: z
+							.string()
+							.nullable()
+							.optional()
+							.describe(
+								'Where the link goes: an absolute URL, e.g. "https://acme.com". Variables are not filled in URLs: a `{{brand_x}}` variable of the brand kit is, and anything else, such as the merge tag of the email provider (`{{unsubscribe_url}}`), stays as written for the provider to fill.'
+							),
 						rel: z.string().nullable().optional(),
 						'ses:no-track': htmlAttributeSchema,
 						style: styleSchema,
@@ -238,7 +244,12 @@ const blockNodeUnionSchema = z
 					.strictObject({
 						alignment: z.enum(['left', 'center', 'right']).nullable().optional().describe('Where the button is placed.'),
 						class: classSchema,
-						href: z.string().optional().describe('Where the button goes: an absolute URL or a {{variable}}.'),
+						href: z
+							.string()
+							.optional()
+							.describe(
+								'Where the button goes: an absolute URL. Variables are not filled in URLs: a `{{brand_x}}` variable of the brand kit is, and anything else, such as the merge tag of the email provider (`{{unsubscribe_url}}`), stays as written for the provider to fill.'
+							),
 						style: styleSchema,
 					})
 					.optional(),
