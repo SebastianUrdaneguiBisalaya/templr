@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 const KEYS = [
 	{ expiresAt: new Date(Date.UTC(2027, 2, 4)), name: 'production', scope: 'read' },
 	{ expiresAt: null, name: 'staging', scope: 'write' },
+	{ expiresAt: new Date(Date.UTC(2027, 5, 18)), name: 'ci', scope: 'read' },
 ] as const;
 
 /** The colors of each scope, the tones of the scope badges of the app. */

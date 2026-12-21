@@ -1625,6 +1625,7 @@ export const en = {
 			keys: {
 				production: 'Production server',
 				staging: 'Staging',
+				ci: 'CI pipeline',
 			},
 		},
 		mcp: {

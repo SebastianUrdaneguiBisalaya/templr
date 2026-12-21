@@ -25,12 +25,14 @@ export async function DevelopersSection() {
 					aside={<p className='max-w-[420px] text-[16.5px] text-ink-soft'>{t('landing.developers.description')}</p>}
 				/>
 				<div className='rounded-[22px] bg-sky px-4 py-8 sm:p-11'>
-					<div className='mx-auto flex max-w-[720px] flex-col gap-3.5'>
-						<div className='app-ui overflow-hidden rounded-2xl border border-ink bg-background text-sm'>
-							<ApiPreview />
-						</div>
-						<div className='app-ui overflow-hidden rounded-2xl border border-ink bg-background px-2 py-1 text-sm'>
-							<ApiKeysPreview />
+					<div className='mx-auto flex max-w-[720px] flex-col gap-3.5 lg:max-w-none'>
+						<div className='flex flex-col gap-3.5 lg:grid lg:grid-cols-2'>
+							<div className='app-ui min-w-0 overflow-hidden rounded-2xl border border-ink bg-background text-sm'>
+								<ApiPreview />
+							</div>
+							<div className='app-ui min-w-0 overflow-hidden rounded-2xl border border-ink bg-background px-2 py-1 text-sm'>
+								<ApiKeysPreview />
+							</div>
 						</div>
 						<div className='flex flex-wrap gap-2 pt-2'>
 							<ButtonLink href={reference} size='sm' track='developers_reference'>

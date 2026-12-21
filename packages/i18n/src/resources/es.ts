@@ -1629,6 +1629,7 @@ export const es: Translation = {
 			keys: {
 				production: 'Servidor de producción',
 				staging: 'Pruebas',
+				ci: 'Pipeline de CI',
 			},
 		},
 		mcp: {
