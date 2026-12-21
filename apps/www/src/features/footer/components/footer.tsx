@@ -1,3 +1,4 @@
+import { ConsentDialogLink } from 'c15t/next';
 import Link from 'next/link';
 import { Container } from '@/components/container';
 import { Logo } from '@/components/logo';
@@ -49,6 +50,7 @@ export async function Footer() {
 								Sebastian Urdanegui
 							</TextLink>
 						</span>
+						<ConsentDialogLink className='transition-colors duration-200 hover:text-ink'>{t('landing.footer.cookiePreferences')}</ConsentDialogLink>
 						<LanguageSwitch current={locale} label={t('landing.footer.language')} />
 					</span>
 				</div>

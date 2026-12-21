@@ -12,7 +12,7 @@ export async function CtaSection() {
 	const locale = await getLocale();
 
 	return (
-		<section className='py-32'>
+		<section data-section='cta' className='py-32'>
 			<Container>
 				<div className='grid overflow-hidden rounded-[22px] border border-line-strong md:grid-cols-[1.4fr_1fr]'>
 					<div className='bg-mint px-6 py-12 md:px-12 md:py-[72px]'>
@@ -25,10 +25,10 @@ export async function CtaSection() {
 					<div className='flex flex-col justify-end gap-4 border-t border-line-strong px-6 py-8 md:border-t-0 md:border-l md:p-12'>
 						<p className='text-ink-soft'>{t('landing.cta.description')}</p>
 						<div className='flex flex-wrap gap-2'>
-							<ButtonLink href='#pricing'>
+							<ButtonLink href='#pricing' track='cta_plans'>
 								{t('landing.cta.cloud')} <span aria-hidden='true'>→</span>
 							</ButtonLink>
-							<ButtonLink href={docsUrl(locale, SELF_HOSTING_DOCS_PATH)} variant='ghost'>
+							<ButtonLink href={docsUrl(locale, SELF_HOSTING_DOCS_PATH)} variant='ghost' track='cta_self_host'>
 								{t('landing.cta.selfHost')}
 							</ButtonLink>
 						</div>

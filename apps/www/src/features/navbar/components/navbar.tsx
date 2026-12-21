@@ -33,7 +33,7 @@ export async function Navbar() {
 				</nav>
 				<div className='col-start-3 flex items-center gap-2 justify-self-end'>
 					<NavbarItem href={SIGN_IN_URL} label={t('landing.navbar.signIn')} />
-					<ButtonLink href={SIGN_UP_URL} size='sm'>
+					<ButtonLink href={SIGN_UP_URL} size='sm' track='navbar_sign_up'>
 						{t('landing.navbar.getStarted')}
 					</ButtonLink>
 				</div>

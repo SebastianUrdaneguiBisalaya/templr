@@ -24,14 +24,17 @@ interface ButtonLinkProps {
 	readonly fullWidth?: boolean;
 	readonly href: string;
 	readonly size?: ButtonSize;
+	/** The id of the click event sent to Google Tag Manager (`data-track`), once the visitor accepts analytics. */
+	readonly track?: string;
 	readonly variant?: ButtonVariant;
 }
 
 /** A link shaped as a pill button, the calls to action of the landing page. On hover only its background changes; it never moves. */
-export function ButtonLink({ href, children, fullWidth = false, variant = 'primary', size = 'default' }: ButtonLinkProps) {
+export function ButtonLink({ href, children, fullWidth = false, variant = 'primary', size = 'default', track }: ButtonLinkProps) {
 	return (
 		<Link
 			href={href}
+			data-track={track}
 			className={`inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors duration-200 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''}`}
 		>
 			{children}
