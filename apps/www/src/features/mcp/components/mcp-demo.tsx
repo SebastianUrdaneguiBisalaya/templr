@@ -46,7 +46,7 @@ export function McpDemo({ labels, scenarios }: McpDemoProps) {
 						<McpEmailPreview email={item.email} labels={labels} />
 					</div>
 				))}
-				<div className='col-start-1 row-start-1'>
+				<div className='col-start-1 row-start-1 grid'>
 					<McpStage key={scenario.id} labels={labels} scenario={scenario} />
 				</div>
 			</div>
