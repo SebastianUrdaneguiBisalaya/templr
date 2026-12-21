@@ -1703,6 +1703,11 @@ export const es: Translation = {
 				},
 			},
 		},
+		copy: {
+			copied: 'Copiado al portapapeles',
+			failed: 'No pudimos copiar. Selecciona el texto y cópialo a mano.',
+			label: 'Copiar',
+		},
 		selfHosting: {
 			title: 'Tu servidor',
 			titleMuted: 'o el nuestro.',
@@ -1714,7 +1719,6 @@ export const es: Translation = {
 				editComment: 'Completa el .env antes de iniciar',
 				copyDocker: 'Copiar comandos de Docker',
 				copyAgent: 'Copiar prompt para tu agente',
-				copied: 'Copiado',
 				dockerHint: 'Clona, completa el .env e inicia con Compose.',
 				agentHint: 'Pasos en Markdown para que Claude, Codex o Gemini lo instalen.',
 				agent: {

@@ -1699,6 +1699,11 @@ export const en = {
 				},
 			},
 		},
+		copy: {
+			copied: 'Copied to the clipboard',
+			failed: 'We could not copy. Select the text and copy it by hand.',
+			label: 'Copy',
+		},
 		selfHosting: {
 			title: 'Your server',
 			titleMuted: 'or ours.',
@@ -1710,7 +1715,6 @@ export const en = {
 				editComment: 'Fill in .env before starting',
 				copyDocker: 'Copy Docker commands',
 				copyAgent: 'Copy prompt for your agent',
-				copied: 'Copied',
 				dockerHint: 'Clone, fill in .env and start with Compose.',
 				agentHint: 'Markdown steps for Claude, Codex or Gemini to install it.',
 				agent: {

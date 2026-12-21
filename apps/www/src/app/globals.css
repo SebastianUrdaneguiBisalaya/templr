@@ -23,6 +23,7 @@
 @source "../../../../packages/ui/src/components/table.tsx";
 @source "../../../../packages/ui/src/components/tabs.tsx";
 @source "../../../../packages/ui/src/components/textarea.tsx";
+@source "../../../../packages/ui/src/components/toast.tsx";
 @source "../../../../packages/ui/src/components/toggle.tsx";
 @source "../../../../packages/ui/src/components/toggle-group.tsx";
 
