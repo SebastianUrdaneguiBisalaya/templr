@@ -273,7 +273,7 @@ export const legalEs: LegalDocuments = {
 				blocks: [
 					{
 						type: 'paragraph',
-						text: 'El responsable del tratamiento de los datos personales descritos aquí es Sebastian Marat Urdanegui Bisalaya (“el autor”, “nosotros”), desde Perú, como titular de los bancos de datos personales de Templr, de acuerdo con la Ley de Protección de Datos Personales (Ley 29733) y su reglamento.',
+						text: 'El responsable del tratamiento de los datos personales descritos aquí es Sebastian Marat Urdanegui Bisalaya (“el autor”, “nosotros”), desde Perú, de acuerdo con la Ley de Protección de Datos Personales (Ley 29733) y su reglamento.',
 					},
 					{ type: 'paragraph', text: 'Puedes contactarnos en sebasurdanegui@gmail.com o por https://sebastianurdanegui.com.' },
 				],
@@ -319,7 +319,7 @@ export const legalEs: LegalDocuments = {
 							'enviar los emails de la plataforma: códigos de inicio de sesión, invitaciones y notificaciones de seguridad;',
 							'avisarte del lanzamiento de la versión hosteada, si te uniste a la lista de espera;',
 							'mantener el servicio seguro, prevenir abusos y corregir errores;',
-							'procesar pagos y cumplir deberes tributarios y contables, cuando los planes estén a la venta;',
+							'procesar pagos y cumplir nuestras obligaciones legales, cuando los planes estén a la venta;',
 							'responder tus solicitudes y cumplir nuestras obligaciones legales.',
 						],
 					},
@@ -349,7 +349,7 @@ export const legalEs: LegalDocuments = {
 					},
 					{
 						type: 'note',
-						text: 'Templr nunca recibe, ve ni guarda números de tarjeta, códigos de seguridad ni otras credenciales de pago. Solo recibimos el estado y el identificador del pago, para activar tu plan y emitir comprobantes.',
+						text: 'Templr nunca recibe, ve ni guarda números de tarjeta, códigos de seguridad ni otras credenciales de pago. Solo recibimos el estado y el identificador del pago, para activar tu plan.',
 					},
 				],
 			},

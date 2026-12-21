@@ -270,7 +270,7 @@ export const legalEn: LegalDocuments = {
 				blocks: [
 					{
 						type: 'paragraph',
-						text: 'The person responsible for the processing of the personal data described here is Sebastian Marat Urdanegui Bisalaya (“the author”, “we”, “us”), from Peru, as owner of the personal data banks of Templr, in accordance with the Personal Data Protection Law (Law 29733) and its regulations.',
+						text: 'The person responsible for the processing of the personal data described here is Sebastian Marat Urdanegui Bisalaya (“the author”, “we”, “us”), from Peru, in accordance with the Personal Data Protection Law (Law 29733) and its regulations.',
 					},
 					{ type: 'paragraph', text: 'You can contact us at sebasurdanegui@gmail.com or through https://sebastianurdanegui.com.' },
 				],
@@ -316,7 +316,7 @@ export const legalEn: LegalDocuments = {
 							'to send platform emails: sign-in codes, invitations and security notifications;',
 							'to tell you about the launch of the hosted version, if you joined the waitlist;',
 							'to keep the service secure, prevent abuse and fix errors;',
-							'to process payments and meet tax and accounting duties, once plans are on sale;',
+							'to process payments and meet our legal duties, once plans are on sale;',
 							'to answer your requests and meet our legal obligations.',
 						],
 					},
@@ -346,7 +346,7 @@ export const legalEn: LegalDocuments = {
 					},
 					{
 						type: 'note',
-						text: 'Templr never receives, sees or stores card numbers, security codes or other payment credentials. We only receive the status and the identifier of the payment, to activate your plan and issue receipts.',
+						text: 'Templr never receives, sees or stores card numbers, security codes or other payment credentials. We only receive the status and the identifier of the payment, to activate your plan.',
 					},
 				],
 			},
