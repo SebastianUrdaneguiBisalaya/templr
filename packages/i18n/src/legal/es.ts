@@ -171,6 +171,10 @@ export const legalEs: LegalDocuments = {
 						type: 'paragraph',
 						text: 'Templr funciona con servicios que tú eliges o que lo respaldan, como Google para iniciar sesión, tu proveedor de correo, un bucket compatible con S3 para las imágenes y Mercado Pago para los pagos. Esos servicios tienen sus propios términos y políticas de privacidad, y no somos responsables de ellos.',
 					},
+					{
+						type: 'paragraph',
+						text: 'Si aceptas las cookies de analítica, este sitio web también usa Google Tag Manager y Google Analytics para medir cómo se usa. Están desactivados hasta que los aceptes, y puedes cambiar tu elección en cualquier momento desde el pie de página. La sección Cookies de la Política de Privacidad explica qué hacen.',
+					},
 				],
 			},
 			{
@@ -260,7 +264,7 @@ export const legalEs: LegalDocuments = {
 		highlights: [
 			{
 				title: 'Recopilamos poco',
-				text: 'En este sitio web usamos una cookie de idioma y, si lo pides, tu email para la lista de espera. No vendemos tus datos ni usamos rastreadores de publicidad.',
+				text: 'En este sitio web usamos una cookie de idioma y, solo si aceptas, Google Analytics para medir cómo se usa la página. No vendemos tus datos ni usamos rastreadores de publicidad.',
 			},
 			{ title: 'Tu instancia, tus datos', text: 'Si alojas Templr tú mismo, tus datos se quedan en tus servidores. El autor no los recibe.' },
 			{ title: 'Las tarjetas no llegan a nosotros', text: 'Los pagos los procesa Mercado Pago. Nunca vemos ni guardamos los datos de tu tarjeta.' },
@@ -296,7 +300,7 @@ export const legalEs: LegalDocuments = {
 					{
 						type: 'list',
 						items: [
-							'Sitio web: tu idioma preferido, guardado en una cookie para que la página se abra en él, y los datos técnicos que registra cualquier servidor web, como la dirección IP, el navegador y la fecha de la solicitud.',
+							'Sitio web: tu idioma preferido, guardado en una cookie para que la página se abra en él, los datos técnicos que registra cualquier servidor web, como la dirección IP, el navegador y la fecha de la solicitud, y, solo si aceptas las cookies de analítica, los datos que Google Analytics recopila sobre cómo usas la landing page (ver Cookies).',
 							'Lista de espera: el email que nos das para avisarte cuando se lance la versión hosteada.',
 							'Cuenta: tu email, tu nombre y tu foto de perfil cuando inicias sesión con Google, y los códigos de inicio de sesión que te enviamos. No usamos contraseñas.',
 							'Sesiones y seguridad: la dirección IP y el navegador de tus sesiones, y un registro de auditoría de las acciones hechas en un workspace (quién hizo qué y cuándo).',
@@ -364,7 +368,7 @@ export const legalEs: LegalDocuments = {
 					{
 						type: 'list',
 						items: [
-							'Google, si eliges iniciar sesión con él.',
+							'Google, si eliges iniciar sesión con él, y Google Analytics y Google Tag Manager, solo si aceptas las cookies de analítica en el sitio web.',
 							'Mercado Pago, para procesar los pagos.',
 							'El proveedor de correo que envía los emails de la plataforma.',
 							'Los proveedores de hosting, base de datos y almacenamiento donde corre el servicio.',
@@ -409,7 +413,15 @@ export const legalEs: LegalDocuments = {
 				blocks: [
 					{
 						type: 'paragraph',
-						text: 'Usamos solo las cookies necesarias: una que recuerda tu idioma y la cookie de sesión que te mantiene conectado. No usamos cookies de publicidad ni de rastreo. Puedes borrar o bloquear las cookies en tu navegador; si bloqueas las necesarias, algunas partes del servicio pueden no funcionar.',
+						text: 'Usamos dos tipos de cookies. Las necesarias están siempre activas: una que recuerda tu idioma, la cookie de sesión que te mantiene conectado y la que recuerda tu elección sobre las cookies. Las cookies de analítica están desactivadas hasta que las aceptes.',
+					},
+					{
+						type: 'paragraph',
+						text: 'Las cookies de analítica existen solo en la landing page y en estas páginas legales, nunca en la app ni en la documentación. Si las aceptas, cargamos Google Tag Manager y Google Analytics (Google LLC) para contar visitas y ver qué secciones se miran y qué botones se pulsan, y así mejorar la página. No enviamos a Google tu nombre, tu email ni datos de tu cuenta. Google puede crear sus propias cookies, como `_ga`, y recibe datos técnicos como tu dirección IP y tu navegador; esos datos pueden tratarse en otros países, como se explica en Transferencias internacionales. Consulta la política de privacidad de Google en policies.google.com/privacy.',
+					},
+					{
+						type: 'paragraph',
+						text: 'Te pedimos el consentimiento con un aviso en la esquina inferior izquierda de la página. Puedes aceptar todas, rechazar todas o elegir en Preferencias. Tu elección se guarda en tu navegador, no en nuestros servidores. Puedes cambiarla en cualquier momento con el enlace «Preferencias de cookies» del pie de página, y retirarla con la misma facilidad con que la diste. También puedes borrar o bloquear las cookies en tu navegador; si bloqueas las necesarias, algunas partes del servicio pueden no funcionar.',
 					},
 				],
 			},
