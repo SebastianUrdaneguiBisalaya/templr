@@ -87,6 +87,11 @@ export const es: Translation = {
 			placeholder: 'Escribe el nombre de una página…',
 			empty: 'Sin resultados.',
 			navigation: 'Navegación',
+			hints: {
+				navigate: 'Navegar',
+				open: 'Abrir',
+				close: 'Cerrar',
+			},
 		},
 		workspace: {
 			label: 'Workspace',
@@ -902,7 +907,7 @@ export const es: Translation = {
 	},
 	apiKeys: {
 		title: 'API keys',
-		description: 'Las keys permiten a tus apps renderizar las plantillas de este workspace por la API REST.',
+		description: 'Las keys permiten a tus apps renderizar las plantillas de este workspace por la API REST o los SDK.',
 		loadFailed: 'No pudimos cargar las API keys. Inténtalo de nuevo.',
 		total_one: '{{count}} API key',
 		total_other: '{{count}} API keys',

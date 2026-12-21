@@ -92,7 +92,7 @@ export function CreateApiKeyDialog({ grants, workspaceId }: CreateApiKeyDialogPr
 				{t('apiKeys.create')}
 			</Button>
 			<Dialog onOpenChange={onOpenChange} open={open}>
-				<DialogContent>
+				<DialogContent className='max-h-[90svh] overflow-y-auto'>
 					{createdKey === null ? (
 						<>
 							<DialogHeader>

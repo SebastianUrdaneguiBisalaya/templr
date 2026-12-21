@@ -42,7 +42,7 @@ export function RateLimitDialog({ keyId, keyName, onOpenChange, open, rateLimit,
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent>
+			<DialogContent className='max-h-[90svh] overflow-y-auto'>
 				<DialogHeader>
 					<DialogTitle>{t('apiKeys.rateLimit.title', { name: keyName })}</DialogTitle>
 					<DialogDescription>{t('apiKeys.rateLimit.description')}</DialogDescription>

@@ -60,7 +60,7 @@ export function MockupSidebar() {
 					<SidebarGroupContent>
 						<SidebarMenu>
 							<SidebarMenuItem>
-								<SidebarMenuButton>
+								<SidebarMenuButton className='bg-sidebar-accent text-sidebar-accent-foreground'>
 									<SearchIcon />
 									<span>{t('dashboard.commandPalette.trigger')}</span>
 									<Kbd className='ml-auto'>⌘K</Kbd>
