@@ -34,7 +34,7 @@ export async function ProductSection() {
 					<FeatureTile className='bg-butter lg:col-span-2' number='02' text={t('landing.product.variables.text')} title={t('landing.product.variables.title')}>
 						<VariablesPreview />
 					</FeatureTile>
-					<FeatureTile className='bg-lilac lg:col-span-2' number='03' text={t('landing.product.colorModes.text')} title={t('landing.product.colorModes.title')}>
+					<FeatureTile className='bg-lilac lg:col-span-2' fill number='03' text={t('landing.product.colorModes.text')} title={t('landing.product.colorModes.title')}>
 						<ColorModePreview />
 					</FeatureTile>
 					<FeatureTile className='bg-sky lg:col-span-4' number='04' text={t('landing.product.htmlImport.text')} title={t('landing.product.htmlImport.title')}>

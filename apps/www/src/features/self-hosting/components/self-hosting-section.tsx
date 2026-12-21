@@ -3,7 +3,7 @@ import { Container } from '@/components/container';
 import { SectionHeading } from '@/components/section-heading';
 import { getLocale, getT } from '@/lib/i18n';
 import { docsUrl, SELF_HOSTING_DOCS_PATH } from '@/lib/site';
-import { InstallTerminal } from './install-terminal';
+import { InstallActions } from './install-actions';
 
 /** The settings a self-hosted instance is configured with. */
 const VARIABLES = [
@@ -36,9 +36,7 @@ export async function SelfHostingSection() {
 						<span className='font-mono text-[11px] text-ink-soft uppercase'>{t('landing.selfHosting.server.label')}</span>
 						<h3 className='text-[26px] font-medium tracking-[-0.025em]'>{t('landing.selfHosting.server.title')}</h3>
 						<p className='max-w-[48ch] text-[14.5px] text-ink-soft'>{t('landing.selfHosting.server.text')}</p>
-						<div className='app-ui overflow-hidden rounded-xl bg-background text-sm'>
-							<InstallTerminal editComment={t('landing.selfHosting.server.editComment')} />
-						</div>
+						<InstallActions />
 						<dl className='mt-auto flex flex-col'>
 							{VARIABLES.map(variable => (
 								<div className='flex flex-wrap justify-between gap-x-4 border-t border-ink/15 py-2.5 text-[13px]' key={variable.key}>
