@@ -805,6 +805,11 @@ export const en = {
 		total_other: '{{count}} images',
 		pagination: 'Image pages',
 		actions: 'Image actions',
+		copyLink: {
+			action: 'Copy link',
+			done: 'Link copied.',
+			failed: 'We could not copy the link. Please try again.',
+		},
 		images: 'Images',
 		details: {
 			action: 'Edit description',
