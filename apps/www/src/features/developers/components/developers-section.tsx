@@ -26,11 +26,11 @@ export async function DevelopersSection() {
 				/>
 				<div className='rounded-[22px] bg-sky px-4 py-8 sm:p-11'>
 					<div className='mx-auto flex max-w-[720px] flex-col gap-3.5 lg:max-w-none'>
-						<div className='flex flex-col gap-3.5 lg:flex-row lg:items-start'>
-							<div className='app-ui min-w-0 overflow-hidden rounded-2xl border border-ink bg-background text-sm lg:flex-1'>
+						<div className='flex flex-col gap-3.5 lg:grid lg:grid-cols-2'>
+							<div className='app-ui min-w-0 overflow-hidden rounded-2xl border border-ink bg-background text-sm'>
 								<ApiPreview />
 							</div>
-							<div className='app-ui min-w-0 overflow-hidden rounded-2xl border border-ink bg-background px-2 py-1 text-sm lg:flex-1'>
+							<div className='app-ui min-w-0 overflow-hidden rounded-2xl border border-ink bg-background px-2 py-1 text-sm'>
 								<ApiKeysPreview />
 							</div>
 						</div>
