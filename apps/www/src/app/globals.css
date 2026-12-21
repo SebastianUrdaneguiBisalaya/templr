@@ -26,6 +26,9 @@
 @source "../../../../packages/ui/src/components/toggle.tsx";
 @source "../../../../packages/ui/src/components/toggle-group.tsx";
 
+/* The cookie banner and dialog of c15t. */
+@import "../features/cookie-consent/theme.css";
+
 /* The light theme of the app, for the editor mockup of the hero. */
 @import "../features/editor-mockup/theme.css";
 

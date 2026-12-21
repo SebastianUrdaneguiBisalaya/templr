@@ -1,3 +1,4 @@
+import { CookieConsent } from '@/features/cookie-consent/components/cookie-consent';
 import { CtaSection } from '@/features/cta/components/cta-section';
 import { DevelopersSection } from '@/features/developers/components/developers-section';
 import { MockupStage } from '@/features/editor-mockup/components/mockup-stage';
@@ -25,25 +26,27 @@ import { TeamsSection } from '@/features/teams/components/teams-section';
  */
 export default function LandingPage() {
 	return (
-		<div className='flex flex-1 flex-col bg-paper text-ink scheme-light' data-landing>
-			<Navbar />
-			<main className='flex-1'>
-				<HeroSection />
-				<MockupStage />
-				<ProvidersSection />
-				<HowItWorksSection />
-				<ProductSection />
-				<EmailWallSection />
-				<TeamsSection />
-				<DevelopersSection />
-				<McpSection />
-				<SecuritySection />
-				<SelfHostingSection />
-				<PricingSection />
-				<FaqSection />
-				<CtaSection />
-			</main>
-			<Footer />
-		</div>
+		<CookieConsent>
+			<div className='flex flex-1 flex-col bg-paper text-ink scheme-light' data-landing>
+				<Navbar />
+				<main className='flex-1'>
+					<HeroSection />
+					<MockupStage />
+					<ProvidersSection />
+					<HowItWorksSection />
+					<ProductSection />
+					<EmailWallSection />
+					<TeamsSection />
+					<DevelopersSection />
+					<McpSection />
+					<SecuritySection />
+					<SelfHostingSection />
+					<PricingSection />
+					<FaqSection />
+					<CtaSection />
+				</main>
+				<Footer />
+			</div>
+		</CookieConsent>
 	);
 }

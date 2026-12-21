@@ -1,6 +1,7 @@
 // @ts-check
 // Fumadocs MDX is ESM only, so the config is an `.mjs` file (see the Fumadocs manual installation).
 import { resolve } from 'node:path';
+import { withConsentManifest } from 'c15t/next/build';
 import { createMDX } from 'fumadocs-mdx/next';
 
 /** The monorepo root, so Turbopack resolves the hoisted workspace dependencies. */
@@ -25,4 +26,5 @@ const nextConfig = {
 /** Compiles the MDX docs in `content/docs`, read by `src/lib/docs/source.ts`. */
 const withMDX = createMDX();
 
-export default withMDX(nextConfig);
+/** Lets `ConsentRoot` find `c15t.config.ts`; with `local()` it downloads nothing. */
+export default withConsentManifest(withMDX(nextConfig));

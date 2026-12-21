@@ -1,0 +1,24 @@
+/*
+ * The cookie banner and the preferences dialog of c15t, in the pastel and
+ * white colors of the landing page. `:root:root` outranks the defaults of c15t.
+ */
+:root:root {
+	--c15t-primary: var(--color-ink);
+	--c15t-primary-hover: var(--color-ink-soft);
+	--c15t-text-on-primary: #fff;
+	--c15t-surface: #fff;
+	--c15t-surface-hover: var(--color-wash);
+	--c15t-border: var(--color-line);
+	--c15t-border-hover: var(--color-line-strong);
+	--c15t-text: var(--color-ink);
+	--c15t-text-muted: var(--color-muted);
+	--c15t-overlay: rgb(17 17 16 / 0.32);
+	--c15t-switch-track: var(--color-line-strong);
+	--c15t-switch-track-active: var(--color-mint);
+	--c15t-switch-thumb: #fff;
+	--c15t-font-family: var(--font-sans), system-ui, sans-serif;
+	--c15t-radius-sm: 8px;
+	--c15t-radius-md: 999px;
+	--c15t-radius-lg: 22px;
+	--c15t-shadow-lg: 0 18px 48px rgb(17 17 16 / 0.12);
+}
