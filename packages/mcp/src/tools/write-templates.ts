@@ -7,8 +7,9 @@
 
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { McpAccess } from '@templr/auth';
-import { type TemplateNode, templateAttributeValueSchema } from '@templr/render/document';
+import { type TemplateNode, templateAttributeValueSchema, templateDocumentSchema } from '@templr/render/document';
 import { fillSection, SECTION_KEYS, sectionInputSchema } from '@templr/render/sections';
+import { variablesFromText } from '@templr/render/variables';
 import { MAX_TEMPLATE_NAME_LENGTH } from '@templr/templates/schemas';
 import { z } from 'zod';
 import type { ReadResult } from './reader';
@@ -61,7 +62,7 @@ export type UpdateTemplateInput = z.output<typeof updateTemplateInputSchema>;
 /** The name and description of `create_template`. */
 export const CREATE_TEMPLATE_TOOL = {
 	description:
-		'Creates an email as a draft from sections (preferred) or a whole document, styled by a brand kit. Returns its id and `editorUrl`, the link where the user finishes it: give it to them. Nothing is published or sent.',
+		'Creates an email as a draft from sections (preferred) or a whole document, styled by a brand kit. Returns its id and `editorUrl`, the link where the user finishes it: give it to them. Nothing is published or sent. Prefer the sections of the workspace and use a whole `document` only for what they cannot express. Do not set fixed pixel widths unless the user asks for them, so the email adapts to narrow screens; use columns for content side by side. Do not add an unsubscribe link unless the user asks or the brand kit defines one.',
 	name: 'create_template',
 	title: 'Create a template',
 } as const;
@@ -69,17 +70,24 @@ export const CREATE_TEMPLATE_TOOL = {
 /** The name and description of `update_template`. */
 export const UPDATE_TEMPLATE_TOOL = {
 	description:
-		'Changes the draft of a template: its name, its brand kit or its content. `sections` or `document` replace the whole content, so read it with get_template first and keep what should stay. Nothing is published: the user publishes from the editor.',
+		'Changes the draft of a template: its name, its brand kit or its content. `sections` or `document` replace the whole content, so read it with get_template first and keep what should stay. Nothing is published: the user publishes from the editor. Keep to the sections of the workspace where you can, do not set fixed pixel widths unless the user asks for them, and do not add an unsubscribe link unless the user asks or the brand kit defines one.',
 	name: 'update_template',
 	title: 'Update a template',
 } as const;
+
+/** The document with its `{{ variables }}` written as text turned into variable nodes; a value that is not a document is left as is. */
+function withVariables(content: z.output<typeof templateAttributeValueSchema>): z.output<typeof templateAttributeValueSchema> {
+	const document = templateDocumentSchema.safeParse(content);
+	if (!document.success) return content;
+	return templateAttributeValueSchema.parse({ ...document.data, content: variablesFromText(document.data.content) });
+}
 
 /** The content a call describes: `undefined` when it has none. */
 function contentOf(input: Pick<CreateTemplateInput, 'document' | 'sections'>): ReadResult<z.output<typeof templateAttributeValueSchema> | undefined> {
 	if (input.sections && input.document) return { error: { code: 'invalid_input', message: 'Give `sections` or `document`, not both.' }, ok: false };
 	if (input.document) {
 		const json = templateAttributeValueSchema.safeParse(input.document);
-		return json.success ? { data: json.data, ok: true } : { error: { code: 'invalid_document', message: 'The document is not JSON.' }, ok: false };
+		return json.success ? { data: withVariables(json.data), ok: true } : { error: { code: 'invalid_document', message: 'The document is not JSON.' }, ok: false };
 	}
 	if (!input.sections) return { data: undefined, ok: true };
 
@@ -97,7 +105,7 @@ function contentOf(input: Pick<CreateTemplateInput, 'document' | 'sections'>): R
 	}
 	if (issues.length > 0) return { error: { code: 'invalid_input', issues, message: 'The content does not fit the slots of the sections.' }, ok: false };
 	// Blocks are JSON; parsing drops the readonly node types.
-	return { data: templateAttributeValueSchema.parse({ content: blocks, type: 'doc' }), ok: true };
+	return { data: templateAttributeValueSchema.parse({ content: variablesFromText(blocks), type: 'doc' }), ok: true };
 }
 
 /** What both tools return: the document is left out, the model just sent it. */

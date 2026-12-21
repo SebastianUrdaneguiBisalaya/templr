@@ -6,6 +6,7 @@
  */
 
 import { z } from 'zod';
+import { BRAND_VARIABLE_PREFIX } from './brand';
 import { HTML_NODE_TYPE, htmlOf, type TemplateDocument, type TemplateNode } from './document';
 
 const variableAttributesSchema = z.object({
@@ -145,4 +146,44 @@ export function listTemplateVariableUsages(document: TemplateDocument): readonly
 	};
 	visit(document.content);
 	return listTemplateVariables(document).map(variable => ({ ...variable, count: counts.get(variable.key) ?? 0 }));
+}
+
+/**
+ * Turns the variables written as text (`{{ key }}`) into variable nodes, as the
+ * editor holds them, so the template lists them and fills them when rendered.
+ * Text keeps its marks (bold, link...) around each variable. Brand variables
+ * (`{{brand_privacy_url}}`) stay text, since the brand kit fills them, and so
+ * does code.
+ *
+ * @example
+ * ```ts
+ * variablesFromText([{ content: [{ text: 'Code: {{ code }}', type: 'text' }], type: 'paragraph' }]);
+ * // [{ content: [{ text: 'Code: ', type: 'text' }, { attrs: { fallback: null, key: 'code' }, type: 'variable' }], type: 'paragraph' }]
+ * ```
+ *
+ * @param nodes - The nodes of a document, or the content of one.
+ */
+export function variablesFromText(nodes: readonly TemplateNode[]): TemplateNode[] {
+	return nodes.flatMap((node): TemplateNode[] => {
+		if (node.type === 'text' && node.text !== undefined && !(node.marks ?? []).some(mark => mark.type === 'code')) return splitVariables(node);
+		return node.content ? [{ ...node, content: variablesFromText(node.content) }] : [node];
+	});
+}
+
+/** Splits a text node at its `{{ key }}` variables, each a variable node with the text's marks. */
+function splitVariables(node: TemplateNode): TemplateNode[] {
+	const text = node.text ?? '';
+	const marks = node.marks === undefined ? {} : { marks: node.marks };
+	const parts: TemplateNode[] = [];
+	let last = 0;
+	for (const match of text.matchAll(TEMPLATE_VARIABLE_TEXT_PATTERN)) {
+		const key = match[1] ?? '';
+		if (key.startsWith(BRAND_VARIABLE_PREFIX)) continue;
+		if (match.index > last) parts.push({ ...marks, text: text.slice(last, match.index), type: 'text' });
+		parts.push({ ...marks, attrs: { fallback: null, key }, type: 'variable' });
+		last = match.index + match[0].length;
+	}
+	if (parts.length === 0) return [node];
+	if (last < text.length) parts.push({ ...marks, text: text.slice(last), type: 'text' });
+	return parts;
 }
