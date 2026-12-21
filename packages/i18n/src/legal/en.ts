@@ -19,7 +19,7 @@ export const legalEn: LegalDocuments = {
 				blocks: [
 					{
 						type: 'paragraph',
-						text: 'Templr is an email template editor built on React Email. It is created and maintained by Sebastian Marat Urdanegui Bisalaya (“the author”, “we”, “us”), from Peru. This website presents the project and its documentation.',
+						text: 'Templr is an email template editor built on React Email. It is an independent, personal project, not a company. It is created and maintained by Sebastian Marat Urdanegui Bisalaya (“the author”, “we”, “us”), a natural person based in Peru. This website presents the project and its documentation.',
 					},
 					{
 						type: 'paragraph',
@@ -244,7 +244,7 @@ export const legalEn: LegalDocuments = {
 				blocks: [
 					{
 						type: 'paragraph',
-						text: 'For any question about these terms, write to the author through the contact channels at sebastianurdanegui.com, or open a conversation in the project repository on GitHub. For security reports, follow the Security Policy of the repository.',
+						text: 'For any question about these terms, write to the author, Sebastian Marat Urdanegui Bisalaya, at sebasurdanegui@gmail.com (website: https://sebastianurdanegui.com), or open a conversation in the project repository on GitHub. For security reports, follow the Security Policy of the repository.',
 					},
 				],
 			},
@@ -272,7 +272,7 @@ export const legalEn: LegalDocuments = {
 						type: 'paragraph',
 						text: 'The person responsible for the processing of the personal data described here is Sebastian Marat Urdanegui Bisalaya (“the author”, “we”, “us”), from Peru, as owner of the personal data banks of Templr, in accordance with the Personal Data Protection Law (Law 29733) and its regulations.',
 					},
-					{ type: 'paragraph', text: 'You can contact us through the channels at sebastianurdanegui.com.' },
+					{ type: 'paragraph', text: 'You can contact us at sebasurdanegui@gmail.com or through https://sebastianurdanegui.com.' },
 				],
 			},
 			{
@@ -425,7 +425,7 @@ export const legalEn: LegalDocuments = {
 					},
 					{
 						type: 'paragraph',
-						text: 'To exercise them, write to us through the channels at sebastianurdanegui.com and tell us what you ask and how to identify you. We answer within the periods that Peruvian law sets. Exercising your rights is free.',
+						text: 'To exercise them, write to us at sebasurdanegui@gmail.com and tell us what you ask and how to identify you. We answer within the periods that Peruvian law sets. Exercising your rights is free.',
 					},
 				],
 			},
@@ -462,7 +462,12 @@ export const legalEn: LegalDocuments = {
 			{
 				id: 'contact',
 				title: 'Contact',
-				blocks: [{ type: 'paragraph', text: 'For any question about this policy or your data, write to the author through the contact channels at sebastianurdanegui.com.' }],
+				blocks: [
+					{
+						type: 'paragraph',
+						text: 'For any question about this policy or your data, write to the author, Sebastian Marat Urdanegui Bisalaya, at sebasurdanegui@gmail.com (website: https://sebastianurdanegui.com).',
+					},
+				],
 			},
 		],
 	},

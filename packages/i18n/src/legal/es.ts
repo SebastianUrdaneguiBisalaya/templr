@@ -22,7 +22,7 @@ export const legalEs: LegalDocuments = {
 				blocks: [
 					{
 						type: 'paragraph',
-						text: 'Templr es un editor de plantillas de email construido sobre React Email. Lo crea y mantiene Sebastian Marat Urdanegui Bisalaya (“el autor”, “nosotros”), desde Perú. Este sitio web presenta el proyecto y su documentación.',
+						text: 'Templr es un editor de plantillas de email construido sobre React Email. Es un proyecto independiente y personal, no una empresa. Lo crea y mantiene Sebastian Marat Urdanegui Bisalaya (“el autor”, “nosotros”), persona natural con sede en Perú. Este sitio web presenta el proyecto y su documentación.',
 					},
 					{
 						type: 'paragraph',
@@ -247,7 +247,7 @@ export const legalEs: LegalDocuments = {
 				blocks: [
 					{
 						type: 'paragraph',
-						text: 'Para cualquier duda sobre estos términos, escribe al autor por los canales de contacto de sebastianurdanegui.com o abre una conversación en el repositorio del proyecto en GitHub. Para reportes de seguridad, sigue la Política de Seguridad del repositorio.',
+						text: 'Para cualquier duda sobre estos términos, escribe al autor, Sebastian Marat Urdanegui Bisalaya, a sebasurdanegui@gmail.com (sitio web: https://sebastianurdanegui.com) o abre una conversación en el repositorio del proyecto en GitHub. Para reportes de seguridad, sigue la Política de Seguridad del repositorio.',
 					},
 				],
 			},
@@ -275,7 +275,7 @@ export const legalEs: LegalDocuments = {
 						type: 'paragraph',
 						text: 'El responsable del tratamiento de los datos personales descritos aquí es Sebastian Marat Urdanegui Bisalaya (“el autor”, “nosotros”), desde Perú, como titular de los bancos de datos personales de Templr, de acuerdo con la Ley de Protección de Datos Personales (Ley 29733) y su reglamento.',
 					},
-					{ type: 'paragraph', text: 'Puedes contactarnos por los canales de sebastianurdanegui.com.' },
+					{ type: 'paragraph', text: 'Puedes contactarnos en sebasurdanegui@gmail.com o por https://sebastianurdanegui.com.' },
 				],
 			},
 			{
@@ -431,7 +431,7 @@ export const legalEs: LegalDocuments = {
 					},
 					{
 						type: 'paragraph',
-						text: 'Para ejercerlos, escríbenos por los canales de sebastianurdanegui.com e indícanos qué pides y cómo identificarte. Respondemos dentro de los plazos que fija la ley peruana. Ejercer tus derechos es gratis.',
+						text: 'Para ejercerlos, escríbenos a sebasurdanegui@gmail.com e indícanos qué pides y cómo identificarte. Respondemos dentro de los plazos que fija la ley peruana. Ejercer tus derechos es gratis.',
 					},
 				],
 			},
@@ -468,7 +468,12 @@ export const legalEs: LegalDocuments = {
 			{
 				id: 'contacto',
 				title: 'Contacto',
-				blocks: [{ type: 'paragraph', text: 'Para cualquier duda sobre esta política o tus datos, escribe al autor por los canales de contacto de sebastianurdanegui.com.' }],
+				blocks: [
+					{
+						type: 'paragraph',
+						text: 'Para cualquier duda sobre esta política o tus datos, escribe al autor, Sebastian Marat Urdanegui Bisalaya, a sebasurdanegui@gmail.com (sitio web: https://sebastianurdanegui.com).',
+					},
+				],
 			},
 		],
 	},
