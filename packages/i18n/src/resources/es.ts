@@ -808,6 +808,11 @@ export const es: Translation = {
 		total_other: '{{count}} imágenes',
 		pagination: 'Páginas de imágenes',
 		actions: 'Acciones de la imagen',
+		copyLink: {
+			action: 'Copiar enlace',
+			done: 'Enlace copiado.',
+			failed: 'No pudimos copiar el enlace. Inténtalo de nuevo.',
+		},
 		images: 'Imágenes',
 		details: {
 			action: 'Editar descripción',

@@ -15,7 +15,7 @@ import { Button } from '@templr/ui/components/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@templr/ui/components/dropdown-menu';
 import { Spinner } from '@templr/ui/components/spinner';
 import { toast } from '@templr/ui/components/toast';
-import { EllipsisIcon, FolderInputIcon, TextIcon, Trash2Icon } from 'lucide-react';
+import { EllipsisIcon, FolderInputIcon, LinkIcon, TextIcon, Trash2Icon } from 'lucide-react';
 import Image from 'next/image';
 import { useState, useTransition } from 'react';
 import { PermissionGate } from '@/features/permissions/permission-gate';
@@ -46,6 +46,15 @@ export function AssetCard({ assetId, description, details, folderId, url, worksp
 	const [moving, setMoving] = useState(false);
 	const [confirming, setConfirming] = useState(false);
 	const [pending, startTransition] = useTransition();
+
+	async function copyLink() {
+		try {
+			await navigator.clipboard.writeText(url);
+			toast.add({ title: t('assets.copyLink.done'), type: 'success' });
+		} catch {
+			toast.add({ title: t('assets.copyLink.failed'), type: 'error' });
+		}
+	}
 
 	function remove() {
 		startTransition(async () => {
@@ -84,6 +93,10 @@ export function AssetCard({ assetId, description, details, folderId, url, worksp
 						<EllipsisIcon />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align='end' className='min-w-42'>
+						<DropdownMenuItem onClick={() => void copyLink()}>
+							<LinkIcon />
+							{t('assets.copyLink.action')}
+						</DropdownMenuItem>
 						<DropdownMenuItem onClick={() => setDescribing(true)}>
 							<TextIcon />
 							{t('assets.details.action')}
