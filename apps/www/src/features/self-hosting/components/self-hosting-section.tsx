@@ -2,7 +2,7 @@ import { ButtonLink } from '@/components/button-link';
 import { Container } from '@/components/container';
 import { SectionHeading } from '@/components/section-heading';
 import { getLocale, getT } from '@/lib/i18n';
-import { docsUrl, SELF_HOSTING_DOCS_PATH } from '@/lib/site';
+import { APP_URL, docsUrl, SELF_HOSTING_DOCS_PATH } from '@/lib/site';
 import { InstallActions } from './install-actions';
 
 /** The settings a self-hosted instance is configured with. */
@@ -47,7 +47,10 @@ export async function SelfHostingSection() {
 						</dl>
 					</article>
 					<article className='flex min-w-0 flex-col gap-4 rounded-[22px] border border-line-strong p-8'>
-						<span className='font-mono text-[11px] text-muted uppercase'>{t('landing.selfHosting.cloud.label')}</span>
+						<span className='font-mono text-[11px] text-muted uppercase'>
+							{t('landing.selfHosting.cloud.label')}
+							{!APP_URL && ` · ${t('landing.waitlist.soon')}`}
+						</span>
 						<h3 className='text-[26px] font-medium tracking-[-0.025em]'>{t('landing.selfHosting.cloud.title')}</h3>
 						<p className='max-w-[48ch] text-[14.5px] text-ink-soft'>{t('landing.selfHosting.cloud.text')}</p>
 						<ul className='flex flex-col'>

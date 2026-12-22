@@ -5,17 +5,32 @@
  * @module
  */
 
-/** The URL the site is served at, with no trailing slash. */
-export const SITE_URL = 'https://templr.sebastianurdanegui.com';
+import { z } from 'zod';
 
-/** The URL of the Templr app (Templr Cloud), where people sign in and sign up. */
-export const APP_URL = 'https://app-templr.sebastianurdanegui.com';
+const urlSchema = z
+	.url({ protocol: /^https?$/ })
+	.transform(url => url.replace(/\/+$/, ''))
+	.nullable()
+	.catch(null);
 
-/** The sign-in page of the Templr app. */
-export const SIGN_IN_URL = `${APP_URL}/auth/sign-in`;
+/** The URL the site is served at (`NEXT_PUBLIC_SITE_URL`), with no trailing slash. */
+export const SITE_URL = urlSchema.parse(process.env.NEXT_PUBLIC_SITE_URL ?? null) ?? 'https://templr.sebastianurdanegui.com';
 
-/** The sign-up page of the Templr app, where the calls to action lead. */
-export const SIGN_UP_URL = `${APP_URL}/auth/sign-up`;
+/**
+ * The URL of the Templr app (`NEXT_PUBLIC_APP_URL`), where people sign in and
+ * sign up. `null` while there is no hosted app: the landing page then offers
+ * the waitlist instead.
+ */
+export const APP_URL = urlSchema.parse(process.env.NEXT_PUBLIC_APP_URL ?? null);
+
+/** The sign-in page of the Templr app, or `null` without one. */
+export const SIGN_IN_URL = APP_URL && `${APP_URL}/auth/sign-in`;
+
+/** The sign-up page of the Templr app, or `null` without one. */
+export const SIGN_UP_URL = APP_URL && `${APP_URL}/auth/sign-up`;
+
+/** The waitlist section of the landing page, shown while there is no app. */
+export const WAITLIST_PATH = '/#waitlist';
 
 /** The self-hosting guide, under the docs of a locale. */
 export const SELF_HOSTING_DOCS_PATH = '/self-hosting/getting-started/introduction';

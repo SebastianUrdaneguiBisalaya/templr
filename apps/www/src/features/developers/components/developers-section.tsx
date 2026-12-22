@@ -38,9 +38,11 @@ export async function DevelopersSection() {
 							<ButtonLink href={reference} size='sm' track='developers_reference'>
 								{t('landing.developers.reference')}
 							</ButtonLink>
-							<ButtonLink href={`${APP_URL}/api/v1/openapi.json`} size='sm' variant='outline' track='developers_openapi'>
-								openapi.json
-							</ButtonLink>
+							{APP_URL && (
+								<ButtonLink href={`${APP_URL}/api/v1/openapi.json`} size='sm' variant='outline' track='developers_openapi'>
+									openapi.json
+								</ButtonLink>
+							)}
 						</div>
 					</div>
 				</div>
