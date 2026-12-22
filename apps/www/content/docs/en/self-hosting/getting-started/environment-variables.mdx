@@ -1,0 +1,79 @@
+---
+title: Environment variables
+description: Every setting of a self-hosted instance.
+---
+
+Set them in the `.env` file at the root of the repository; `.env.example` lists them all. After a change,
+run `docker compose up -d` again. Never commit or share `.env`.
+
+## App and database
+
+| Variable | Needed | What it is |
+| --- | --- | --- |
+| `BETTER_AUTH_SECRET` | Required | Secret that signs cookies and tokens. At least 32 characters; generate it with `openssl rand -base64 32`. |
+| `BETTER_AUTH_URL` | Required | Public URL of your instance. |
+| `DATABASE_URL` | Required | PostgreSQL connection string. The bundled database uses the host `postgres`. |
+| `DATABASE_DIRECT_URL` | Optional | Direct (unpooled) connection, used only by migrations. Set it when `DATABASE_URL` goes through a pooler. |
+| `COMPOSE_PROFILES` | Bundled database | `bundled-db` starts the bundled PostgreSQL. Leave it empty with an external one. |
+| `POSTGRES_USER` | Optional | User of the bundled PostgreSQL (`templr` by default). Must match `DATABASE_URL`. |
+| `POSTGRES_PASSWORD` | Optional | Its password (`templr` by default). Change it before the first start, and in `DATABASE_URL` too. |
+| `POSTGRES_DB` | Optional | Its database name (`templr` by default). Must match `DATABASE_URL`. |
+| `PORT` | Optional | Port of the app on the host (`3000` by default). |
+| `LOG_LEVEL` | Optional | `fatal`, `error`, `warn`, `info` (default), `debug`, `trace` or `silent`. |
+| `API_CORS_ORIGINS` | Optional | Browser origins allowed to call the REST API, comma-separated. Empty: servers only. `*`: any origin. |
+| `LEGAL_SITE_URL` | Optional | Site with your terms and privacy policy, linked from sign-in and sign-up. Empty: the Templr site. |
+
+## Platform emails
+
+Templr needs them to send sign-in codes and invitations. Set the variables of one provider.
+
+| Variable | Needed | What it is |
+| --- | --- | --- |
+| `MAILING_PROVIDER` | Required | `smtp`, `resend` or `mailgun`. |
+| `MAILING_FROM` | Required | Sender, e.g. `Templr <no-reply@example.com>`. |
+| `MAILING_REPLY_TO` | Optional | Reply-to address. |
+| `SMTP_HOST` | With `smtp` | SMTP server. |
+| `SMTP_PORT` | Optional | SMTP port (`587` by default). |
+| `SMTP_SECURE` | Optional | `true` for TLS on port 465; `false` (default) uses STARTTLS. |
+| `SMTP_USER` | Optional | SMTP user, if your server asks for one. |
+| `SMTP_PASSWORD` | Optional | SMTP password, if your server asks for one. |
+| `RESEND_API_KEY` | With `resend` | Resend API key. |
+| `MAILGUN_API_KEY` | With `mailgun` | Mailgun API key. |
+| `MAILGUN_DOMAIN` | With `mailgun` | Sending domain. |
+| `MAILGUN_REGION` | Optional | `us` (default) or `eu`. |
+
+## Google sign-in
+
+Optional. Set both or neither. Without them people sign in with email codes only. Accounts created with
+Google cannot use email codes, so removing these later locks them out.
+
+| Variable | Needed | What it is |
+| --- | --- | --- |
+| `GOOGLE_CLIENT_ID` | Optional | Client ID of your Google OAuth client. |
+| `GOOGLE_CLIENT_SECRET` | Optional | Its client secret. |
+
+## Image uploads
+
+Optional: without a bucket, uploads are disabled. Any S3-compatible bucket works (AWS S3, Cloudflare R2,
+MinIO, Backblaze B2). It must allow public reads of its objects and CORS `POST` from your instance.
+
+| Variable | Needed | What it is |
+| --- | --- | --- |
+| `S3_BUCKET` | With a bucket | Bucket name. |
+| `S3_REGION` | With a bucket | Region (`auto` for Cloudflare R2). |
+| `S3_ACCESS_KEY_ID` | With a bucket | Access key that can put, read and delete objects. |
+| `S3_SECRET_ACCESS_KEY` | With a bucket | Its secret key. |
+| `S3_PUBLIC_URL` | With a bucket | Public base URL of the objects. |
+| `S3_ENDPOINT` | Optional | Endpoint of a provider other than AWS. |
+| `S3_FORCE_PATH_STYLE` | Optional | `true` for providers that need path-style URLs. |
+
+## Billing
+
+Only for Templr's own paid plans. **Leave them empty on a self-hosted instance**, which disables billing.
+
+| Variable | Needed | What it is |
+| --- | --- | --- |
+| `MERCADOPAGO_ACCESS_TOKEN` | Leave empty | Mercado Pago access token. |
+| `MERCADOPAGO_WEBHOOK_SECRET` | Leave empty | Mercado Pago webhook secret. |
+| `NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY` | Leave empty | Mercado Pago public key. |
+| `CRON_SECRET` | Leave empty | Authorizes the scheduled retry of payment receipts. |

@@ -1,0 +1,6 @@
+{
+  "title": "Self-hosting",
+  "icon": "server",
+  "root": true,
+  "pages": ["getting-started"]
+}

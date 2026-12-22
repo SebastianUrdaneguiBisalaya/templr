@@ -30,7 +30,7 @@ En los planes Team y Enterprise, un owner primero agrega el conector en **Organi
 Crea una clave en **API keys**, con el scope `write` si la IA va a crear plantillas. Luego ejecuta:
 
 ```bash
-claude mcp add --transport http templr https://app-templr.sebastianurdanegui.com/api/mcp \
+claude mcp add --transport http templr https://templr.example.com/api/mcp \
   --header "Authorization: Bearer YOUR_API_KEY"
 ```
 
@@ -42,7 +42,7 @@ Crea una clave en **API keys** y expórtala en el entorno donde corre Codex:
 
 ```bash
 export TEMPLR_API_KEY="YOUR_API_KEY"
-codex mcp add templr --url https://app-templr.sebastianurdanegui.com/api/mcp \
+codex mcp add templr --url https://templr.example.com/api/mcp \
   --bearer-token-env-var TEMPLR_API_KEY
 ```
 
