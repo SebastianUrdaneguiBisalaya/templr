@@ -24,7 +24,7 @@ export function MockupHeader({ unsaved }: MockupHeaderProps) {
 					</BreadcrumbItem>
 					<BreadcrumbSeparator />
 					<BreadcrumbItem>
-						<BreadcrumbPage>{t('landing.hero.mockup.templateName')}</BreadcrumbPage>
+						<BreadcrumbPage>{t('landing.hero.mockup.email.templateName')}</BreadcrumbPage>
 					</BreadcrumbItem>
 				</BreadcrumbList>
 			</Breadcrumb>

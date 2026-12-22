@@ -12,6 +12,10 @@ const nextConfig = {
 	/** Workspace packages export TypeScript sources. */
 	transpilePackages: ['@templr/i18n', '@templr/ui', '@templr/waitlist'],
 	reactCompiler: true,
+	images: {
+		/** The images of the emails made with Templr, shown in the hero mockup. */
+		remotePatterns: [{ protocol: 'https', hostname: 'templr-405714066745-us-east-1-an.s3.us-east-1.amazonaws.com', pathname: '/**' }],
+	},
 	turbopack: {
 		root: workspaceRoot,
 		rules: {

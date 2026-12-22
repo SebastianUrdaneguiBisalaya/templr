@@ -14,7 +14,7 @@ import { MockupSidebar } from './mockup-sidebar';
  */
 export function EditorMockup() {
 	const { t } = useTranslation();
-	const texts = { body: t('landing.hero.mockup.body'), brand: t('landing.hero.mockup.brand'), heading: t('landing.hero.mockup.heading') };
+	const texts = { body: t('landing.hero.mockup.email.body'), brand: t('landing.hero.mockup.email.brand'), heading: t('landing.hero.mockup.email.heading') };
 	const { frame, ref } = useEditorDemo({ body: texts.body.length, brand: texts.brand.length, heading: texts.heading.length });
 
 	return (

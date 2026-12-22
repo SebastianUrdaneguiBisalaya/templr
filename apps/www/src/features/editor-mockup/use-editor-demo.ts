@@ -9,7 +9,7 @@ export type DemoTextKey = 'brand' | 'heading' | 'body';
 /** What the demo shows at one moment, besides the elements GSAP moves itself. */
 export interface DemoFrame {
 	/** Where the drag handle is. */
-	readonly handle: 'heading' | 'pricing' | 'slot' | null;
+	readonly handle: 'heading' | 'stats' | 'slot' | null;
 	/** What is typed in the empty line; the `/` menu is open while it is not empty. */
 	readonly slash: string;
 	/** Whether the heading is complete, which shows its variable. */
@@ -23,20 +23,20 @@ const EMPTY: DemoFrame = { handle: null, slash: '', variable: false, written: { 
 /** Seconds each typed character takes. */
 const CHARACTER_SECONDS = { body: 0.016, brand: 0.09, heading: 0.04 } as const;
 
-/** The keys typed in the `/` menu, to find the pricing section. */
-const SLASH_KEYS = ['/', '/p', '/pr', '/pri'] as const;
+/** The keys typed in the `/` menu, to find the stats section. */
+const SLASH_KEYS = ['/', '/s', '/st', '/sta'] as const;
 
 /** Room the `/` menu needs below the empty line, in pixels. */
 const MENU_HEIGHT = 220;
 
 /**
  * The editor demo, a GSAP loop that builds the email from top to bottom: it
- * writes the texts one character at a time, reveals the image and the button,
- * and inserts the pricing section with the `/` menu. With reduced motion it
+ * reveals the image and the button, writes the texts one character at a time,
+ * and inserts the stats section with the `/` menu. With reduced motion it
  * shows the email already written.
  *
  * Inside `ref`, GSAP moves the elements marked `data-demo`: `canvas`, `email`,
- * `slot`, `image`, `button`, `footer`, `pricing` and `plan`.
+ * `slot`, `image`, `button`, `footer`, `stats` and `stat`.
  *
  * @param lengths - The length of each typed text.
  */
@@ -58,8 +58,8 @@ export function useEditorDemo(lengths: Readonly<Record<DemoTextKey, number>>) {
 		const canvas = find('canvas');
 		const email = find('email');
 		const slot = find('slot');
-		const pricing = find('pricing');
-		if (!canvas || !email || !slot || !pricing) return;
+		const stats = find('stats');
+		if (!canvas || !email || !slot || !stats) return;
 
 		const update = (changes: Partial<DemoFrame>) => setFrame(current => ({ ...current, ...changes }));
 		/** How far the canvas scrolls up so that `bottom`, a position in the email, is in view. */
@@ -98,15 +98,16 @@ export function useEditorDemo(lengths: Readonly<Record<DemoTextKey, number>>) {
 			};
 
 			gsap.set('[data-demo="image"], [data-demo="button"], [data-demo="footer"]', { autoAlpha: 0 });
-			gsap.set(pricing, { autoAlpha: 0, height: 0 });
+			gsap.set(stats, { autoAlpha: 0, height: 0 });
 
 			timeline.call(() => setFrame(EMPTY));
 			timeline.set(email, { autoAlpha: 1, y: 0 });
 			timeline.set('[data-demo="image"], [data-demo="button"], [data-demo="footer"]', { autoAlpha: 0 });
-			timeline.set(pricing, { autoAlpha: 0, height: 0 });
+			timeline.set(stats, { autoAlpha: 0, height: 0 });
 
-			write('brand');
+			// The texts are white: the photo behind them goes first.
 			reveal('image');
+			write('brand');
 			timeline.call(() => update({ handle: 'heading' }));
 			write('heading');
 			timeline.call(() => update({ variable: true }));
@@ -117,13 +118,13 @@ export function useEditorDemo(lengths: Readonly<Record<DemoTextKey, number>>) {
 			timeline.call(() => update({ handle: 'slot' }), [], '+=0.4');
 			timeline.to(email, { duration: 0.5, ease: 'power2.inOut', y: () => scrollTo(slot.offsetTop + slot.offsetHeight + MENU_HEIGHT) });
 			for (const slash of SLASH_KEYS) timeline.call(() => update({ slash }), [], '+=0.2');
-			timeline.call(() => update({ handle: 'pricing', slash: '' }), [], '+=1.1');
+			timeline.call(() => update({ handle: 'stats', slash: '' }), [], '+=1.1');
 
-			timeline.set(pricing, { autoAlpha: 1 });
-			timeline.to(pricing, { duration: 0.9, ease: 'power3.inOut', height: 'auto' });
-			timeline.fromTo('[data-demo="plan"]', { autoAlpha: 0, y: -24 }, { autoAlpha: 1, duration: 0.6, ease: 'power3.out', stagger: 0.15, y: 0 }, '<0.3');
+			timeline.set(stats, { autoAlpha: 1 });
+			timeline.to(stats, { duration: 0.9, ease: 'power3.inOut', height: 'auto' });
+			timeline.fromTo('[data-demo="stat"]', { autoAlpha: 0, y: -24 }, { autoAlpha: 1, duration: 0.6, ease: 'power3.out', stagger: 0.15, y: 0 }, '<0.3');
 			// The email is now taller than the canvas: it scrolls to its end, as the editor would.
-			timeline.to(email, { duration: 0.8, ease: 'power2.inOut', y: () => scrollTo(email.offsetHeight - pricing.offsetHeight + pricing.scrollHeight) }, '<');
+			timeline.to(email, { duration: 0.8, ease: 'power2.inOut', y: () => scrollTo(email.offsetHeight - stats.offsetHeight + stats.scrollHeight) }, '<');
 
 			timeline.to(email, { autoAlpha: 0, duration: 0.4 }, '+=3');
 		}, root);
