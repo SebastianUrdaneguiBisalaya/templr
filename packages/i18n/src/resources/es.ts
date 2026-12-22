@@ -1489,6 +1489,9 @@ export const es: Translation = {
 		viewer: 'lector',
 	},
 	landing: {
+		docs: {
+			back: 'Volver al inicio',
+		},
 		navbar: {
 			label: 'Principal',
 			home: 'Inicio de Templr',

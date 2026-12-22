@@ -87,3 +87,25 @@ html:has([data-landing]) body {
 	background-color: var(--color-paper);
 	color-scheme: light;
 }
+
+/*
+ * The light docs use the paper and ink of the landing page instead of the grays
+ * of the Fumadocs neutral preset. The dark docs keep the preset.
+ */
+:root:not(.dark) {
+	--color-fd-background: var(--color-paper);
+	--color-fd-foreground: var(--color-ink);
+	--color-fd-card: var(--color-wash);
+	--color-fd-card-foreground: var(--color-ink);
+	--color-fd-popover: var(--color-paper);
+	--color-fd-popover-foreground: var(--color-ink-soft);
+	--color-fd-muted: var(--color-wash);
+	--color-fd-muted-foreground: #6b6b64;
+	--color-fd-secondary: var(--color-wash);
+	--color-fd-secondary-foreground: var(--color-ink);
+	--color-fd-accent: var(--color-line);
+	--color-fd-accent-foreground: var(--color-ink);
+	--color-fd-border: var(--color-line);
+	--color-fd-primary: var(--color-ink);
+	--color-fd-primary-foreground: var(--color-paper);
+}

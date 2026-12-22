@@ -5,7 +5,7 @@ import { docsTranslations } from '@/lib/docs/i18n';
 import { baseOptions } from '@/lib/docs/layout.shared';
 import { DocsProvider } from '@/lib/docs/provider';
 import { source } from '@/lib/docs/source';
-import { getLocale } from '@/lib/i18n';
+import { getLocale, getT } from '@/lib/i18n';
 
 /** The docs titles: `<page> · Templr Docs`. */
 export const metadata: Metadata = {
@@ -19,9 +19,10 @@ export const metadata: Metadata = {
  */
 export default async function DocsRootLayout({ children }: LayoutProps<'/[lang]/docs'>) {
 	const locale = await getLocale();
+	const t = await getT();
 	return (
 		<DocsProvider i18n={i18nProvider(docsTranslations, locale)}>
-			<DocsLayout tree={source.getPageTree(locale)} {...baseOptions(locale)}>
+			<DocsLayout tree={source.getPageTree(locale)} {...baseOptions(locale, t('landing.docs.back'))}>
 				{children}
 			</DocsLayout>
 		</DocsProvider>
