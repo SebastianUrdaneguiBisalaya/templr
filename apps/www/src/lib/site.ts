@@ -17,8 +17,8 @@ export const SIGN_IN_URL = `${APP_URL}/auth/sign-in`;
 /** The sign-up page of the Templr app, where the calls to action lead. */
 export const SIGN_UP_URL = `${APP_URL}/auth/sign-up`;
 
-/** The docs page that compares Templr Cloud with self-hosting, under the docs of a locale. */
-export const SELF_HOSTING_DOCS_PATH = '/typescript/getting-started/cloud-and-self-hosted';
+/** The self-hosting guide, under the docs of a locale. */
+export const SELF_HOSTING_DOCS_PATH = '/self-hosting/getting-started/introduction';
 
 /**
  * A URL of the docs, which always carry the locale (see `proxy.ts`).

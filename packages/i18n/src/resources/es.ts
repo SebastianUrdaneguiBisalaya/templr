@@ -1719,7 +1719,7 @@ export const es: Translation = {
 				editComment: 'Completa el .env antes de iniciar',
 				copyDocker: 'Copiar comandos de Docker',
 				copyAgent: 'Copiar prompt para tu agente',
-				dockerHint: 'Clona, completa el .env e inicia con Compose.',
+				dockerHint: 'Clona, completa el .env e inicia con Compose. Las migraciones de la base de datos se aplican solas.',
 				agentHint: 'Pasos en Markdown para que Claude, Codex o Gemini lo instalen.',
 				agent: {
 					title: 'Instala Templr con Docker',

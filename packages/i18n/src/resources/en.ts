@@ -1715,7 +1715,7 @@ export const en = {
 				editComment: 'Fill in .env before starting',
 				copyDocker: 'Copy Docker commands',
 				copyAgent: 'Copy prompt for your agent',
-				dockerHint: 'Clone, fill in .env and start with Compose.',
+				dockerHint: 'Clone, fill in .env and start with Compose. Database migrations run automatically.',
 				agentHint: 'Markdown steps for Claude, Codex or Gemini to install it.',
 				agent: {
 					title: 'Install Templr with Docker',

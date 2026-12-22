@@ -1,0 +1,84 @@
+---
+title: Instalación
+description: Despliega Templr paso a paso.
+---
+
+## 1. Descarga el código
+
+```bash
+git clone https://github.com/SebastianUrdaneguiBisalaya/templr.git
+cd templr
+cp .env.example .env
+```
+
+## 2. Genera un secreto
+
+```bash
+openssl rand -base64 32
+```
+
+## 3. Completa `.env`
+
+Como mínimo:
+
+```bash
+BETTER_AUTH_SECRET=   # el secreto del paso 2
+BETTER_AUTH_URL=      # la URL pública de tu instancia, p. ej. https://templr.example.com
+
+MAILING_PROVIDER=     # smtp, resend o mailgun
+MAILING_FROM=         # p. ej. "Templr <no-reply@example.com>"
+# ...y las variables de ese proveedor
+```
+
+Consulta todos los ajustes en [variables de entorno](./environment-variables.mdx).
+
+## 4. Arranca
+
+```bash
+docker compose up -d --build
+```
+
+Esto arranca PostgreSQL, **aplica las migraciones de la base de datos automáticamente** y después arranca la
+aplicación en el puerto `3000` (cámbialo con `PORT`). No tienes que ejecutar las migraciones a mano.
+
+## 5. Comprueba
+
+```bash
+docker compose ps
+curl http://localhost:3000/api/health
+```
+
+Abre `BETTER_AUTH_URL`, crea tu cuenta y tu primer workspace. Si algo falla, lee los logs:
+
+```bash
+docker compose logs -f
+```
+
+## PostgreSQL externo
+
+En `.env`, quita `bundled-db` de `COMPOSE_PROFILES` y pon tu cadena de conexión:
+
+```bash
+COMPOSE_PROFILES=
+DATABASE_URL=postgres://user:password@host:5432/database
+```
+
+Si tu proveedor agrupa conexiones (por ejemplo, Neon), pon la URL agrupada en `DATABASE_URL` y la directa en
+`DATABASE_DIRECT_URL`, que solo usan las migraciones.
+
+## Actualiza
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+Las migraciones nuevas se aplican antes de que arranque la aplicación.
+
+## Detén
+
+```bash
+docker compose down
+```
+
+Tus datos siguen en el volumen `postgres-data`. `docker compose down -v` los borra.

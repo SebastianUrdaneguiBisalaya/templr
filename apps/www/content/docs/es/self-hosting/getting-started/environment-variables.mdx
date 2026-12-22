@@ -1,0 +1,81 @@
+---
+title: Variables de entorno
+description: Todos los ajustes de una instancia self-hosted.
+---
+
+Se configuran en el archivo `.env` de la raíz del repositorio; `.env.example` las lista todas. Tras un
+cambio, vuelve a ejecutar `docker compose up -d`. Nunca subas ni compartas `.env`.
+
+## Aplicación y base de datos
+
+| Variable | Necesidad | Qué es |
+| --- | --- | --- |
+| `BETTER_AUTH_SECRET` | Obligatoria | Secreto que firma cookies y tokens. Al menos 32 caracteres; genéralo con `openssl rand -base64 32`. |
+| `BETTER_AUTH_URL` | Obligatoria | URL pública de tu instancia. |
+| `DATABASE_URL` | Obligatoria | Cadena de conexión de PostgreSQL. La base incluida usa el host `postgres`. |
+| `DATABASE_DIRECT_URL` | Opcional | Conexión directa (sin pooler), solo para las migraciones. Úsala si `DATABASE_URL` pasa por un pooler. |
+| `COMPOSE_PROFILES` | Base incluida | `bundled-db` arranca el PostgreSQL incluido. Déjala vacía con uno externo. |
+| `POSTGRES_USER` | Opcional | Usuario del PostgreSQL incluido (`templr` por defecto). Debe coincidir con `DATABASE_URL`. |
+| `POSTGRES_PASSWORD` | Opcional | Su contraseña (`templr` por defecto). Cámbiala antes del primer arranque, también en `DATABASE_URL`. |
+| `POSTGRES_DB` | Opcional | Nombre de su base (`templr` por defecto). Debe coincidir con `DATABASE_URL`. |
+| `PORT` | Opcional | Puerto de la aplicación en el host (`3000` por defecto). |
+| `LOG_LEVEL` | Opcional | `fatal`, `error`, `warn`, `info` (por defecto), `debug`, `trace` o `silent`. |
+| `API_CORS_ORIGINS` | Opcional | Orígenes de navegador que pueden llamar a la API REST, separados por comas. Vacía: solo servidores. `*`: cualquiera. |
+| `LEGAL_SITE_URL` | Opcional | Sitio con tus términos y política de privacidad, enlazados en el acceso y el registro. Vacía: el sitio de Templr. |
+
+## Correos de la plataforma
+
+Templr los necesita para enviar códigos de acceso e invitaciones. Configura las variables de un proveedor.
+
+| Variable | Necesidad | Qué es |
+| --- | --- | --- |
+| `MAILING_PROVIDER` | Obligatoria | `smtp`, `resend` o `mailgun`. |
+| `MAILING_FROM` | Obligatoria | Remitente, p. ej. `Templr <no-reply@example.com>`. |
+| `MAILING_REPLY_TO` | Opcional | Dirección de respuesta. |
+| `SMTP_HOST` | Con `smtp` | Servidor SMTP. |
+| `SMTP_PORT` | Opcional | Puerto SMTP (`587` por defecto). |
+| `SMTP_SECURE` | Opcional | `true` para TLS en el puerto 465; `false` (por defecto) usa STARTTLS. |
+| `SMTP_USER` | Opcional | Usuario SMTP, si tu servidor lo pide. |
+| `SMTP_PASSWORD` | Opcional | Contraseña SMTP, si tu servidor la pide. |
+| `RESEND_API_KEY` | Con `resend` | API key de Resend. |
+| `MAILGUN_API_KEY` | Con `mailgun` | API key de Mailgun. |
+| `MAILGUN_DOMAIN` | Con `mailgun` | Dominio de envío. |
+| `MAILGUN_REGION` | Opcional | `us` (por defecto) o `eu`. |
+
+## Inicio de sesión con Google
+
+Opcional. Configura las dos o ninguna. Sin ellas solo se entra con códigos por correo. Las cuentas creadas
+con Google no pueden usar códigos, así que quitarlas después las deja sin acceso.
+
+| Variable | Necesidad | Qué es |
+| --- | --- | --- |
+| `GOOGLE_CLIENT_ID` | Opcional | ID de cliente de tu cliente OAuth de Google. |
+| `GOOGLE_CLIENT_SECRET` | Opcional | Su secreto de cliente. |
+
+## Subida de imágenes
+
+Opcional: sin bucket, la subida está desactivada. Sirve cualquier bucket compatible con S3 (AWS S3,
+Cloudflare R2, MinIO, Backblaze B2). Debe permitir la lectura pública de sus objetos y CORS `POST` desde tu
+instancia.
+
+| Variable | Necesidad | Qué es |
+| --- | --- | --- |
+| `S3_BUCKET` | Con bucket | Nombre del bucket. |
+| `S3_REGION` | Con bucket | Región (`auto` en Cloudflare R2). |
+| `S3_ACCESS_KEY_ID` | Con bucket | Clave de acceso que puede subir, leer y borrar objetos. |
+| `S3_SECRET_ACCESS_KEY` | Con bucket | Su clave secreta. |
+| `S3_PUBLIC_URL` | Con bucket | URL base pública de los objetos. |
+| `S3_ENDPOINT` | Opcional | Endpoint de un proveedor distinto de AWS. |
+| `S3_FORCE_PATH_STYLE` | Opcional | `true` para proveedores que requieren URL con la ruta. |
+
+## Cobros
+
+Solo para los planes de pago de Templr. **Déjalas vacías en una instancia self-hosted**, así los cobros
+quedan desactivados.
+
+| Variable | Necesidad | Qué es |
+| --- | --- | --- |
+| `MERCADOPAGO_ACCESS_TOKEN` | Dejar vacía | Access token de Mercado Pago. |
+| `MERCADOPAGO_WEBHOOK_SECRET` | Dejar vacía | Secreto del webhook de Mercado Pago. |
+| `NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY` | Dejar vacía | Clave pública de Mercado Pago. |
+| `CRON_SECRET` | Dejar vacía | Autoriza el reintento programado de los recibos de pago. |
