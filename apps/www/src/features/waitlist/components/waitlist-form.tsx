@@ -38,7 +38,7 @@ export function WaitlistForm() {
 		toast.add({ title: t(`landing.waitlist.errors.${error}`), type: 'error' });
 	}
 
-	const field = 'h-10 rounded-full border-ink/15 bg-white px-4 text-neutral-900 dark:bg-white';
+	const field = 'h-10 rounded-full border-ink/15 bg-white px-4 text-neutral-900 focus-visible:border-ink/50 focus-visible:ring-0 dark:bg-white';
 
 	return (
 		<form className='flex flex-col gap-3' onSubmit={join}>
