@@ -1485,6 +1485,9 @@ export const en = {
 		viewer: 'viewer',
 	},
 	landing: {
+		docs: {
+			back: 'Back to home',
+		},
 		navbar: {
 			label: 'Main',
 			home: 'Templr home',
