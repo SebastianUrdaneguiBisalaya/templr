@@ -53,14 +53,21 @@ const envSchema = z.object({
 /** The variables storage is read from. */
 export type StorageEnvironment = Readonly<Record<string, string | undefined>>;
 
-/** Whether any storage variable is set, i.e. the operator meant to configure storage. */
+/**
+ * Whether any storage variable is set, i.e. the operator meant to configure
+ * storage. `S3_FORCE_PATH_STYLE=false` does not count: it is the default, and
+ * `.env.example` sets it.
+ */
 function anySet(source: StorageEnvironment): boolean {
-	return Object.keys(envSchema.shape).some(name => (source[name]?.trim() ?? '') !== '');
+	return Object.keys(envSchema.shape).some(name => {
+		const value = source[name]?.trim() ?? '';
+		return value !== '' && !(name === 'S3_FORCE_PATH_STYLE' && value === 'false');
+	});
 }
 
 /**
  * Parses the bucket configuration. Fails with `storage_not_configured` when
- * no variable is set, and with `invalid_input` listing every problem when
+ * no variable is set (or only `S3_FORCE_PATH_STYLE=false`), and with `invalid_input` listing every problem when
  * some are set but the configuration is incomplete or invalid.
  *
  * @param source - The environment, `process.env` by default.
