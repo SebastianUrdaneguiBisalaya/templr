@@ -4,12 +4,12 @@ import { createSheetsWriter } from './writer';
 
 const config = { clientEmail: 'bot@example.iam.gserviceaccount.com', privateKey: 'key', sheetName: 'Wait list', spreadsheetId: 'sheet-id' };
 
-function writerAnswering(status: number) {
+function writerAnswering(status: number, body = '{}') {
 	const calls: { readonly url: string; readonly init: RequestInit }[] = [];
 	const writer = createSheetsWriter(config, {
 		fetch: (url, init) => {
 			calls.push({ init, url });
-			return Promise.resolve(new Response('{}', { status }));
+			return Promise.resolve(new Response(body, { status }));
 		},
 		getAccessToken: () => Promise.resolve('token'),
 	});
@@ -27,6 +27,20 @@ describe('createSheetsWriter', () => {
 	test('reports a sheet the account cannot edit', async () => {
 		const result = await writerAnswering(403).writer.append(['a']);
 		expect(result.ok === false && result.error.code).toBe('unauthorized');
+	});
+
+	test('keeps the reason Google gives', async () => {
+		const result = await writerAnswering(400, '{"error":{"message":"Unable to parse range"}}').writer.append(['a']);
+		expect(result.ok === false && result.error.message).toBe('Google Sheets answered 400. Unable to parse range');
+	});
+
+	test('keeps the reason the token failed', async () => {
+		const writer = createSheetsWriter(config, {
+			fetch: () => Promise.resolve(new Response('{}')),
+			getAccessToken: () => Promise.reject(new Error('invalid_grant')),
+		});
+		const result = await writer.append(['a']);
+		expect(result.ok === false && result.error.message).toBe('Could not reach Google Sheets. invalid_grant');
 	});
 });
 

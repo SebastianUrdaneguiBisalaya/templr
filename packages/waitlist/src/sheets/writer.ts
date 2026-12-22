@@ -6,11 +6,21 @@
  */
 
 import { JWT } from 'google-auth-library';
+import { z } from 'zod';
 import { failure, success, type WaitlistResult } from '../errors';
 import type { SheetsConfig } from './config';
 
 const SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
 const TIMEOUT_MS = 10_000;
+
+/** The body of a failed Sheets API request. */
+const googleErrorSchema = z.object({ error: z.object({ message: z.string() }) });
+
+/** Why Google rejected a request, or an empty string when the body does not say. */
+async function reasonOf(response: Response): Promise<string> {
+	const parsed = googleErrorSchema.safeParse(await response.json().catch(() => null));
+	return parsed.success ? ` ${parsed.data.error.message}` : '';
+}
 
 /** Stores one row of the waitlist. */
 export interface RowWriter {
@@ -58,10 +68,10 @@ export function createSheetsWriter(config: SheetsConfig, transport: SheetsTransp
 				});
 				if (response.ok) return success(null);
 				const code = response.status === 401 || response.status === 403 ? 'unauthorized' : 'transport_error';
-				return failure(code, `Google Sheets answered ${response.status}.`);
+				return failure(code, `Google Sheets answered ${response.status}.${await reasonOf(response)}`);
 			} catch (thrown) {
 				const cause = thrown instanceof Error ? thrown : new Error('Unexpected failure.', { cause: thrown });
-				return failure('transport_error', 'Could not reach Google Sheets.', cause);
+				return failure('transport_error', `Could not reach Google Sheets. ${cause.message}`, cause);
 			}
 		},
 	};
