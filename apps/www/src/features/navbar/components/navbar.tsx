@@ -13,11 +13,11 @@ import { StickyHeader } from './sticky-header';
  * docs centered (hidden below 960px), and the sign-in and sign-up calls to action
  * (the waitlist while there is no app).
  */
-export async function Navbar() {
+export async function Navbar({ fixed = false }: { /** Fixed instead of sticky, for the page with smooth scroll. */ readonly fixed?: boolean }) {
 	const [locale, t] = await Promise.all([getLocale(), getT()]);
 
 	return (
-		<StickyHeader>
+		<StickyHeader fixed={fixed}>
 			{/* Three columns: the links stay centered on the page whatever the width of the logo and the actions. */}
 			<Container className='grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-7'>
 				<Link href='/' aria-label={t('landing.navbar.home')} className='justify-self-start'>
