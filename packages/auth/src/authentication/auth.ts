@@ -42,7 +42,7 @@ import { mcpResourceOf, OAUTH_CONSENT_PAGE, OAUTH_LOGIN_PAGE, OAUTH_SCOPES, WORK
 import { DISABLED_AUTH_PATHS } from './disabled-paths';
 import { rejectEmailCodeForGoogleAccounts } from './email-code-guard';
 import { sendInvitationEmail, sendOtpEmail, sendWelcomeEmail } from './emails';
-import { env } from './env';
+import { env, googleClient } from './env';
 import { notifySignIn } from './notify-sign-in';
 import { authRateLimit } from './rate-limit';
 import { accountOptions, OTP_LENGTH } from './sign-in-methods';
@@ -149,12 +149,8 @@ export const auth = betterAuth({
 	 * session is accepted from it for at most `maxAge`.
 	 */
 	session: { cookieCache: { enabled: true, maxAge: SESSION_COOKIE_CACHE_SECONDS } },
-	socialProviders: {
-		google: {
-			clientId: env.GOOGLE_CLIENT_ID,
-			clientSecret: env.GOOGLE_CLIENT_SECRET,
-		},
-	},
+	/** Google only when its OAuth client is configured. */
+	socialProviders: googleClient ? { google: { ...googleClient } } : {},
 });
 
 /** The Better Auth instance type. */

@@ -31,8 +31,6 @@ FROM deps AS builder
 RUN DATABASE_URL=postgres://build:build@localhost:5432/build \
 	BETTER_AUTH_SECRET=build-only-placeholder-secret-0000000000 \
 	BETTER_AUTH_URL=http://localhost:3000 \
-	GOOGLE_CLIENT_ID=build \
-	GOOGLE_CLIENT_SECRET=build \
 	bun run --filter @templr/web build
 
 FROM node:${NODE_VERSION}-slim AS runner

@@ -5,7 +5,7 @@ import { AuthSection } from '@/features/auth/components/auth-section';
 import { OAuthErrorToast } from '@/features/auth/components/oauth-error-toast';
 import { RedirectIfSignedIn } from '@/features/auth/components/redirect-if-signed-in';
 import { SignInForm } from '@/features/auth/components/sign-in-form';
-import { WithLegalUrls } from '@/features/auth/components/with-legal-urls';
+import { WithAuthSettings } from '@/features/auth/components/with-auth-settings';
 import { AUTH_PATHS } from '@/features/auth/paths';
 import { getT } from '@/lib/i18n';
 
@@ -27,7 +27,7 @@ export default async function SignInPage() {
 			}
 			title={t('auth.signIn.title')}
 		>
-			<WithLegalUrls>{urls => <SignInForm legalUrls={urls} />}</WithLegalUrls>
+			<WithAuthSettings>{settings => <SignInForm {...settings} />}</WithAuthSettings>
 			<Suspense>
 				<RedirectIfSignedIn />
 			</Suspense>

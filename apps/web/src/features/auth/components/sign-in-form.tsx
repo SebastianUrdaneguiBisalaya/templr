@@ -15,7 +15,7 @@ import { LegalNotice } from './legal-notice';
 import { useSendCode } from './use-send-code';
 
 /** Sign in with an emailed code or with Google. */
-export function SignInForm({ legalUrls }: { readonly legalUrls: LegalUrls }) {
+export function SignInForm({ googleSignIn, legalUrls }: { readonly googleSignIn: boolean; readonly legalUrls: LegalUrls }) {
 	const { t } = useTranslation();
 	const sendCode = useSendCode();
 	const schema = useMemo(() => signInSchema(t), [t]);
@@ -24,8 +24,12 @@ export function SignInForm({ legalUrls }: { readonly legalUrls: LegalUrls }) {
 	return (
 		<form noValidate onSubmit={form.handleSubmit(({ email }) => sendCode(email))}>
 			<FieldGroup>
-				<GoogleButton />
-				<FieldSeparator>{t('auth.or')}</FieldSeparator>
+				{googleSignIn && (
+					<>
+						<GoogleButton />
+						<FieldSeparator>{t('auth.or')}</FieldSeparator>
+					</>
+				)}
 				<TextField autoComplete='email' control={form.control} label={t('auth.fields.email')} name='email' placeholder={t('auth.fields.emailPlaceholder')} type='email' />
 				<Button className='w-full' disabled={form.formState.isSubmitting} type='submit'>
 					{form.formState.isSubmitting && <Spinner data-icon='inline-start' />}
