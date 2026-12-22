@@ -167,6 +167,9 @@ sdks/            TypeScript, Python and Go SDKs (MIT)
 | REST API        | `API_CORS_ORIGINS`                                                                                                          |
 | Logging         | `LOG_LEVEL`                                                                                                                 |
 
+- **Google sign-in** is optional: set both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, or neither to
+  sign in with email codes only. Accounts created with Google cannot use email codes, so removing it
+  later locks them out.
 - **External PostgreSQL**: remove `bundled-db` from `COMPOSE_PROFILES` and set `DATABASE_URL`. If your
   provider gives a pooled URL (for example Neon), put it in `DATABASE_URL` and the direct URL in
   `DATABASE_DIRECT_URL`, which migrations use.

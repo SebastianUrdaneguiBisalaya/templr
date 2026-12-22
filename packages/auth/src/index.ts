@@ -51,6 +51,7 @@ export { getWorkspaceRateLimit, setWorkspaceRateLimit } from './api-keys/setting
 export { type ApiKeyAccess, requireApiKey } from './api-keys/verify';
 export { listWorkspaceAuditEvents } from './audit/list';
 export { type Auth, auth, type Session } from './authentication/auth';
+export { googleClient } from './authentication/env';
 export { type PublicUser, type SessionUserFields, toPublicUser } from './authentication/public-user';
 export { requireSession } from './authentication/session';
 export { ACCEPT_INVITATION_PATH, INVITATION_EXPIRES_IN_SECONDS, invitationUrl } from './authorization/invitation';
