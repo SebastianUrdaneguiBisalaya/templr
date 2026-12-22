@@ -14,6 +14,7 @@ import { ProductSection } from '@/features/product/components/product-section';
 import { ProvidersSection } from '@/features/providers/components/providers-section';
 import { SecuritySection } from '@/features/security/components/security-section';
 import { SelfHostingSection } from '@/features/self-hosting/components/self-hosting-section';
+import { SmoothScroll } from '@/features/smooth-scroll/components/smooth-scroll';
 import { TeamsSection } from '@/features/teams/components/teams-section';
 import { WaitlistSection } from '@/features/waitlist/components/waitlist-section';
 import { APP_URL } from '@/lib/site';
@@ -30,25 +31,30 @@ export default function LandingPage() {
 	return (
 		<CookieConsent>
 			<div className='flex flex-1 flex-col bg-paper text-ink scheme-light' data-landing>
-				<Navbar />
-				<main className='flex-1'>
-					<HeroSection />
-					<MockupStage />
-					<ProvidersSection />
-					<HowItWorksSection />
-					<ProductSection />
-					<EmailWallSection />
-					<TeamsSection />
-					<DevelopersSection />
-					<McpSection />
-					<SecuritySection />
-					<SelfHostingSection />
-					<PricingSection />
-					{!APP_URL && <WaitlistSection />}
-					<FaqSection />
-					<CtaSection />
-				</main>
-				<Footer />
+				<Navbar fixed />
+				<SmoothScroll>
+					{/* The space of the fixed navbar. */}
+					<div className='flex flex-col pt-[65px]'>
+						<main className='flex-1'>
+							<HeroSection />
+							<MockupStage />
+							<ProvidersSection />
+							<HowItWorksSection />
+							<ProductSection />
+							<EmailWallSection />
+							<TeamsSection />
+							<DevelopersSection />
+							<McpSection />
+							<SecuritySection />
+							<SelfHostingSection />
+							<PricingSection />
+							{!APP_URL && <WaitlistSection />}
+							<FaqSection />
+							<CtaSection />
+						</main>
+						<Footer />
+					</div>
+				</SmoothScroll>
 			</div>
 		</CookieConsent>
 	);
