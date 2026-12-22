@@ -15,6 +15,8 @@ import { ProvidersSection } from '@/features/providers/components/providers-sect
 import { SecuritySection } from '@/features/security/components/security-section';
 import { SelfHostingSection } from '@/features/self-hosting/components/self-hosting-section';
 import { TeamsSection } from '@/features/teams/components/teams-section';
+import { WaitlistSection } from '@/features/waitlist/components/waitlist-section';
+import { APP_URL } from '@/lib/site';
 
 /**
  * The landing page of Templr. The remaining sections of the design will be added later.
@@ -42,6 +44,7 @@ export default function LandingPage() {
 					<SecuritySection />
 					<SelfHostingSection />
 					<PricingSection />
+					{!APP_URL && <WaitlistSection />}
 					<FaqSection />
 					<CtaSection />
 				</main>

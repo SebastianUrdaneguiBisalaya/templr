@@ -1485,6 +1485,25 @@ export const en = {
 		viewer: 'viewer',
 	},
 	landing: {
+		waitlist: {
+			label: 'Templr Cloud · coming soon',
+			title: 'Join the waitlist.',
+			description: 'The hosted version is not available yet. Leave your email and we will tell you when it launches.',
+			name: 'Name (optional)',
+			email: 'Email',
+			submit: 'Join the waitlist',
+			sending: 'Sending…',
+			joined: 'You are on the list. We will write to you at launch.',
+			consent: 'We only use it to tell you about the launch. See our',
+			cta: 'Join the waitlist',
+			soon: 'Coming soon',
+			ctaDescription: 'Self-host Templr today, or join the waitlist for the hosted version.',
+			errors: {
+				invalid: 'Check your email address and try again.',
+				rateLimited: 'Too many attempts. Try again in a few minutes.',
+				failed: 'We could not add you. Try again later.',
+			},
+		},
 		docs: {
 			back: 'Back to home',
 		},

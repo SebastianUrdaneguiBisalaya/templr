@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ButtonLink } from '@/components/button-link';
 import { SectionHeading } from '@/components/section-heading';
 import { SegmentedControl } from '@/components/segmented-control';
-import { docsUrl, SELF_HOSTING_DOCS_PATH, SIGN_UP_URL } from '@/lib/site';
+import { docsUrl, SELF_HOSTING_DOCS_PATH, SIGN_UP_URL, WAITLIST_PATH } from '@/lib/site';
 import { formatNumber } from '../format';
 import { type BillingPeriod, PLANS, type Plan, type PlanPrices, QUOTA_ROWS, type QuotaValue, yearlyDiscount } from '../plans';
 import { PlanPrice } from './plan-price';
@@ -36,7 +36,12 @@ export function Pricing() {
 	}
 
 	function ctaHref(plan: Plan): string {
-		return plan.cta === 'selfHostingDocs' ? docsUrl(locale, SELF_HOSTING_DOCS_PATH) : SIGN_UP_URL;
+		return plan.cta === 'selfHostingDocs' ? docsUrl(locale, SELF_HOSTING_DOCS_PATH) : (SIGN_UP_URL ?? WAITLIST_PATH);
+	}
+
+	/** A paid plan while there is no app to buy it in. */
+	function comingSoon(plan: Plan): boolean {
+		return plan.cta === 'signUp' && !SIGN_UP_URL;
 	}
 
 	return (
@@ -74,7 +79,10 @@ export function Pricing() {
 							</th>
 							{PLANS.map(plan => (
 								<th key={plan.id} scope='col' className={`w-[220px] border-l border-line-strong px-6 pt-7 align-top font-normal xl:w-[300px] ${plan.highlighted ? 'bg-butter' : ''}`}>
-									<h3 className='text-[15px] font-medium'>{t(`landing.pricing.plans.${plan.id}.name`)}</h3>
+									<h3 className='flex items-center justify-between gap-2 text-[15px] font-medium'>
+										{t(`landing.pricing.plans.${plan.id}.name`)}
+										{comingSoon(plan) && <span className='rounded-full border border-ink/20 px-2 py-0.5 font-mono text-[10.5px] uppercase'>{t('landing.waitlist.soon')}</span>}
+									</h3>
 									{plan.prices ? (
 										<PlanPrice period={period} prices={plan.prices} />
 									) : (
@@ -91,7 +99,7 @@ export function Pricing() {
 							{PLANS.map(plan => (
 								<td key={plan.id} className={`border-b border-l border-line-strong px-6 pt-5 pb-6 ${plan.highlighted ? 'bg-butter' : ''}`}>
 									<ButtonLink href={ctaHref(plan)} size='sm' fullWidth variant={plan.highlighted ? 'primary' : 'ghost'} track={`pricing_${plan.id}`}>
-										{t(`landing.pricing.plans.${plan.id}.cta`)}
+										{comingSoon(plan) ? t('landing.waitlist.cta') : t(`landing.pricing.plans.${plan.id}.cta`)}
 									</ButtonLink>
 								</td>
 							))}

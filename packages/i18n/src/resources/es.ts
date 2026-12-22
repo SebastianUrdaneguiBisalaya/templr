@@ -1489,6 +1489,25 @@ export const es: Translation = {
 		viewer: 'lector',
 	},
 	landing: {
+		waitlist: {
+			label: 'Templr Cloud · muy pronto',
+			title: 'Únete a la lista de espera.',
+			description: 'La versión hosteada todavía no está disponible. Deja tu email y te avisaremos cuando se lance.',
+			name: 'Nombre (opcional)',
+			email: 'Email',
+			submit: 'Unirme a la lista',
+			sending: 'Enviando…',
+			joined: 'Ya estás en la lista. Te escribiremos en el lanzamiento.',
+			consent: 'Solo lo usamos para avisarte del lanzamiento. Consulta nuestra',
+			cta: 'Unirme a la lista',
+			soon: 'Muy pronto',
+			ctaDescription: 'Aloja Templr hoy en tu servidor, o únete a la lista de espera de la versión hosteada.',
+			errors: {
+				invalid: 'Revisa tu email e inténtalo de nuevo.',
+				rateLimited: 'Demasiados intentos. Prueba en unos minutos.',
+				failed: 'No pudimos añadirte. Inténtalo más tarde.',
+			},
+		},
 		docs: {
 			back: 'Volver al inicio',
 		},

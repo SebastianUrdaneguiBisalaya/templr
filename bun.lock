@@ -81,6 +81,7 @@
         "@ridemountainpig/svgl-react": "catalog:",
         "@templr/i18n": "workspace:*",
         "@templr/ui": "workspace:*",
+        "@templr/waitlist": "workspace:*",
         "c15t": "catalog:",
         "fumadocs-core": "catalog:",
         "fumadocs-mdx": "catalog:",
@@ -92,6 +93,7 @@
         "react": "catalog:",
         "react-dom": "catalog:",
         "tw-animate-css": "catalog:",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@tailwindcss/turbopack": "catalog:",

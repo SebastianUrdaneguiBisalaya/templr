@@ -301,7 +301,7 @@ export const legalEs: LegalDocuments = {
 						type: 'list',
 						items: [
 							'Sitio web: tu idioma preferido, guardado en una cookie para que la página se abra en él, los datos técnicos que registra cualquier servidor web, como la dirección IP, el navegador y la fecha de la solicitud, y, solo si aceptas las cookies de analítica, los datos que Google Analytics recopila sobre cómo usas la landing page (ver Cookies).',
-							'Lista de espera: el email que nos das para avisarte cuando se lance la versión hosteada.',
+							'Lista de espera: el email que nos das para avisarte cuando se lance la versión hosteada, tu nombre si lo escribes, el idioma de la página y la fecha en que te apuntaste. Se guardan en una hoja de cálculo privada de Google Sheets.',
 							'Cuenta: tu email, tu nombre y tu foto de perfil cuando inicias sesión con Google, y los códigos de inicio de sesión que te enviamos. No usamos contraseñas.',
 							'Sesiones y seguridad: la dirección IP y el navegador de tus sesiones, y un registro de auditoría de las acciones hechas en un workspace (quién hizo qué y cuándo).',
 							'El contenido de tu workspace: plantillas, componentes, brand kits, imágenes, variables y los miembros y roles del workspace.',
@@ -368,6 +368,7 @@ export const legalEs: LegalDocuments = {
 					{
 						type: 'list',
 						items: [
+							'Google, que almacena la lista de espera en una hoja privada de Google Sheets por encargo nuestro.',
 							'Google, si eliges iniciar sesión con él, y Google Analytics y Google Tag Manager, solo si aceptas las cookies de analítica en el sitio web.',
 							'Mercado Pago, para procesar los pagos.',
 							'El proveedor de correo que envía los emails de la plataforma.',

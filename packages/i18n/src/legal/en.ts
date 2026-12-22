@@ -298,7 +298,7 @@ export const legalEn: LegalDocuments = {
 						type: 'list',
 						items: [
 							'Website: your preferred language, kept in a cookie so the page opens in it, the technical data that any web server records, such as the IP address, the browser and the date of the request, and, only if you accept analytics cookies, the data that Google Analytics collects about how you use the landing page (see Cookies).',
-							'Waitlist: the email address you give us to be told when the hosted version launches.',
+							'Waitlist: the email address you give us to be told when the hosted version launches, your name if you add it, the language of the page and the date you joined. They are stored in a private Google Sheet.',
 							'Account: your email address, your name and your profile picture when you sign in with Google, and the sign-in codes we send you. We do not use passwords.',
 							'Sessions and security: the IP address and the browser of your sessions, and an audit log of the actions done in a workspace (who did what and when).',
 							'Your workspace content: templates, components, brand kits, images, variables and the members and roles of the workspace.',
@@ -362,6 +362,7 @@ export const legalEn: LegalDocuments = {
 					{
 						type: 'list',
 						items: [
+							'Google, which stores the waitlist in a private Google Sheet on our behalf.',
 							'Google, if you choose to sign in with it, and Google Analytics and Google Tag Manager, only if you accept analytics cookies on the website.',
 							'Mercado Pago, to process payments.',
 							'The mail provider that sends the platform emails.',

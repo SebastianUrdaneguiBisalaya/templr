@@ -10,7 +10,7 @@ const workspaceRoot = resolve(process.cwd(), '../..');
 /** @type {import('next').NextConfig} */
 const nextConfig = {
 	/** Workspace packages export TypeScript sources. */
-	transpilePackages: ['@templr/i18n', '@templr/ui'],
+	transpilePackages: ['@templr/i18n', '@templr/ui', '@templr/waitlist'],
 	reactCompiler: true,
 	turbopack: {
 		root: workspaceRoot,

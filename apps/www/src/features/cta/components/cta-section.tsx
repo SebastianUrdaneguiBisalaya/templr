@@ -1,7 +1,7 @@
 import { ButtonLink } from '@/components/button-link';
 import { Container } from '@/components/container';
 import { getLocale, getT } from '@/lib/i18n';
-import { docsUrl, SELF_HOSTING_DOCS_PATH } from '@/lib/site';
+import { APP_URL, docsUrl, SELF_HOSTING_DOCS_PATH, WAITLIST_PATH } from '@/lib/site';
 
 /**
  * The closing call to action of the landing page, with one action per way of
@@ -23,10 +23,10 @@ export async function CtaSection() {
 						</h2>
 					</div>
 					<div className='flex flex-col justify-end gap-4 border-t border-line-strong px-6 py-8 md:border-t-0 md:border-l md:p-12'>
-						<p className='text-ink-soft'>{t('landing.cta.description')}</p>
+						<p className='text-ink-soft'>{APP_URL ? t('landing.cta.description') : t('landing.waitlist.ctaDescription')}</p>
 						<div className='flex flex-wrap gap-2'>
-							<ButtonLink href='#pricing' track='cta_plans'>
-								{t('landing.cta.cloud')} <span aria-hidden='true'>→</span>
+							<ButtonLink href={APP_URL ? '#pricing' : WAITLIST_PATH} track={APP_URL ? 'cta_plans' : 'cta_waitlist'}>
+								{APP_URL ? t('landing.cta.cloud') : t('landing.waitlist.cta')} <span aria-hidden='true'>→</span>
 							</ButtonLink>
 							<ButtonLink href={docsUrl(locale, SELF_HOSTING_DOCS_PATH)} variant='ghost' track='cta_self_host'>
 								{t('landing.cta.selfHost')}
